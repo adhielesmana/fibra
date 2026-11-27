@@ -1,0 +1,1 @@
+- [Fibra pricing currency](price-currency.md) — keep provider prices IDR-only until marketplace comparisons handle currencies explicitly.

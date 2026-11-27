@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" role="img" aria-label="Fibra">
+  <rect width="240" height="64" rx="14" fill="#193c42"/>
+  <g transform="translate(17 17) rotate(-12 15 15)" fill="none" stroke-width="3">
+    <path d="M2 2h11v11H2z" rx="3" stroke="#e99b3c"/>
+    <path d="M17 2h11v11H17z" rx="3" stroke="#71c7bb"/>
+    <path d="M2 17h11v11H2z" rx="3" stroke="#71c7bb"/>
+    <path d="M17 17h11v11H17z" rx="3" stroke="#e99b3c"/>
+  </g>
+  <text x="58" y="44" fill="#f5f1e7" font-family="Manrope, sans-serif" font-size="31" font-weight="800" letter-spacing="-1.5">fibra</text>
+</svg>

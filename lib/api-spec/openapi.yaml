@@ -3,13 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Fibra FTTH marketplace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: workspace
+    description: Tenant setup and account context
+  - name: marketplace
+    description: Public FTTH inventory
+  - name: provider
+    description: Provider inventory and pricing
+  - name: subscriptions
+    description: ISP service subscriptions
+  - name: billing
+    description: Invoices and reminders
 paths:
   /healthz:
     get:
@@ -24,7 +34,401 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /workspace/me:
+    get:
+      operationId: getWorkspaceContext
+      tags: [workspace]
+      summary: Get the signed-in user's active workspace
+      responses:
+        "200":
+          description: Workspace context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceContext"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /workspace:
+    post:
+      operationId: createWorkspace
+      tags: [workspace]
+      summary: Create a provider or ISP workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInput"
+      responses:
+        "201":
+          description: Workspace created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceContext"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [workspace]
+      summary: Get workspace metrics and recent activity
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /marketplace:
+    get:
+      operationId: listMarketplaceInventory
+      tags: [marketplace]
+      summary: Search available FTTH ports
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+      responses:
+        "200":
+          description: Available ODP inventory
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketplaceOdp"
+  /provider/inventory:
+    get:
+      operationId: getProviderInventory
+      tags: [provider]
+      summary: List provider-owned demarcations, groups, and ODPs
+      responses:
+        "200":
+          description: Provider inventory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderInventory"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /provider/demarcations:
+    post:
+      operationId: createDemarcation
+      tags: [provider]
+      summary: Create a demarcation point
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemarcationInput"
+      responses:
+        "201":
+          description: Demarcation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemarcationPoint"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /provider/odps:
+    post:
+      operationId: createOdp
+      tags: [provider]
+      summary: Create an ODP and its port capacity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OdpInput"
+      responses:
+        "201":
+          description: ODP created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderOdp"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /provider/odps/{id}:
+    patch:
+      operationId: updateOdp
+      tags: [provider]
+      summary: Update ODP capacity, location, or availability
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OdpUpdate"
+      responses:
+        "200":
+          description: Updated ODP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderOdp"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /provider/groups:
+    post:
+      operationId: createOdpGroup
+      tags: [provider]
+      summary: Create an ODP group linked to demarcations and ODPs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OdpGroupInput"
+      responses:
+        "201":
+          description: ODP group created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OdpGroup"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /provider/prices:
+    post:
+      operationId: setPriceRule
+      tags: [provider]
+      summary: Set a recurring group, ODP, or port price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceRuleInput"
+      responses:
+        "201":
+          description: Price rule saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceRule"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /subscriptions:
+    get:
+      operationId: listSubscriptions
+      tags: [subscriptions]
+      summary: List subscriptions in the active ISP workspace
+      responses:
+        "200":
+          description: Subscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subscription"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createSubscription
+      tags: [subscriptions]
+      summary: Subscribe to an available ODP port
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "201":
+          description: Subscription created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /subscriptions/{id}:
+    patch:
+      operationId: updateSubscription
+      tags: [subscriptions]
+      summary: Cancel or reactivate a subscription
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionUpdate"
+      responses:
+        "200":
+          description: Updated subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /invoices:
+    get:
+      operationId: listInvoices
+      tags: [billing]
+      summary: List invoices in the active workspace
+      responses:
+        "200":
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoices/{id}/reminders:
+    post:
+      operationId: createInvoiceReminder
+      tags: [billing]
+      summary: Record a manual invoice reminder
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReminderInput"
+      responses:
+        "201":
+          description: Reminder recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /invoices/{id}:
+    patch:
+      operationId: updateInvoice
+      tags: [billing]
+      summary: Mark an invoice as paid after payment is confirmed
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceUpdate"
+      responses:
+        "200":
+          description: Updated invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Not allowed for this workspace
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Requested resource is not available
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +437,285 @@ components:
           type: string
       required:
         - status
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    Workspace:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [provider, isp] }
+      required: [id, name, kind]
+    WorkspaceContext:
+      type: object
+      properties:
+        userId: { type: string }
+        email: { type: ["string", "null"] }
+        workspace:
+          oneOf:
+            - $ref: "#/components/schemas/Workspace"
+            - type: "null"
+        role:
+          type: ["string", "null"]
+        needsOnboarding: { type: boolean }
+      required: [userId, email, workspace, role, needsOnboarding]
+    WorkspaceInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        kind: { type: string, enum: [provider, isp] }
+      required: [name, kind]
+    ActivityItem:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, title, detail, createdAt]
+    DashboardSummary:
+      type: object
+      properties:
+        workspace:
+          $ref: "#/components/schemas/Workspace"
+        totalOdps: { type: integer }
+        totalPorts: { type: integer }
+        availablePorts: { type: integer }
+        activeSubscriptions: { type: integer }
+        monthlyRevenue: { type: number }
+        unpaidInvoices: { type: integer }
+        upcomingInvoices: { type: integer }
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+      required: [workspace, totalOdps, totalPorts, availablePorts, activeSubscriptions, monthlyRevenue, unpaidInvoices, upcomingInvoices, recentActivity]
+    DemarcationPoint:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+        city: { type: string }
+        address: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"], minimum: -90, maximum: 90 }
+        longitude: { type: ["number", "null"], minimum: -180, maximum: 180 }
+      required: [id, name, code, city, address, latitude, longitude]
+    DemarcationInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        code: { type: string, minLength: 2 }
+        city: { type: string, minLength: 2 }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+      required: [name, code, city]
+    OdpGroup:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        demarcationIds:
+          type: array
+          items: { type: string, format: uuid }
+        odpIds:
+          type: array
+          items: { type: string, format: uuid }
+        monthlyPrice: { type: ["number", "null"] }
+        currency: { type: ["string", "null"] }
+      required: [id, name, description, demarcationIds, odpIds, monthlyPrice, currency]
+    OdpGroupInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        description: { type: string }
+        demarcationIds:
+          type: array
+          items: { type: string, format: uuid }
+        odpIds:
+          type: array
+          items: { type: string, format: uuid }
+      required: [name]
+    ProviderOdp:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+        demarcationId: { type: string, format: uuid }
+        city: { type: string }
+        address: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"], minimum: -90, maximum: 90 }
+        longitude: { type: ["number", "null"], minimum: -180, maximum: 180 }
+        capacity: { type: integer }
+        availablePorts: { type: integer }
+        status: { type: string, enum: [active, maintenance, offline] }
+        groupNames:
+          type: array
+          items: { type: string }
+        ports:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderPort" }
+      required: [id, name, code, demarcationId, city, address, latitude, longitude, capacity, availablePorts, status, groupNames, ports]
+    ProviderPort:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        portNumber: { type: integer }
+        status: { type: string, enum: [available, subscribed, offline] }
+        effectivePrice: { type: ["number", "null"] }
+        effectivePriceScope: { type: ["string", "null"], enum: [port, odp, group, null] }
+        currency: { type: ["string", "null"] }
+      required: [id, portNumber, status, effectivePrice, effectivePriceScope, currency]
+    MarketplacePort:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        portNumber: { type: integer }
+        effectivePrice: { type: ["number", "null"] }
+        effectivePriceScope: { type: ["string", "null"], enum: [port, odp, group, null] }
+        currency: { type: string }
+      required: [id, portNumber, effectivePrice, effectivePriceScope, currency]
+    OdpInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        code: { type: string, minLength: 2 }
+        demarcationId: { type: string, format: uuid }
+        city: { type: string, minLength: 2 }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        capacity: { type: integer, minimum: 1, maximum: 512 }
+      required: [name, code, demarcationId, city, capacity]
+    OdpUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        city: { type: string, minLength: 2 }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        capacity: { type: integer, minimum: 1, maximum: 512 }
+        status: { type: string, enum: [active, maintenance, offline] }
+    ProviderInventory:
+      type: object
+      properties:
+        demarcations:
+          type: array
+          items: { $ref: "#/components/schemas/DemarcationPoint" }
+        groups:
+          type: array
+          items: { $ref: "#/components/schemas/OdpGroup" }
+        odps:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderOdp" }
+      required: [demarcations, groups, odps]
+    MarketplaceOdp:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+        demarcationId: { type: string, format: uuid }
+        city: { type: string }
+        address: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"] }
+        longitude: { type: ["number", "null"] }
+        capacity: { type: integer }
+        availablePorts: { type: integer }
+        status: { type: string, enum: [active, maintenance, offline] }
+        groupNames:
+          type: array
+          items: { type: string }
+        providerName: { type: string }
+        effectivePrice: { type: ["number", "null"] }
+        effectivePriceScope: { type: ["string", "null"], enum: [port, odp, group, null] }
+        currency: { type: string }
+        ports:
+          type: array
+          items: { $ref: "#/components/schemas/MarketplacePort" }
+      required: [id, name, code, demarcationId, city, address, latitude, longitude, capacity, availablePorts, status, groupNames, providerName, effectivePrice, effectivePriceScope, currency, ports]
+    PriceRule:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        scope: { type: string, enum: [group, odp, port] }
+        targetId: { type: string, format: uuid }
+        monthlyPrice: { type: number }
+        currency: { type: string }
+      required: [id, scope, targetId, monthlyPrice, currency]
+    PriceRuleInput:
+      type: object
+      properties:
+        scope: { type: string, enum: [group, odp, port] }
+        targetId: { type: string, format: uuid }
+        monthlyPrice: { type: number, minimum: 0 }
+        currency: { type: string, enum: [IDR] }
+      required: [scope, targetId, monthlyPrice, currency]
+    Subscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        portId: { type: string, format: uuid }
+        portNumber: { type: integer }
+        odpId: { type: string, format: uuid }
+        odpName: { type: string }
+        providerName: { type: string }
+        monthlyPrice: { type: number }
+        currency: { type: string }
+        status: { type: string, enum: [active, cancelled] }
+        startDate: { type: string, format: date }
+        nextBillingDate: { type: string, format: date }
+      required: [id, portId, portNumber, odpId, odpName, providerName, monthlyPrice, currency, status, startDate, nextBillingDate]
+    SubscriptionInput:
+      type: object
+      properties:
+        portId: { type: string, format: uuid }
+      required: [portId]
+    SubscriptionUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [active, cancelled] }
+      required: [status]
+    InvoiceReminder:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        sentAt: { type: string, format: date-time }
+        channel: { type: string, enum: [manual] }
+        note: { type: ["string", "null"] }
+      required: [id, sentAt, channel, note]
+    Invoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        invoiceNumber: { type: string }
+        subscriptionId: { type: string, format: uuid }
+        serviceLabel: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        billingStart: { type: string, format: date }
+        billingEnd: { type: string, format: date }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [draft, unpaid, paid, overdue] }
+        reminders:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceReminder" }
+      required: [id, invoiceNumber, subscriptionId, serviceLabel, amount, currency, billingStart, billingEnd, dueDate, status, reminders]
+    ReminderInput:
+      type: object
+      properties:
+        note: { type: string, maxLength: 500 }
+    InvoiceUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [paid] }
+      required: [status]
 
