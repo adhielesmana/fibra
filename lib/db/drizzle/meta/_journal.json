@@ -8,6 +8,13 @@
       "when": 1795758835323,
       "tag": "0000_freezing_boomer",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795760755501,
+      "tag": "0001_platform_admin",
+      "breakpoints": true
     }
   ]
 }

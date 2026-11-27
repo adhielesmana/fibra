@@ -15,6 +15,7 @@ import {
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
+import PlatformAdmin from '@/pages/platform-admin';
 import '@/index.css';
 
 const queryClient = new QueryClient();
@@ -91,7 +92,12 @@ function AuthPages({ signup = false }: { signup?: boolean }) {
 
 function Home() {
   const { isLoaded, isSignedIn } = useAuth();
-  if (isLoaded && isSignedIn) return <Redirect to="/portal" />;
+  const context = useGetWorkspaceContext({ query: { enabled: !!isLoaded && !!isSignedIn, queryKey: getGetWorkspaceContextQueryKey(), retry: false } });
+  if (isLoaded && isSignedIn) {
+    if (context.isLoading) return <Loading label="Checking your workspace" />;
+    if (context.isError) return <Problem retry={() => void context.refetch()} />;
+    return <Redirect to={context.data?.isSuperadmin ? "/admin" : "/portal"} />;
+  }
   return <main className="landing">
     <header className="landing-nav"><Link href="/" className="logo-link"><Brand /></Link><nav><a href="#network">Network</a><a href="#how-it-works">How it works</a><Link href="/sign-in" className="nav-login">Sign in <ArrowRight size={15} /></Link></nav></header>
     <section className="hero fiber-grid">
@@ -113,6 +119,7 @@ function Guard({ children, providerOnly = false, ispOnly = false }: { children: 
   if (!isSignedIn) return <Redirect to="/" />;
   if (context.isLoading) return <Loading />;
   if (context.isError) return <Problem retry={() => void context.refetch()} />;
+  if (context.data?.isSuperadmin) return <Redirect to="/admin" />;
   if (context.data?.needsOnboarding || !context.data?.workspace) return <Redirect to="/onboarding" />;
   if (providerOnly && context.data.workspace.kind !== 'provider') return <Redirect to="/portal" />;
   if (ispOnly && context.data.workspace.kind !== 'isp') return <Redirect to="/portal" />;
@@ -126,7 +133,10 @@ function Shell({ children, title = 'Workspace' }: { children: ReactNode; title?:
   const [navOpen, setNavOpen] = useState(false);
   const context = useGetWorkspaceContext();
   const kind = context.data?.workspace?.kind;
-  const navItems = [
+  const isPlatformAdmin = !!context.data?.isSuperadmin;
+  const navItems = isPlatformAdmin ? [
+    { href: '/admin', label: 'Platform admin', icon: ShieldCheck },
+  ] : [
     { href: '/portal', label: 'Overview', icon: Command },
     ...(kind === 'isp' ? [{ href: '/marketplace', label: 'Marketplace', icon: Search }] : []),
     ...(kind === 'provider' ? [{ href: '/provider/inventory', label: 'Inventory', icon: Network }] : []),
@@ -134,7 +144,7 @@ function Shell({ children, title = 'Workspace' }: { children: ReactNode; title?:
     { href: '/invoices', label: 'Invoices', icon: FileText },
   ];
   return <div className="app-shell">
-    <aside className={`sidebar ${navOpen ? 'sidebar-open' : ''}`}><Link href="/portal" className="sidebar-brand"><Brand inverse /></Link><div className="workspace-switch"><span className="workspace-avatar">{context.data?.workspace?.name?.slice(0, 1) || 'F'}</span><div><b>{context.data?.workspace?.name || 'Workspace'}</b><small>{kind === 'isp' ? 'Internet service provider' : 'Network provider'}</small></div><ChevronDown size={14} /></div><div className="side-caption">OPERATIONS</div><nav className="side-nav">{navItems.map(item => <Link key={item.href} href={item.href} onClick={() => setNavOpen(false)} className={`side-link ${location === item.href ? 'side-link-active' : ''}`}><item.icon size={17} /><span>{item.label}</span>{item.href === '/invoices' && <span className="nav-indicator" />}</Link>)}</nav><div className="sidebar-bottom"><div className="status-card"><div className="status-card-head"><span className="live-pulse" /> Network healthy</div><p>All systems are operational</p><div className="status-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></div><button className="profile-row" onClick={() => void signOut({ redirectUrl: basePath || '/' })} data-testid="button-sign-out"><span className="profile-avatar">{user?.firstName?.slice(0, 1) || 'U'}</span><span className="profile-info"><b>{user?.fullName || 'Your account'}</b><small>{user?.primaryEmailAddress?.emailAddress || ''}</small></span><LogOut size={15} /></button></div></aside>
+    <aside className={`sidebar ${navOpen ? 'sidebar-open' : ''}`}><Link href={isPlatformAdmin ? '/admin' : '/portal'} className="sidebar-brand"><Brand inverse /></Link><div className="workspace-switch"><span className="workspace-avatar">{isPlatformAdmin ? 'F' : context.data?.workspace?.name?.slice(0, 1) || 'F'}</span><div><b>{isPlatformAdmin ? 'Fibra Platform' : context.data?.workspace?.name || 'Workspace'}</b><small>{isPlatformAdmin ? 'Platform superadmin' : kind === 'isp' ? 'Internet service provider' : 'Network provider'}</small></div>{!isPlatformAdmin && <ChevronDown size={14} />}</div><div className="side-caption">{isPlatformAdmin ? 'CONTROL' : 'OPERATIONS'}</div><nav className="side-nav">{navItems.map(item => <Link key={item.href} href={item.href} onClick={() => setNavOpen(false)} className={`side-link ${location === item.href ? 'side-link-active' : ''}`}><item.icon size={17} /><span>{item.label}</span>{item.href === '/invoices' && <span className="nav-indicator" />}</Link>)}</nav><div className="sidebar-bottom"><div className="status-card"><div className="status-card-head"><span className="live-pulse" /> {isPlatformAdmin ? 'Platform access active' : 'Network healthy'}</div><p>{isPlatformAdmin ? 'All tenant records are available' : 'All systems are operational'}</p><div className="status-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></div><button className="profile-row" onClick={() => void signOut({ redirectUrl: basePath || '/' })} data-testid="button-sign-out"><span className="profile-avatar">{user?.firstName?.slice(0, 1) || 'U'}</span><span className="profile-info"><b>{user?.fullName || 'Your account'}</b><small>{user?.primaryEmailAddress?.emailAddress || ''}</small></span><LogOut size={15} /></button></div></aside>
     {navOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setNavOpen(false)} />}
     <div className="main-frame"><header className="topbar"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setNavOpen(true)}><Menu size={19} /></button><div className="crumb"><span>Fibra</span><span>/</span><b>{title}</b></div><div className="topbar-right"><span className="workspace-pill"><span className="live-pulse" /> Live workspace</span><button className="icon-button" aria-label="Notifications"><Bell size={17} /></button><div className="top-user">{user?.firstName?.slice(0, 1) || 'U'}</div></div></header><main className="page-content">{children}</main></div>
   </div>;
@@ -142,6 +152,17 @@ function Shell({ children, title = 'Workspace' }: { children: ReactNode; title?:
 
 function WorkspaceGate({ children, title }: { children: ReactNode; title: string }) {
   return <Guard><Shell title={title}>{children}</Shell></Guard>;
+}
+
+function PlatformAdminGate() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const context = useGetWorkspaceContext({ query: { enabled: !!isLoaded && !!isSignedIn, queryKey: getGetWorkspaceContextQueryKey(), retry: false } });
+  if (!isLoaded) return <Loading label="Checking your secure session" />;
+  if (!isSignedIn) return <Redirect to="/sign-in" />;
+  if (context.isLoading) return <Loading label="Checking platform access" />;
+  if (context.isError) return <Problem retry={() => void context.refetch()} />;
+  if (!context.data?.isSuperadmin) return <Redirect to="/portal" />;
+  return <Shell title="Platform administration"><PlatformAdmin /></Shell>;
 }
 
 function Onboarding() {
@@ -154,6 +175,7 @@ function Onboarding() {
   if (!isLoaded) return <Loading />;
   if (!isSignedIn) return <Redirect to="/" />;
   if (context.isLoading) return <Loading label="Preparing your workspace" />;
+  if (context.data?.isSuperadmin) return <Redirect to="/admin" />;
   if (context.data?.workspace && !context.data.needsOnboarding) return <Redirect to="/portal" />;
   const submit = (e: FormEvent) => { e.preventDefault(); create.mutate({ data: { name: name.trim(), kind } }, { onSuccess: created => { queryClient.setQueryData(getGetWorkspaceContextQueryKey(), created); void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); go('/portal'); } }); };
   return <div className="onboarding"><div className="onboard-left"><Link href="/" className="logo-link"><Brand inverse /></Link><div className="onboard-illustration"><div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="orbit-core"><Cable size={32} /></div><span className="orbit-node node-a" /><span className="orbit-node node-b" /><span className="orbit-node node-c" /><span className="orbit-node node-d" /><div className="orbit-label label-a">ODP / 048</div><div className="orbit-label label-b">14 PORTS LIVE</div></div><div className="onboard-left-copy"><div className="eyebrow">FIRST, SET YOUR CONTEXT</div><h2>One network.<br /><em>One shared picture.</em></h2><p>Choose the workspace that matches the role your team plays in the access network.</p></div><span className="font-mono onboard-version">FIBRA / SETUP 01</span></div><div className="onboard-right"><div className="onboard-progress"><span className="progress-active" /><span /><span /></div><div className="eyebrow">YOUR WORKSPACE</div><h1>Where do you<br />work in the network?</h1><p className="onboard-subtitle">This sets up the tools and views your team needs. You can start operating right away.</p><form onSubmit={submit} className="onboard-form"><Field label="Workspace name" value={name} onChange={setName} placeholder="e.g. Northline Fiber" required testId="input-workspace-name" /><div className="role-picker"><button type="button" className={`role-option ${kind === 'provider' ? 'role-selected' : ''}`} onClick={() => setKind('provider')}><span className="role-icon"><Network size={19} /></span><span><b>Network provider</b><small>Publish access infrastructure and pricing.</small></span><span className="radio-mark">{kind === 'provider' && <i />}</span></button><button type="button" className={`role-option ${kind === 'isp' ? 'role-selected' : ''}`} onClick={() => setKind('isp')}><span className="role-icon"><Globe2 size={19} /></span><span><b>Internet service provider</b><small>Find available ports and manage services.</small></span><span className="radio-mark">{kind === 'isp' && <i />}</span></button></div>{create.isError && <p className="form-error">Workspace could not be created. Check the details and try again.</p>}<Btn type="submit" disabled={create.isPending || name.trim().length < 2} className="full-btn">{create.isPending ? 'Creating workspace…' : 'Create workspace'} <ArrowRight size={16} /></Btn><p className="onboard-note"><ShieldCheck size={14} /> Your team’s network data stays within this workspace.</p></form></div></div>;
@@ -294,6 +316,7 @@ function AppRoutes() {
       <Route path="/sign-in/*?" component={() => <AuthPages />} />
       <Route path="/sign-up/*?" component={() => <AuthPages signup />} />
       <Route path="/onboarding" component={Onboarding} />
+      <Route path="/admin" component={PlatformAdminGate} />
       <Route path="/portal" component={() => <WorkspaceGate title="Overview"><Portal /></WorkspaceGate>} />
       <Route path="/marketplace" component={() => <Guard ispOnly><Shell title="Marketplace"><Marketplace /></Shell></Guard>} />
       <Route path="/provider/inventory" component={() => <Guard providerOnly><Shell title="Inventory"><ProviderInventory /></Shell></Guard>} />

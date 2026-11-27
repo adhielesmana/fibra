@@ -20,6 +20,8 @@ tags:
     description: ISP service subscriptions
   - name: billing
     description: Invoices and reminders
+  - name: admin
+    description: Global platform administration
 paths:
   /healthz:
     get:
@@ -48,6 +50,69 @@ paths:
                 $ref: "#/components/schemas/WorkspaceContext"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /admin/data:
+    get:
+      operationId: getAdminData
+      tags: [admin]
+      summary: List all Fibra organizations and records
+      responses:
+        "200":
+          description: Platform-wide data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminData"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/resources/{entity}/{id}:
+    parameters:
+      - name: entity
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [organization, membership, demarcation, group, odp, port, priceRule, subscription, invoice, reminder]
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateAdminResource
+      tags: [admin]
+      summary: Update a platform record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdate"
+      responses:
+        "200":
+          description: Updated platform record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteAdminResource
+      tags: [admin]
+      summary: Delete a platform record and required dependents
+      responses:
+        "204":
+          description: Record deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /workspace:
     post:
       operationId: createWorkspace
@@ -462,7 +527,31 @@ components:
         role:
           type: ["string", "null"]
         needsOnboarding: { type: boolean }
-      required: [userId, email, workspace, role, needsOnboarding]
+        isSuperadmin: { type: boolean }
+      required: [userId, email, workspace, role, needsOnboarding, isSuperadmin]
+    AdminRecord:
+      type: object
+      additionalProperties: true
+    AdminUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: true
+    AdminData:
+      type: object
+      properties:
+        organizations: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        memberships: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        demarcations: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        groups: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        groupLinks: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        odps: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        ports: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        priceRules: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        subscriptions: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        invoices: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        reminders: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        auditLogs: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+      required: [organizations, memberships, demarcations, groups, groupLinks, odps, ports, priceRules, subscriptions, invoices, reminders, auditLogs]
     WorkspaceInput:
       type: object
       properties:

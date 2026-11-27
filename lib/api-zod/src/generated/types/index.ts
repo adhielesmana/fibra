@@ -7,6 +7,9 @@
  */
 
 export * from './activityItem';
+export * from './adminData';
+export * from './adminRecord';
+export * from './adminUpdate';
 export * from './badRequestResponse';
 export * from './conflictResponse';
 export * from './dashboardSummary';

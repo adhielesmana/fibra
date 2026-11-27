@@ -25,6 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminData,
+  AdminRecord,
+  AdminUpdate,
   BadRequestResponse,
   ConflictResponse,
   DashboardSummary,
@@ -283,6 +286,274 @@ export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWork
 
 
 
+
+export const getGetAdminDataUrl = () => {
+
+
+
+
+  return `/api/admin/data`
+}
+
+/**
+ * @summary List all Fibra organizations and records
+ */
+export const getAdminData = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminData> => {
+
+  return customFetch<AdminData>(getGetAdminDataUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminDataQueryKey = () => {
+    return [
+    `/api/admin/data`
+    ] as const;
+    }
+
+
+export const getGetAdminDataQueryOptions = <TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminDataQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminData>>> = ({ signal }) => getAdminData({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminDataQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminData>>>
+export type GetAdminDataQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminData>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminData>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminData>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminData>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List all Fibra organizations and records
+ */
+
+export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminDataQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminResourceUrl = (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder',
+    id: string,) => {
+
+
+
+
+  return `/api/admin/resources/${entity}/${id}`
+}
+
+/**
+ * @summary Update a platform record
+ */
+export const updateAdminResource = async (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder',
+    id: string,
+    adminUpdate: AdminUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminRecord>(getUpdateAdminResourceUrl(entity,id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminResourceMutationKey = () => ['updateAdminResource'] as const;
+
+export const getUpdateAdminResourceMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminResource>>, TError,UpdateAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminResource>>, TError,UpdateAdminResourceMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminResourceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminResource>>, UpdateAdminResourceMutationVariables> = (props) => {
+          const {entity,id,data} = props ?? {};
+
+          return  updateAdminResource(entity,id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminResourceMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminResource>>>
+    export type UpdateAdminResourceMutationBody = BodyType<AdminUpdate>
+    export type UpdateAdminResourceMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateAdminResourceMutationVariables = {entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder';id: string;data: BodyType<AdminUpdate>}
+
+    /**
+ * @summary Update a platform record
+ */
+export const useUpdateAdminResource = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminResource>>, TError,UpdateAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminResource>>,
+        TError,
+        UpdateAdminResourceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminResourceMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminResourceUrl = (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder',
+    id: string,) => {
+
+
+
+
+  return `/api/admin/resources/${entity}/${id}`
+}
+
+/**
+ * @summary Delete a platform record and required dependents
+ */
+export const deleteAdminResource = async (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder',
+    id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAdminResourceUrl(entity,id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminResourceMutationKey = () => ['deleteAdminResource'] as const;
+
+export const getDeleteAdminResourceMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminResource>>, TError,DeleteAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminResource>>, TError,DeleteAdminResourceMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminResourceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminResource>>, DeleteAdminResourceMutationVariables> = (props) => {
+          const {entity,id} = props ?? {};
+
+          return  deleteAdminResource(entity,id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminResourceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminResource>>>
+
+    export type DeleteAdminResourceMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type DeleteAdminResourceMutationVariables = {entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder';id: string}
+
+    /**
+ * @summary Delete a platform record and required dependents
+ */
+export const useDeleteAdminResource = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminResource>>, TError,DeleteAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminResource>>,
+        TError,
+        DeleteAdminResourceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminResourceMutationOptions(options), queryClient);
+    }
 
 export const getCreateWorkspaceUrl = () => {
 

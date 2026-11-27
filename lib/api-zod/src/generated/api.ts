@@ -14,7 +14,8 @@ import * as zod from 'zod';
  */
 export const HealthCheckResponse = zod.object({
   "status": zod.string()
- })
+})
+
 
 /**
  * @summary Get the signed-in user's active workspace
@@ -28,8 +29,52 @@ export const GetWorkspaceContextResponse = zod.object({
   "kind": zod.enum(['provider', 'isp'])
 }),zod.null()]),
   "role": zod.string().nullable(),
-  "needsOnboarding": zod.boolean()
+  "needsOnboarding": zod.boolean(),
+  "isSuperadmin": zod.boolean()
 })
+
+
+/**
+ * @summary List all Fibra organizations and records
+ */
+export const GetAdminDataResponse = zod.object({
+  "organizations": zod.array(zod.record(zod.string(), zod.unknown())),
+  "memberships": zod.array(zod.record(zod.string(), zod.unknown())),
+  "demarcations": zod.array(zod.record(zod.string(), zod.unknown())),
+  "groups": zod.array(zod.record(zod.string(), zod.unknown())),
+  "groupLinks": zod.array(zod.record(zod.string(), zod.unknown())),
+  "odps": zod.array(zod.record(zod.string(), zod.unknown())),
+  "ports": zod.array(zod.record(zod.string(), zod.unknown())),
+  "priceRules": zod.array(zod.record(zod.string(), zod.unknown())),
+  "subscriptions": zod.array(zod.record(zod.string(), zod.unknown())),
+  "invoices": zod.array(zod.record(zod.string(), zod.unknown())),
+  "reminders": zod.array(zod.record(zod.string(), zod.unknown())),
+  "auditLogs": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+/**
+ * @summary Update a platform record
+ */
+export const UpdateAdminResourceParams = zod.object({
+  "entity": zod.enum(['organization', 'membership', 'demarcation', 'group', 'odp', 'port', 'priceRule', 'subscription', 'invoice', 'reminder']),
+  "id": zod.uuid()
+})
+
+export const UpdateAdminResourceBody = zod.record(zod.string(), zod.unknown())
+
+export const UpdateAdminResourceResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Delete a platform record and required dependents
+ */
+export const DeleteAdminResourceParams = zod.object({
+  "entity": zod.enum(['organization', 'membership', 'demarcation', 'group', 'odp', 'port', 'priceRule', 'subscription', 'invoice', 'reminder']),
+  "id": zod.uuid()
+})
+
+export const DeleteAdminResourceResponse = zod.void()
 
 
 /**
@@ -54,7 +99,8 @@ export const CreateWorkspaceResponse = zod.object({
   "kind": zod.enum(['provider', 'isp'])
 }),zod.null()]),
   "role": zod.string().nullable(),
-  "needsOnboarding": zod.boolean()
+  "needsOnboarding": zod.boolean(),
+  "isSuperadmin": zod.boolean()
 })
 
 
@@ -79,8 +125,10 @@ export const GetDashboardResponse = zod.object({
   "title": zod.string(),
   "detail": zod.string(),
   "createdAt": zod.coerce.date()
- }))
- })
+}))
+})
+
+
 /**
  * @summary Search available FTTH ports
  */
@@ -507,6 +555,8 @@ export const CreateInvoiceReminderResponse = zod.object({
   "note": zod.string().nullable()
 }))
 })
+
+
 /**
  * @summary Mark an invoice as paid after payment is confirmed
  */

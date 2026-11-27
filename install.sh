@@ -332,6 +332,10 @@ Useful commands:
   ${COMPOSE_HELP} ps
   ${COMPOSE_HELP} logs -f api
   ${COMPOSE_HELP} up -d --build
+
+Create the first Fibra superadmin (using the production Clerk keys in .env):
+  ${COMPOSE_HELP} run --rm api node /app/dist/seed-superadmin.mjs --email YOUR_EMAIL --username YOUR_USERNAME
+  Verify the account's email, then run the same command again to grant superadmin access.
 SUMMARY
 
 if [[ "$SKIP_TLS" -eq 1 ]]; then

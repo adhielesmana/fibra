@@ -15,4 +15,5 @@ export interface WorkspaceContext {
   /** @nullable */
   role: string | null;
   needsOnboarding: boolean;
+  isSuperadmin: boolean;
 }

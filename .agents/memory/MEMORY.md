@@ -1,1 +1,2 @@
 - [Fibra pricing currency](price-currency.md) — keep provider prices IDR-only until marketplace comparisons handle currencies explicitly.
+- [Drizzle migration generation](drizzle-migration-generation.md) — generate migrations with explicit relative schema and output paths, not the absolute-path config.

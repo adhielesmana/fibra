@@ -53,6 +53,7 @@ import {
   getProviderOrganizationForTarget,
   getProviderPriceContext,
   getWorkspaceForUser,
+  isPlatformSuperadmin,
   priceFor,
 } from "../lib/fibra-data";
 
@@ -98,7 +99,10 @@ function addDays(date: Date, days: number): Date {
 }
 
 async function workspaceResponse(userId: string) {
-  const workspace = await getWorkspaceForUser(userId);
+  const [workspace, isSuperadmin] = await Promise.all([
+    getWorkspaceForUser(userId),
+    isPlatformSuperadmin(userId),
+  ]);
   return GetWorkspaceContextResponse.parse({
     userId,
     email: null,
@@ -106,7 +110,8 @@ async function workspaceResponse(userId: string) {
       ? { id: workspace.id, name: workspace.name, kind: workspace.kind }
       : null,
     role: workspace?.role ?? null,
-    needsOnboarding: !workspace,
+    needsOnboarding: !workspace && !isSuperadmin,
+    isSuperadmin,
   });
 }
 

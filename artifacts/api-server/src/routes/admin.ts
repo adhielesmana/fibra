@@ -1,0 +1,505 @@
+import { getAuth } from "@clerk/express";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { Router, type IRouter, type RequestHandler } from "express";
+import {
+  db,
+  demarcationsTable,
+  invoiceRemindersTable,
+  invoicesTable,
+  membershipsTable,
+  odpGroupDemarcationsTable,
+  odpGroupOdpsTable,
+  odpGroupsTable,
+  odpsTable,
+  organizationsTable,
+  platformAdminAuditTable,
+  platformAdminsTable,
+  portsTable,
+  priceRulesTable,
+  subscriptionsTable,
+} from "@workspace/db";
+
+const router: IRouter = Router();
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const requireSuperadmin: RequestHandler = async (req, res, next) => {
+  const userId = getAuth(req).userId;
+  if (!userId) {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  try {
+    const [admin] = await db
+      .select({ userId: platformAdminsTable.userId })
+      .from(platformAdminsTable)
+      .where(eq(platformAdminsTable.userId, userId))
+      .limit(1);
+    if (!admin) {
+      res.status(403).json({ error: "Platform superadmin access is required." });
+      return;
+    }
+    res.locals.platformAdminUserId = userId;
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+router.use(requireSuperadmin);
+
+class AdminRequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const entityFields: Record<string, string[]> = {
+  organization: ["name", "kind"],
+  membership: ["organizationId", "userId", "role"],
+  demarcation: ["providerOrganizationId", "name", "code", "city", "address", "latitude", "longitude"],
+  group: ["providerOrganizationId", "name", "description", "demarcationIds", "odpIds"],
+  odp: ["providerOrganizationId", "demarcationId", "name", "code", "city", "address", "latitude", "longitude", "capacity", "status"],
+  port: ["odpId", "portNumber", "status"],
+  priceRule: ["providerOrganizationId", "scope", "targetId", "monthlyPrice", "currency"],
+  subscription: ["ispOrganizationId", "providerOrganizationId", "portId", "monthlyPrice", "currency", "status", "startDate", "nextBillingDate"],
+  invoice: ["invoiceNumber", "subscriptionId", "ispOrganizationId", "providerOrganizationId", "serviceLabel", "amount", "currency", "billingStart", "billingEnd", "dueDate", "status"],
+  reminder: ["invoiceId", "channel", "note", "sentAt"],
+};
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function getId(req: Parameters<RequestHandler>[0]): string {
+  const id = req.params.id;
+  if (typeof id !== "string" || !UUID_RE.test(id)) throw new AdminRequestError(400, "A valid record ID is required.");
+  return id;
+}
+
+function getEntity(req: Parameters<RequestHandler>[0]): string {
+  const entity = req.params.entity;
+  if (typeof entity !== "string" || !Object.hasOwn(entityFields, entity)) throw new AdminRequestError(404, "Record type not found.");
+  return entity;
+}
+
+function sanitizePatch(entity: string, body: unknown): Record<string, unknown> {
+  if (!isObject(body)) throw new AdminRequestError(400, "Send a JSON object of editable fields.");
+  const allowed = entityFields[entity]!;
+  const unsupported = Object.keys(body).filter((key) => !allowed.includes(key));
+  if (unsupported.length) {
+    throw new AdminRequestError(400, `These fields cannot be changed: ${unsupported.join(", ")}.`);
+  }
+  if (!Object.keys(body).length) throw new AdminRequestError(400, "Include at least one field to update.");
+  return body;
+}
+
+function requireString(patch: Record<string, unknown>, key: string, minLength = 1): void {
+  if (key in patch && (typeof patch[key] !== "string" || patch[key].trim().length < minLength)) {
+    throw new AdminRequestError(400, `${key} must be a non-empty string.`);
+  }
+}
+
+function requireUuid(patch: Record<string, unknown>, key: string): void {
+  if (key in patch && (typeof patch[key] !== "string" || !UUID_RE.test(patch[key] as string))) {
+    throw new AdminRequestError(400, `${key} must be a valid record ID.`);
+  }
+}
+
+function requireEnum(patch: Record<string, unknown>, key: string, allowed: string[]): void {
+  if (key in patch && (typeof patch[key] !== "string" || !allowed.includes(patch[key] as string))) {
+    throw new AdminRequestError(400, `${key} must be one of: ${allowed.join(", ")}.`);
+  }
+}
+
+function requireNumber(patch: Record<string, unknown>, key: string, min: number, max = Number.MAX_SAFE_INTEGER): void {
+  if (key in patch && (typeof patch[key] !== "number" || !Number.isFinite(patch[key]) || patch[key] < min || patch[key] > max)) {
+    throw new AdminRequestError(400, `${key} must be a number from ${min} to ${max}.`);
+  }
+}
+
+function validatePatch(entity: string, patch: Record<string, unknown>): void {
+  if (entity === "organization") {
+    requireString(patch, "name", 2);
+    requireEnum(patch, "kind", ["provider", "isp"]);
+  } else if (entity === "membership") {
+    requireUuid(patch, "organizationId");
+    requireString(patch, "userId");
+    requireEnum(patch, "role", ["owner", "admin", "member"]);
+  } else if (entity === "demarcation") {
+    requireUuid(patch, "providerOrganizationId");
+    for (const key of ["name", "code", "city"]) requireString(patch, key, 2);
+    for (const key of ["latitude", "longitude"]) {
+      if (key in patch && patch[key] !== null) {
+        requireNumber(patch, key, key === "latitude" ? -90 : -180, key === "latitude" ? 90 : 180);
+      }
+    }
+  } else if (entity === "group") {
+    requireUuid(patch, "providerOrganizationId");
+    requireString(patch, "name", 2);
+    for (const key of ["demarcationIds", "odpIds"]) {
+      if (key in patch && (!Array.isArray(patch[key]) || !(patch[key] as unknown[]).every((id) => typeof id === "string" && UUID_RE.test(id)))) {
+        throw new AdminRequestError(400, `${key} must be an array of valid record IDs.`);
+      }
+    }
+  } else if (entity === "odp") {
+    requireUuid(patch, "providerOrganizationId");
+    requireUuid(patch, "demarcationId");
+    for (const key of ["name", "code", "city"]) requireString(patch, key, 2);
+    requireNumber(patch, "capacity", 1, 512);
+    if ("capacity" in patch && !Number.isInteger(patch.capacity)) throw new AdminRequestError(400, "capacity must be a whole number.");
+    requireEnum(patch, "status", ["active", "maintenance", "offline"]);
+  } else if (entity === "port") {
+    requireUuid(patch, "odpId");
+    requireNumber(patch, "portNumber", 1, 512);
+    if ("portNumber" in patch && !Number.isInteger(patch.portNumber)) throw new AdminRequestError(400, "portNumber must be a whole number.");
+    requireEnum(patch, "status", ["available", "subscribed", "offline"]);
+  } else if (entity === "priceRule") {
+    requireUuid(patch, "providerOrganizationId");
+    requireEnum(patch, "scope", ["group", "odp", "port"]);
+    requireUuid(patch, "targetId");
+    requireNumber(patch, "monthlyPrice", 0);
+    requireEnum(patch, "currency", ["IDR"]);
+  } else if (entity === "subscription") {
+    requireUuid(patch, "ispOrganizationId");
+    requireUuid(patch, "providerOrganizationId");
+    requireUuid(patch, "portId");
+    requireNumber(patch, "monthlyPrice", 0);
+    requireString(patch, "currency");
+    requireEnum(patch, "status", ["active", "cancelled"]);
+    for (const key of ["startDate", "nextBillingDate"]) {
+      if (key in patch && (typeof patch[key] !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(patch[key] as string))) {
+        throw new AdminRequestError(400, `${key} must use YYYY-MM-DD format.`);
+      }
+    }
+  } else if (entity === "invoice") {
+    for (const key of ["subscriptionId", "ispOrganizationId", "providerOrganizationId"]) requireUuid(patch, key);
+    for (const key of ["invoiceNumber", "serviceLabel", "currency"]) requireString(patch, key);
+    requireNumber(patch, "amount", 0);
+    requireEnum(patch, "status", ["unpaid", "overdue", "paid", "draft"]);
+    for (const key of ["billingStart", "billingEnd", "dueDate"]) {
+      if (key in patch && (typeof patch[key] !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(patch[key] as string))) {
+        throw new AdminRequestError(400, `${key} must use YYYY-MM-DD format.`);
+      }
+    }
+  } else if (entity === "reminder") {
+    requireUuid(patch, "invoiceId");
+    requireEnum(patch, "channel", ["manual"]);
+    if ("note" in patch && patch.note !== null && typeof patch.note !== "string") {
+      throw new AdminRequestError(400, "note must be text or null.");
+    }
+  }
+}
+
+function actorId(res: Parameters<RequestHandler>[1]): string {
+  return res.locals.platformAdminUserId as string;
+}
+
+async function audit(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  actorUserId: string,
+  action: "update" | "delete",
+  entity: string,
+  entityId: string,
+  changes: Record<string, unknown>,
+): Promise<void> {
+  await tx.insert(platformAdminAuditTable).values({
+    actorUserId,
+    action,
+    entity,
+    entityId,
+    changes,
+  });
+}
+
+async function deleteInvoicesForSubscriptions(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  subscriptionIds: string[],
+): Promise<void> {
+  if (!subscriptionIds.length) return;
+  const invoices = await tx
+    .select({ id: invoicesTable.id })
+    .from(invoicesTable)
+    .where(inArray(invoicesTable.subscriptionId, subscriptionIds));
+  const invoiceIds = invoices.map((invoice) => invoice.id);
+  if (invoiceIds.length) {
+    await tx.delete(invoiceRemindersTable).where(inArray(invoiceRemindersTable.invoiceId, invoiceIds));
+  }
+  await tx.delete(invoicesTable).where(inArray(invoicesTable.subscriptionId, subscriptionIds));
+}
+
+async function deleteSubscriptionsForPorts(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  portIds: string[],
+): Promise<void> {
+  if (!portIds.length) return;
+  const subscriptions = await tx
+    .select({ id: subscriptionsTable.id })
+    .from(subscriptionsTable)
+    .where(inArray(subscriptionsTable.portId, portIds));
+  const subscriptionIds = subscriptions.map((subscription) => subscription.id);
+  await deleteInvoicesForSubscriptions(tx, subscriptionIds);
+  if (subscriptionIds.length) {
+    await tx.delete(subscriptionsTable).where(inArray(subscriptionsTable.id, subscriptionIds));
+  }
+}
+
+async function deleteOdp(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  odpId: string,
+): Promise<Record<string, unknown> | null> {
+  const [odp] = await tx.select().from(odpsTable).where(eq(odpsTable.id, odpId)).limit(1);
+  if (!odp) return null;
+  const ports = await tx.select({ id: portsTable.id }).from(portsTable).where(eq(portsTable.odpId, odpId));
+  const portIds = ports.map((port) => port.id);
+  await deleteSubscriptionsForPorts(tx, portIds);
+  const priceTargetIds = [odpId, ...portIds];
+  await tx.delete(priceRulesTable).where(inArray(priceRulesTable.targetId, priceTargetIds));
+  await tx.delete(odpsTable).where(eq(odpsTable.id, odpId));
+  return odp as unknown as Record<string, unknown>;
+}
+
+router.get("/data", async (_req, res): Promise<void> => {
+  const [
+    organizations,
+    memberships,
+    demarcations,
+    groups,
+    groupDemarcations,
+    groupOdps,
+    odps,
+    ports,
+    priceRules,
+    subscriptions,
+    invoices,
+    reminders,
+    auditLogs,
+  ] = await Promise.all([
+    db.select().from(organizationsTable).orderBy(desc(organizationsTable.createdAt)),
+    db.select().from(membershipsTable).orderBy(desc(membershipsTable.createdAt)),
+    db.select().from(demarcationsTable).orderBy(desc(demarcationsTable.createdAt)),
+    db.select().from(odpGroupsTable).orderBy(desc(odpGroupsTable.createdAt)),
+    db.select().from(odpGroupDemarcationsTable),
+    db.select().from(odpGroupOdpsTable),
+    db.select().from(odpsTable).orderBy(desc(odpsTable.createdAt)),
+    db.select().from(portsTable).orderBy(desc(portsTable.createdAt)),
+    db.select().from(priceRulesTable).orderBy(desc(priceRulesTable.createdAt)),
+    db.select().from(subscriptionsTable).orderBy(desc(subscriptionsTable.createdAt)),
+    db.select().from(invoicesTable).orderBy(desc(invoicesTable.createdAt)),
+    db.select().from(invoiceRemindersTable).orderBy(desc(invoiceRemindersTable.sentAt)),
+    db.select().from(platformAdminAuditTable).orderBy(desc(platformAdminAuditTable.createdAt)).limit(200),
+  ]);
+  const groupsWithLinks = groups.map((group) => ({
+    ...group,
+    demarcationIds: groupDemarcations.filter((link) => link.groupId === group.id).map((link) => link.demarcationId),
+    odpIds: groupOdps.filter((link) => link.groupId === group.id).map((link) => link.odpId),
+  }));
+  res.json({
+    organizations,
+    memberships,
+    demarcations,
+    groups: groupsWithLinks,
+    groupLinks: [...groupDemarcations, ...groupOdps],
+    odps,
+    ports,
+    priceRules,
+    subscriptions,
+    invoices,
+    reminders,
+    auditLogs,
+  });
+});
+
+router.patch("/resources/:entity/:id", async (req, res): Promise<void> => {
+  try {
+    const entity = getEntity(req);
+    const id = getId(req);
+    const patch = sanitizePatch(entity, req.body);
+    validatePatch(entity, patch);
+    const userId = actorId(res);
+    const updated = await db.transaction(async (tx) => {
+      let row: unknown;
+      switch (entity) {
+        case "organization":
+          [row] = await tx.update(organizationsTable).set(patch as Partial<typeof organizationsTable.$inferInsert>).where(eq(organizationsTable.id, id)).returning();
+          break;
+        case "membership":
+          [row] = await tx.update(membershipsTable).set(patch as Partial<typeof membershipsTable.$inferInsert>).where(eq(membershipsTable.id, id)).returning();
+          break;
+        case "demarcation":
+          [row] = await tx.update(demarcationsTable).set(patch as Partial<typeof demarcationsTable.$inferInsert>).where(eq(demarcationsTable.id, id)).returning();
+          break;
+        case "group": {
+          const { demarcationIds, odpIds, ...fields } = patch;
+          const [existingGroup] = await tx.select().from(odpGroupsTable).where(eq(odpGroupsTable.id, id)).limit(1);
+          if (!existingGroup) break;
+          let group = existingGroup;
+          if (Object.keys(fields).length) {
+            [group] = await tx.update(odpGroupsTable).set(fields as Partial<typeof odpGroupsTable.$inferInsert>).where(eq(odpGroupsTable.id, id)).returning();
+          }
+          if (!group) break;
+          if (demarcationIds !== undefined) {
+            await tx.delete(odpGroupDemarcationsTable).where(eq(odpGroupDemarcationsTable.groupId, id));
+            const uniqueIds = [...new Set(demarcationIds as string[])];
+            if (uniqueIds.length) {
+              await tx.insert(odpGroupDemarcationsTable).values(uniqueIds.map((demarcationId) => ({ groupId: id, demarcationId })));
+            }
+          }
+          if (odpIds !== undefined) {
+            await tx.delete(odpGroupOdpsTable).where(eq(odpGroupOdpsTable.groupId, id));
+            const uniqueIds = [...new Set(odpIds as string[])];
+            if (uniqueIds.length) {
+              await tx.insert(odpGroupOdpsTable).values(uniqueIds.map((odpId) => ({ groupId: id, odpId })));
+            }
+          }
+          row = { ...group, ...(demarcationIds !== undefined ? { demarcationIds } : {}), ...(odpIds !== undefined ? { odpIds } : {}) };
+          break;
+        }
+        case "odp":
+          [row] = await tx.update(odpsTable).set(patch as Partial<typeof odpsTable.$inferInsert>).where(eq(odpsTable.id, id)).returning();
+          break;
+        case "port":
+          [row] = await tx.update(portsTable).set(patch as Partial<typeof portsTable.$inferInsert>).where(eq(portsTable.id, id)).returning();
+          break;
+        case "priceRule":
+          [row] = await tx.update(priceRulesTable).set(patch as Partial<typeof priceRulesTable.$inferInsert>).where(eq(priceRulesTable.id, id)).returning();
+          break;
+        case "subscription":
+          [row] = await tx.update(subscriptionsTable).set(patch as Partial<typeof subscriptionsTable.$inferInsert>).where(eq(subscriptionsTable.id, id)).returning();
+          break;
+        case "invoice":
+          [row] = await tx.update(invoicesTable).set(patch as Partial<typeof invoicesTable.$inferInsert>).where(eq(invoicesTable.id, id)).returning();
+          break;
+        case "reminder":
+          [row] = await tx.update(invoiceRemindersTable).set(patch as Partial<typeof invoiceRemindersTable.$inferInsert>).where(eq(invoiceRemindersTable.id, id)).returning();
+          break;
+      }
+      if (!row) throw new AdminRequestError(404, "Record not found.");
+      await audit(tx, userId, "update", entity, id, patch);
+      return row;
+    });
+    res.json(updated);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    if (isDatabaseConstraintError(error)) {
+      res.status(409).json({ error: "The update conflicts with another record or existing network data." });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.delete("/resources/:entity/:id", async (req, res): Promise<void> => {
+  try {
+    const entity = getEntity(req);
+    const id = getId(req);
+    const userId = actorId(res);
+    await db.transaction(async (tx) => {
+      let before: Record<string, unknown> | null = null;
+      switch (entity) {
+        case "organization": {
+          const [organization] = await tx.select().from(organizationsTable).where(eq(organizationsTable.id, id)).limit(1);
+          before = organization as unknown as Record<string, unknown> ?? null;
+          if (!before) break;
+          const subscriptions = await tx
+            .select({ id: subscriptionsTable.id })
+            .from(subscriptionsTable)
+            .where(or(eq(subscriptionsTable.ispOrganizationId, id), eq(subscriptionsTable.providerOrganizationId, id)));
+          const subscriptionIds = subscriptions.map((subscription) => subscription.id);
+          await deleteInvoicesForSubscriptions(tx, subscriptionIds);
+          if (subscriptionIds.length) await tx.delete(subscriptionsTable).where(inArray(subscriptionsTable.id, subscriptionIds));
+          await tx.delete(invoicesTable).where(or(eq(invoicesTable.ispOrganizationId, id), eq(invoicesTable.providerOrganizationId, id)));
+          await tx.delete(priceRulesTable).where(eq(priceRulesTable.providerOrganizationId, id));
+          await tx.delete(membershipsTable).where(eq(membershipsTable.organizationId, id));
+          await tx.delete(odpsTable).where(eq(odpsTable.providerOrganizationId, id));
+          await tx.delete(odpGroupsTable).where(eq(odpGroupsTable.providerOrganizationId, id));
+          await tx.delete(demarcationsTable).where(eq(demarcationsTable.providerOrganizationId, id));
+          await tx.delete(organizationsTable).where(eq(organizationsTable.id, id));
+          break;
+        }
+        case "membership": {
+          const [row] = await tx.delete(membershipsTable).where(eq(membershipsTable.id, id)).returning();
+          before = row as unknown as Record<string, unknown> ?? null;
+          break;
+        }
+        case "demarcation": {
+          const [row] = await tx.select().from(demarcationsTable).where(eq(demarcationsTable.id, id)).limit(1);
+          before = row as unknown as Record<string, unknown> ?? null;
+          if (!before) break;
+          const linkedOdps = await tx.select({ id: odpsTable.id }).from(odpsTable).where(eq(odpsTable.demarcationId, id));
+          for (const odp of linkedOdps) await deleteOdp(tx, odp.id);
+          await tx.delete(demarcationsTable).where(eq(demarcationsTable.id, id));
+          break;
+        }
+        case "group": {
+          const [row] = await tx.select().from(odpGroupsTable).where(eq(odpGroupsTable.id, id)).limit(1);
+          before = row as unknown as Record<string, unknown> ?? null;
+          if (!before) break;
+          await tx.delete(priceRulesTable).where(and(eq(priceRulesTable.scope, "group"), eq(priceRulesTable.targetId, id)));
+          await tx.delete(odpGroupsTable).where(eq(odpGroupsTable.id, id));
+          break;
+        }
+        case "odp":
+          before = await deleteOdp(tx, id);
+          break;
+        case "port": {
+          const [row] = await tx.select().from(portsTable).where(eq(portsTable.id, id)).limit(1);
+          before = row as unknown as Record<string, unknown> ?? null;
+          if (!before) break;
+          await deleteSubscriptionsForPorts(tx, [id]);
+          await tx.delete(priceRulesTable).where(and(eq(priceRulesTable.scope, "port"), eq(priceRulesTable.targetId, id)));
+          await tx.delete(portsTable).where(eq(portsTable.id, id));
+          break;
+        }
+        case "priceRule": {
+          const [row] = await tx.delete(priceRulesTable).where(eq(priceRulesTable.id, id)).returning();
+          before = row as unknown as Record<string, unknown> ?? null;
+          break;
+        }
+        case "subscription": {
+          const [row] = await tx.select().from(subscriptionsTable).where(eq(subscriptionsTable.id, id)).limit(1);
+          before = row as unknown as Record<string, unknown> ?? null;
+          if (!before) break;
+          await deleteInvoicesForSubscriptions(tx, [id]);
+          await tx.delete(subscriptionsTable).where(eq(subscriptionsTable.id, id));
+          await tx.update(portsTable).set({ status: "available" }).where(and(eq(portsTable.id, (row as typeof subscriptionsTable.$inferSelect).portId), eq(portsTable.status, "subscribed")));
+          break;
+        }
+        case "invoice": {
+          const [row] = await tx.delete(invoicesTable).where(eq(invoicesTable.id, id)).returning();
+          before = row as unknown as Record<string, unknown> ?? null;
+          break;
+        }
+        case "reminder": {
+          const [row] = await tx.delete(invoiceRemindersTable).where(eq(invoiceRemindersTable.id, id)).returning();
+          before = row as unknown as Record<string, unknown> ?? null;
+          break;
+        }
+      }
+      if (!before) throw new AdminRequestError(404, "Record not found.");
+      await audit(tx, userId, "delete", entity, id, before);
+    });
+    res.sendStatus(204);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    if (isDatabaseConstraintError(error)) {
+      res.status(409).json({ error: "This record is still referenced by other network data." });
+      return;
+    }
+    throw error;
+  }
+});
+
+function isDatabaseConstraintError(error: unknown): error is { code: string } {
+  return isObject(error) && typeof error.code === "string" && ["23503", "23505", "23514"].includes(error.code);
+}
+
+export default router;

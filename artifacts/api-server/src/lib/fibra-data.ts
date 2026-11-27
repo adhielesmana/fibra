@@ -7,6 +7,7 @@ import {
   odpGroupsTable,
   odpsTable,
   portsTable,
+  platformAdminsTable,
   priceRulesTable,
 } from "@workspace/db";
 
@@ -16,6 +17,15 @@ export type WorkspaceContext = {
   kind: "provider" | "isp";
   role: string;
 };
+
+export async function isPlatformSuperadmin(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ userId: platformAdminsTable.userId })
+    .from(platformAdminsTable)
+    .where(eq(platformAdminsTable.userId, userId))
+    .limit(1);
+  return Boolean(row);
+}
 
 export async function getWorkspaceForUser(userId: string): Promise<WorkspaceContext | null> {
   const [row] = await db

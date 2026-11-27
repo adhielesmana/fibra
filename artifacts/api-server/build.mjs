@@ -18,6 +18,7 @@ async function buildAll() {
     entryPoints: {
       index: path.resolve(artifactDir, "src/index.ts"),
       migrate: path.resolve(artifactDir, "src/migrate.ts"),
+      "seed-superadmin": path.resolve(artifactDir, "src/seed-superadmin.ts"),
     },
     platform: "node",
     bundle: true,

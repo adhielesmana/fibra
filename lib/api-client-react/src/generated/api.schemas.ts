@@ -35,6 +35,26 @@ export interface WorkspaceContext {
   /** @nullable */
   role: string | null;
   needsOnboarding: boolean;
+  isSuperadmin: boolean;
+}
+
+export interface AdminRecord { [key: string]: unknown }
+
+export interface AdminUpdate { [key: string]: unknown }
+
+export interface AdminData {
+  organizations: AdminRecord[];
+  memberships: AdminRecord[];
+  demarcations: AdminRecord[];
+  groups: AdminRecord[];
+  groupLinks: AdminRecord[];
+  odps: AdminRecord[];
+  ports: AdminRecord[];
+  priceRules: AdminRecord[];
+  subscriptions: AdminRecord[];
+  invoices: AdminRecord[];
+  reminders: AdminRecord[];
+  auditLogs: AdminRecord[];
 }
 
 export type WorkspaceInputKind = typeof WorkspaceInputKind[keyof typeof WorkspaceInputKind];
