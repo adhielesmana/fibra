@@ -45,6 +45,33 @@ sudo bash ./install.sh --domain fibra.example.com --email ops@example.com
 Use `--skip-tls` only when you will configure HTTPS later. The site will then
 be available over HTTP until you run Certbot.
 
+The installer's `--email` argument is for Let's Encrypt certificate notices; it
+does not create a Fibra user.
+
+## First superadmin
+
+After the containers are installed, create the initial platform administrator
+using the production Clerk keys in the server's `.env`:
+
+```bash
+sudo docker compose run --rm api \
+  node /app/dist/seed-superadmin.mjs \
+  --email admin@example.com \
+  --username adminuser
+```
+
+Replace the example values with the administrator's email and username. The
+command never sets a password. If the Clerk user does not exist, it creates an
+account with a reserved, unverified email. Complete that account's verification
+through Fibra sign-in, then run the same command again; the second run grants
+the platform superadmin role. If the user already exists with a verified email,
+one run grants the role.
+
+This seeds only the Clerk tenant configured in that environment. Run it on the
+server to create a production account; the Replit preview has a separate
+development Clerk tenant. Set or reset the user's password through Clerk's
+secure account flow, not through this script.
+
 ## Services and data
 
 - Host Nginx proxies `/` to the web container and `/api/` to the API container.
@@ -82,3 +109,6 @@ sudo docker compose exec -T db sh -c \
 Keep `.env` and database backups outside public web roots and source control.
 The installer leaves other Nginx sites alone and creates a backup if its own
 generated site file already exists.
+
+For codebase ownership, current features, and schema/API conventions, see
+[project-guide.md](./project-guide.md).
