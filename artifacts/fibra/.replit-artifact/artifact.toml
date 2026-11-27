@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Fibra"
+description = "Web app boundary for the Fibra marketplace. This initial scaffold prepares the workspace; marketplace features will be built in the follow-up task."
+version = "1.0.0"
+id = "artifacts/fibra"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23541
+
+[services.development]
+run = "pnpm --filter @workspace/fibra run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fibra", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/fibra/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23541"
+BASE_PATH = "/"
