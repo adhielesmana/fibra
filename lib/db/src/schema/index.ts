@@ -19,3 +19,4 @@
 
 export * from "./fibra";
 export * from "./admin";
+export * from "./auth";

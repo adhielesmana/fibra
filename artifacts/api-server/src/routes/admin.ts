@@ -1,4 +1,3 @@
-import { getAuth } from "@clerk/express";
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { Router, type IRouter, type RequestHandler } from "express";
 import {
@@ -18,13 +17,14 @@ import {
   priceRulesTable,
   subscriptionsTable,
 } from "@workspace/db";
+import { sessionUser } from "../lib/auth";
 
 const router: IRouter = Router();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const requireSuperadmin: RequestHandler = async (req, res, next) => {
-  const userId = getAuth(req).userId;
-  if (!userId) {
+const requireSuperadmin: RequestHandler = async (_req, res, next) => {
+  const user = sessionUser(res);
+  if (!user) {
     res.status(401).json({ error: "Sign in to continue." });
     return;
   }
@@ -32,13 +32,13 @@ const requireSuperadmin: RequestHandler = async (req, res, next) => {
     const [admin] = await db
       .select({ userId: platformAdminsTable.userId })
       .from(platformAdminsTable)
-      .where(eq(platformAdminsTable.userId, userId))
+      .where(eq(platformAdminsTable.userId, user.id))
       .limit(1);
     if (!admin) {
       res.status(403).json({ error: "Platform superadmin access is required." });
       return;
     }
-    res.locals.platformAdminUserId = userId;
+    res.locals.platformAdminUserId = user.id;
     next();
   } catch (error) {
     next(error);

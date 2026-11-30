@@ -118,13 +118,12 @@ install_host_packages() {
 compose() {
   env \
     -u APP_DOMAIN \
+    -u APP_ORIGINS \
     -u POSTGRES_DB \
     -u POSTGRES_USER \
     -u POSTGRES_PASSWORD \
     -u FIBRA_API_PORT \
     -u FIBRA_WEB_PORT \
-    -u CLERK_PUBLISHABLE_KEY \
-    -u CLERK_SECRET_KEY \
     docker compose "$@"
 }
 
@@ -234,20 +233,6 @@ fi
 [[ "$FIBRA_API_PORT" =~ ^[0-9]+$ && "$FIBRA_API_PORT" -ge 1024 && "$FIBRA_API_PORT" -le 65535 ]] || fail "FIBRA_API_PORT must be between 1024 and 65535."
 [[ "$FIBRA_WEB_PORT" =~ ^[0-9]+$ && "$FIBRA_WEB_PORT" -ge 1024 && "$FIBRA_WEB_PORT" -le 65535 ]] || fail "FIBRA_WEB_PORT must be between 1024 and 65535."
 
-CLERK_PUBLISHABLE_KEY="$(read_env CLERK_PUBLISHABLE_KEY)"
-if [[ ! "$CLERK_PUBLISHABLE_KEY" =~ ^pk_live_[A-Za-z0-9_=-]+$ || "$CLERK_PUBLISHABLE_KEY" == *replace* ]]; then
-  read -r -s -p "Your own production Clerk publishable key (pk_live_...): " CLERK_PUBLISHABLE_KEY
-  printf '\n'
-fi
-[[ "$CLERK_PUBLISHABLE_KEY" =~ ^pk_live_[A-Za-z0-9_=-]+$ ]] || fail "A production Clerk publishable key is required. Use a self-managed Clerk account, not Replit-managed auth."
-
-CLERK_SECRET_KEY="$(read_env CLERK_SECRET_KEY)"
-if [[ ! "$CLERK_SECRET_KEY" =~ ^sk_live_[A-Za-z0-9_=-]+$ || "$CLERK_SECRET_KEY" == *replace* ]]; then
-  read -r -s -p "Your own production Clerk secret key (sk_live_...): " CLERK_SECRET_KEY
-  printf '\n'
-fi
-[[ "$CLERK_SECRET_KEY" =~ ^sk_live_[A-Za-z0-9_=-]+$ ]] || fail "A production Clerk secret key is required. Use a self-managed Clerk account, not Replit-managed auth."
-
 write_env APP_DOMAIN "$APP_DOMAIN"
 write_env ADMIN_EMAIL "$ADMIN_EMAIL"
 write_env POSTGRES_DB "$POSTGRES_DB"
@@ -255,8 +240,6 @@ write_env POSTGRES_USER "$POSTGRES_USER"
 write_env POSTGRES_PASSWORD "$POSTGRES_PASSWORD"
 write_env FIBRA_API_PORT "$FIBRA_API_PORT"
 write_env FIBRA_WEB_PORT "$FIBRA_WEB_PORT"
-write_env CLERK_PUBLISHABLE_KEY "$CLERK_PUBLISHABLE_KEY"
-write_env CLERK_SECRET_KEY "$CLERK_SECRET_KEY"
 
 log "Validating Docker Compose configuration"
 cd "$PROJECT_DIR"
@@ -306,7 +289,7 @@ compose up --build --detach --wait
 if [[ "$SKIP_TLS" -eq 0 ]]; then
   log "Requesting a Let's Encrypt certificate"
   certbot --nginx --non-interactive --agree-tos --redirect \
-    --email "$ADMIN_EMAIL" -d "$APP_DOMAIN"
+    --email "$ADMIN_EMAIL" -d "$APP_DOMAIN" -d "www.$APP_DOMAIN"
 fi
 
 log "Checking the API health endpoint"
@@ -322,7 +305,7 @@ fi
 cat <<SUMMARY
 
 Fibra is installed.
-  Site: ${SITE_URL}
+  Site: ${SITE_URL} (also https://www.${APP_DOMAIN})
   Compose directory: ${PROJECT_DIR}
   Environment file: ${PROJECT_DIR}/.env (permissions: 600)
   PostgreSQL data: Docker volume fibra_fibra-postgres
@@ -333,12 +316,12 @@ Useful commands:
   ${COMPOSE_HELP} logs -f api
   ${COMPOSE_HELP} up -d --build
 
-Create the first Fibra superadmin (using the production Clerk keys in .env):
+Create the first Fibra superadmin (prints a generated password once):
   ${COMPOSE_HELP} run --rm api node /app/dist/seed-superadmin.mjs --email YOUR_EMAIL --username YOUR_USERNAME
-  Verify the account's email, then run the same command again to grant superadmin access.
+  To set a specific password instead, add: --password 'a-long-password'
 SUMMARY
 
 if [[ "$SKIP_TLS" -eq 1 ]]; then
-  printf '\nTLS was skipped. Point DNS to this server, open ports 80/443, then run:\n'
-  printf '  sudo certbot --nginx --redirect -m %q -d %q\n' "$ADMIN_EMAIL" "$APP_DOMAIN"
+  printf '\nTLS was skipped. Point both %s and www.%s DNS records to this server, open ports 80/443, then run:\n' "$APP_DOMAIN" "$APP_DOMAIN"
+  printf '  sudo certbot --nginx --redirect -m %q -d %q -d %q\n' "$ADMIN_EMAIL" "$APP_DOMAIN" "www.${APP_DOMAIN}"
 fi

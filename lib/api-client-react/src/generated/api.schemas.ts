@@ -13,6 +13,36 @@ export interface Error {
   error: string;
 }
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  username: string;
+}
+
+export interface AuthSession {
+  user: AuthUser | null;
+}
+
+export interface SignUpInput {
+  email: string;
+  /**
+     * @minLength 3
+     * @maxLength 64
+     */
+  username: string;
+  /**
+     * @minLength 8
+     * @maxLength 200
+     */
+  password: string;
+}
+
+export interface SignInInput {
+  email: string;
+  /** @minLength 1 */
+  password: string;
+}
+
 export type WorkspaceKind = typeof WorkspaceKind[keyof typeof WorkspaceKind];
 
 
@@ -389,6 +419,8 @@ export interface Subscription {
   odpId: string;
   odpName: string;
   providerName: string;
+  ispName?: string;
+  createdAt?: string;
   monthlyPrice: number;
   currency: string;
   status: SubscriptionStatus;
@@ -500,3 +532,4 @@ city?: string;
  */
 maxPrice?: number;
 };
+

@@ -1,10 +1,7 @@
 .git
 .gitignore
-.replit
-.replitignore
-replit.md
-**/.replit-artifact
 .local
+.pnpm-store
 .agents
 .cache
 .config

@@ -15,7 +15,10 @@ Fibra is a multi-tenant FTTH-as-a-service marketplace:
 ## Implemented behavior
 
 - Provider inventory CRUD for demarcations, ODPs, groups, ports, and pricing.
-- ISP inventory search and subscription creation.
+- Provider coverage map with a click/drag location picker when creating an ODP or editing an ODP location.
+- ISP map-first subscription selection: click an ODP pin, choose a port, and subscribe from the map popup.
+- Provider order list (ISP subscriptions) with an active-order sidebar count and automatic refresh.
+- Superadmin coverage map of every mapped ODP, color-coded and filterable by provider.
 - Subscription lifecycle and invoice status views.
 - Manual invoice reminder records; no email/SMS reminder provider is configured.
 - Platform-wide admin views for organizations, memberships, demarcations, groups, ODPs, ports, price rules, subscriptions, invoices, reminders, and recent admin activity.
@@ -40,13 +43,13 @@ Automated recurring invoice generation, an external payment/settlement integrati
 
 ## Authentication and authorization
 
-- Clerk provides sign-in. The Replit preview uses the development tenant.
-- A self-hosted installation must use its own production Clerk keys. Development users do not transfer to production.
+- Accounts use email/password sign-in. Passwords are hashed with scrypt and stored in `fibra_users`; active sessions are stored in `fibra_sessions` and carried in an HttpOnly, SameSite=Lax cookie.
 - Tenant access comes from `fibra_memberships`; platform superadmin access comes from `fibra_platform_admins`.
 - The UI checks `/api/workspace/me` to choose the workspace or `/admin` route. Admin endpoints also enforce the superadmin role on the server.
+- The auth endpoints are `/api/auth/sign-up`, `/api/auth/sign-in`, `/api/auth/sign-out`, and `/api/auth/me`.
 - The initial account is provisioned with `pnpm --filter @workspace/api-server run seed:superadmin -- --email ... --username ...` in development, or with the Docker command in the self-hosting guide in production.
-- When the seed command creates a new Clerk user, it reserves the email without setting a password. The user must verify the email and the seed command must be run again before the role is granted.
-- Never store a user-supplied password in source, docs, or environment configuration. Use Clerk’s secure sign-in/reset flow.
+- Without `--password` (or `SUPERADMIN_PASSWORD`), the seed command generates a password and prints it once. Pass `--password` to set a specific one or to replace an existing account's password.
+- Never store a user-supplied password in source, docs, or environment configuration.
 
 ## Database and API workflow
 
@@ -54,10 +57,10 @@ Automated recurring invoice generation, an external payment/settlement integrati
 2. Generate a versioned migration:
 
    ```bash
-   pnpm --filter @workspace/db run generate -- --name descriptive_name
+   pnpm --filter @workspace/db exec drizzle-kit generate --dialect postgresql --schema ./src/schema/index.ts --out ./drizzle --name descriptive_name
    ```
 
-3. For Replit development only, apply schema changes with:
+3. For local development only, apply schema changes with:
 
    ```bash
    pnpm --filter @workspace/db run push
@@ -90,5 +93,5 @@ The Vite build requires `PORT` and `BASE_PATH`; for a root-domain production bui
 - Keep tenant data scoped to the authenticated workspace except inside the explicitly superadmin-protected routes.
 - Keep authorization checks on the server, even when the UI hides a feature.
 - Treat admin delete operations as destructive and retain the confirmation and audit behavior.
-- Production credentials belong in the server’s protected `.env` or secret manager. Never copy Replit development keys into a production server.
+- Production credentials belong in the server’s protected `.env` or secret manager. Never copy development keys into a production server.
 - For installation and upgrades, follow [self-hosting.md](./self-hosting.md) instead of inventing one-off Docker or Nginx steps.

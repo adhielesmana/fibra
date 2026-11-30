@@ -1,7 +1,7 @@
 server {
     listen 80;
     __FIBRA_IPV6_LISTEN__
-    server_name __FIBRA_DOMAIN__;
+    server_name __FIBRA_DOMAIN__ www.__FIBRA_DOMAIN__;
 
     client_max_body_size 10m;
 

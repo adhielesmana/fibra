@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Account sign-in, sign-up, and session state
   - name: workspace
     description: Tenant setup and account context
   - name: marketplace
@@ -50,6 +52,70 @@ paths:
                 $ref: "#/components/schemas/WorkspaceContext"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /auth/me:
+    get:
+      operationId: getAuthSession
+      tags: [auth]
+      summary: Get the signed-in account, if any
+      responses:
+        "200":
+          description: Current auth session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+  /auth/sign-up:
+    post:
+      operationId: signUp
+      tags: [auth]
+      summary: Create an account and start a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpInput"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /auth/sign-in:
+    post:
+      operationId: signIn
+      tags: [auth]
+      summary: Sign in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInInput"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /auth/sign-out:
+    post:
+      operationId: signOut
+      tags: [auth]
+      summary: End the current session
+      responses:
+        "204":
+          description: Signed out
   /admin/data:
     get:
       operationId: getAdminData
@@ -508,6 +574,34 @@ components:
         error:
           type: string
       required: [error]
+    AuthUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        username: { type: string }
+      required: [id, email, username]
+    AuthSession:
+      type: object
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+      required: [user]
+    SignUpInput:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        username: { type: string, minLength: 3, maxLength: 64 }
+        password: { type: string, minLength: 8, maxLength: 200 }
+      required: [email, username, password]
+    SignInInput:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1 }
+      required: [email, password]
     Workspace:
       type: object
       properties:
@@ -757,6 +851,8 @@ components:
         odpId: { type: string, format: uuid }
         odpName: { type: string }
         providerName: { type: string }
+        ispName: { type: string }
+        createdAt: { type: string, format: date-time }
         monthlyPrice: { type: number }
         currency: { type: string }
         status: { type: string, enum: [active, cancelled] }

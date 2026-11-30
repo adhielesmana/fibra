@@ -1,17 +1,28 @@
+# syntax=docker/dockerfile:1
+
 FROM node:24-bookworm-slim AS dependencies
 WORKDIR /workspace
 RUN corepack enable && corepack prepare pnpm@10.26.1 --activate
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY artifacts/api-server/package.json ./artifacts/api-server/package.json
+COPY artifacts/fibra/package.json ./artifacts/fibra/package.json
+COPY artifacts/mockup-sandbox/package.json ./artifacts/mockup-sandbox/package.json
+COPY lib/api-client-react/package.json ./lib/api-client-react/package.json
+COPY lib/api-spec/package.json ./lib/api-spec/package.json
+COPY lib/api-zod/package.json ./lib/api-zod/package.json
+COPY lib/db/package.json ./lib/db/package.json
+COPY scripts/package.json ./scripts/package.json
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+
 COPY . .
-RUN pnpm install --frozen-lockfile
 
 FROM dependencies AS web-build
-ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV BASE_PATH=/ \
     NODE_ENV=production \
-    PORT=4173 \
-    VITE_CLERK_PUBLISHABLE_KEY=${VITE_CLERK_PUBLISHABLE_KEY}
-RUN test -n "$VITE_CLERK_PUBLISHABLE_KEY" \
-    && pnpm --filter @workspace/fibra run build
+    PORT=4173
+RUN pnpm --filter @workspace/fibra run build
 
 FROM dependencies AS api-build
 RUN pnpm --filter @workspace/api-server run build

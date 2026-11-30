@@ -1,5 +1,5 @@
-import { getAuth } from "@clerk/express";
 import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   CreateDemarcationBody,
@@ -56,17 +56,19 @@ import {
   isPlatformSuperadmin,
   priceFor,
 } from "../lib/fibra-data";
+import { sessionUser, type AuthUser } from "../lib/auth";
 
 const router: IRouter = Router();
 const DEFAULT_CURRENCY = "IDR";
+const ispOrganizations = alias(organizationsTable, "isp_organizations");
 
 function currentUserId(req: Request, res: Response): string | null {
-  const userId = getAuth(req).userId;
-  if (!userId) {
+  const user = sessionUser(res);
+  if (!user) {
     res.status(401).json({ error: "Sign in to continue." });
     return null;
   }
-  return userId;
+  return user.id;
 }
 
 async function currentWorkspace(
@@ -98,14 +100,15 @@ function addDays(date: Date, days: number): Date {
   return copy;
 }
 
-async function workspaceResponse(userId: string) {
+async function workspaceResponse(user: AuthUser) {
+  const userId = user.id;
   const [workspace, isSuperadmin] = await Promise.all([
     getWorkspaceForUser(userId),
     isPlatformSuperadmin(userId),
   ]);
   return GetWorkspaceContextResponse.parse({
     userId,
-    email: null,
+    email: user.email,
     workspace: workspace
       ? { id: workspace.id, name: workspace.name, kind: workspace.kind }
       : null,
@@ -220,99 +223,22 @@ async function providerInventory(providerId: string) {
   });
 }
 
-async function ensureSampleInventory(): Promise<void> {
-  const [existing] = await db
-    .select({ id: organizationsTable.id })
-    .from(organizationsTable)
-    .where(eq(organizationsTable.name, "Nusantara Fiber"))
-    .limit(1);
-  if (existing) return;
-
-  await db.transaction(async (tx) => {
-    const [provider] = await tx
-      .insert(organizationsTable)
-      .values({ name: "Nusantara Fiber", kind: "provider" })
-      .returning();
-    const [demarcation] = await tx
-      .insert(demarcationsTable)
-      .values({
-        providerOrganizationId: provider.id,
-        name: "Kemang Central POP",
-        code: "POP-KMG-01",
-        city: "Jakarta Selatan",
-        address: "Kemang Raya, Jakarta",
-        latitude: -6.2608,
-        longitude: 106.8132,
-      })
-      .returning();
-    const [groupA, groupB] = await tx
-      .insert(odpGroupsTable)
-      .values([
-        { providerOrganizationId: provider.id, name: "South Metro — Core" },
-        { providerOrganizationId: provider.id, name: "South Metro — Residential" },
-      ])
-      .returning();
-    const [odpA, odpB] = await tx
-      .insert(odpsTable)
-      .values([
-        {
-          providerOrganizationId: provider.id,
-          demarcationId: demarcation.id,
-          name: "Kemang 08",
-          code: "ODP-KMG-008",
-          city: "Jakarta Selatan",
-          address: "Jl. Kemang Timur No. 8",
-          latitude: -6.2611,
-          longitude: 106.8144,
-          capacity: 16,
-        },
-        {
-          providerOrganizationId: provider.id,
-          demarcationId: demarcation.id,
-          name: "Bangka 14",
-          code: "ODP-BNG-014",
-          city: "Jakarta Selatan",
-          address: "Jl. Bangka Raya No. 14",
-          latitude: -6.2559,
-          longitude: 106.8171,
-          capacity: 8,
-        },
-      ])
-      .returning();
-    await tx.insert(odpGroupDemarcationsTable).values([
-      { groupId: groupA.id, demarcationId: demarcation.id },
-      { groupId: groupB.id, demarcationId: demarcation.id },
-    ]);
-    await tx.insert(odpGroupOdpsTable).values([
-      { groupId: groupA.id, odpId: odpA.id },
-      { groupId: groupB.id, odpId: odpA.id },
-      { groupId: groupB.id, odpId: odpB.id },
-    ]);
-    const ports = await tx
-      .insert(portsTable)
-      .values([
-        ...Array.from({ length: 16 }, (_, index) => ({ odpId: odpA.id, portNumber: index + 1 })),
-        ...Array.from({ length: 8 }, (_, index) => ({ odpId: odpB.id, portNumber: index + 1 })),
-      ])
-      .returning();
-    await tx.insert(priceRulesTable).values([
-      { providerOrganizationId: provider.id, scope: "group", targetId: groupA.id, monthlyPrice: 275000, currency: DEFAULT_CURRENCY },
-      { providerOrganizationId: provider.id, scope: "group", targetId: groupB.id, monthlyPrice: 260000, currency: DEFAULT_CURRENCY },
-      { providerOrganizationId: provider.id, scope: "odp", targetId: odpA.id, monthlyPrice: 330000, currency: DEFAULT_CURRENCY },
-      { providerOrganizationId: provider.id, scope: "port", targetId: ports[0]!.id, monthlyPrice: 425000, currency: DEFAULT_CURRENCY },
-    ]);
-  });
-}
-
-router.get("/workspace/me", async (req, res): Promise<void> => {
-  const userId = currentUserId(req, res);
-  if (!userId) return;
-  res.json(await workspaceResponse(userId));
+router.get("/workspace/me", async (_req, res): Promise<void> => {
+  const user = sessionUser(res);
+  if (!user) {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  res.json(await workspaceResponse(user));
 });
 
 router.post("/workspace", async (req, res): Promise<void> => {
-  const userId = currentUserId(req, res);
-  if (!userId) return;
+  const user = sessionUser(res);
+  if (!user) {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  const userId = user.id;
   const parsed = CreateWorkspaceBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -334,11 +260,10 @@ router.post("/workspace", async (req, res): Promise<void> => {
       role: "owner",
     });
   });
-  res.status(201).json(CreateWorkspaceResponse.parse(await workspaceResponse(userId)));
+  res.status(201).json(CreateWorkspaceResponse.parse(await workspaceResponse(user)));
 });
 
 router.get("/marketplace", async (req, res): Promise<void> => {
-  await ensureSampleInventory();
   const parsed = ListMarketplaceInventoryQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -668,22 +593,27 @@ router.get("/subscriptions", async (req, res): Promise<void> => {
       odpId: odpsTable.id,
       odpName: odpsTable.name,
       providerName: organizationsTable.name,
+      ispName: ispOrganizations.name,
+      createdAt: subscriptionsTable.createdAt,
     })
     .from(subscriptionsTable)
     .innerJoin(portsTable, eq(subscriptionsTable.portId, portsTable.id))
     .innerJoin(odpsTable, eq(portsTable.odpId, odpsTable.id))
     .innerJoin(organizationsTable, eq(subscriptionsTable.providerOrganizationId, organizationsTable.id))
+    .innerJoin(ispOrganizations, eq(subscriptionsTable.ispOrganizationId, ispOrganizations.id))
     .where(or(eq(subscriptionsTable.ispOrganizationId, context.workspace.id), eq(subscriptionsTable.providerOrganizationId, context.workspace.id)))
     .orderBy(desc(subscriptionsTable.createdAt));
   res.json(
     ListSubscriptionsResponse.parse(
-      rows.map(({ subscription, portNumber, odpId, odpName, providerName }) => ({
+      rows.map(({ subscription, portNumber, odpId, odpName, providerName, ispName, createdAt }) => ({
         id: subscription.id,
         portId: subscription.portId,
         portNumber,
         odpId,
         odpName,
         providerName,
+        ispName,
+        createdAt,
         monthlyPrice: subscription.monthlyPrice,
         currency: subscription.currency,
         status: subscription.status,
@@ -1010,7 +940,6 @@ router.get("/dashboard", async (req, res): Promise<void> => {
   if (!context) return;
   const orgId = context.workspace.id;
   const isProvider = context.workspace.kind === "provider";
-  if (!isProvider) await ensureSampleInventory();
   const odpRows: Array<typeof odpsTable.$inferSelect> = isProvider
     ? await db.select().from(odpsTable).where(eq(odpsTable.providerOrganizationId, orgId))
     : await db.select().from(odpsTable).where(eq(odpsTable.status, "active"));

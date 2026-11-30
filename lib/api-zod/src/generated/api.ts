@@ -35,6 +35,70 @@ export const GetWorkspaceContextResponse = zod.object({
 
 
 /**
+ * @summary Get the signed-in account, if any
+ */
+export const GetAuthSessionResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "username": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Create an account and start a session
+ */
+export const signUpBodyUsernameMin = 3;
+export const signUpBodyUsernameMax = 64;
+
+export const signUpBodyPasswordMin = 8;
+export const signUpBodyPasswordMax = 200;
+
+
+
+export const SignUpBody = zod.object({
+  "email": zod.email(),
+  "username": zod.string().min(signUpBodyUsernameMin).max(signUpBodyUsernameMax),
+  "password": zod.string().min(signUpBodyPasswordMin).max(signUpBodyPasswordMax)
+})
+
+export const SignUpResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "username": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Sign in with email and password
+ */
+
+
+
+export const SignInBody = zod.object({
+  "email": zod.email(),
+  "password": zod.string().min(1)
+})
+
+export const SignInResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "username": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary End the current session
+ */
+export const SignOutResponse = zod.void()
+
+
+/**
  * @summary List all Fibra organizations and records
  */
 export const GetAdminDataResponse = zod.object({
@@ -441,6 +505,8 @@ export const ListSubscriptionsResponseItem = zod.object({
   "odpId": zod.uuid(),
   "odpName": zod.string(),
   "providerName": zod.string(),
+  "ispName": zod.string().optional(),
+  "createdAt": zod.coerce.date().optional(),
   "monthlyPrice": zod.number(),
   "currency": zod.string(),
   "status": zod.enum(['active', 'cancelled']),
@@ -464,6 +530,8 @@ export const CreateSubscriptionResponse = zod.object({
   "odpId": zod.uuid(),
   "odpName": zod.string(),
   "providerName": zod.string(),
+  "ispName": zod.string().optional(),
+  "createdAt": zod.coerce.date().optional(),
   "monthlyPrice": zod.number(),
   "currency": zod.string(),
   "status": zod.enum(['active', 'cancelled']),
@@ -490,6 +558,8 @@ export const UpdateSubscriptionResponse = zod.object({
   "odpId": zod.uuid(),
   "odpName": zod.string(),
   "providerName": zod.string(),
+  "ispName": zod.string().optional(),
+  "createdAt": zod.coerce.date().optional(),
   "monthlyPrice": zod.number(),
   "currency": zod.string(),
   "status": zod.enum(['active', 'cancelled']),

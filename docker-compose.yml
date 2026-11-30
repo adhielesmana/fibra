@@ -47,9 +47,7 @@ services:
       PORT: "8080"
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       DB_MIGRATIONS_DIR: /app/migrations
-      APP_ORIGIN: https://${APP_DOMAIN}
-      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?Set CLERK_SECRET_KEY in .env}
-      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:?Set CLERK_PUBLISHABLE_KEY in .env}
+      APP_ORIGINS: https://${APP_DOMAIN},https://www.${APP_DOMAIN}
     ports:
       - "127.0.0.1:${FIBRA_API_PORT:-18080}:8080"
     depends_on:
@@ -73,8 +71,6 @@ services:
       context: .
       dockerfile: Dockerfile
       target: web
-      args:
-        VITE_CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:?Set CLERK_PUBLISHABLE_KEY in .env}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${FIBRA_WEB_PORT:-18081}:8081"

@@ -7,16 +7,11 @@ terminate public HTTP/HTTPS traffic.
 ## Before installing
 
 1. Check out the Fibra project onto the server.
-2. Point the domain's DNS A record to the server. If it has an AAAA record,
-   make sure IPv6 reaches this server too.
+2. Point both the apex and `www` hostnames at the server with DNS A records.
+   If either has an AAAA record, make sure IPv6 reaches this server too.
 3. Allow inbound TCP ports 80 and 443 in the server firewall or cloud firewall.
-4. Create a **self-managed production Clerk application** and add the domain to
-   its allowed origins/redirect URLs. Fibra's current Replit-managed Clerk
-   tenant is not used by this installation.
-
-The installer asks for the production Clerk publishable and secret keys on the
-server. It saves them to a project-local `.env` file with mode `600`; it does
-not print them or send them to Replit. Do not commit that file.
+4. No third-party auth service is required. Accounts and sessions are stored in
+   the Fibra database.
 
 ## Install
 
@@ -30,11 +25,13 @@ The installer:
 
 - Installs Docker Engine/Compose if Docker is not present, plus host Nginx and
   Certbot.
-- Prompts for the domain, certificate email and your own production Clerk keys.
+- Prompts for the domain and certificate email.
 - Generates a PostgreSQL password and stores settings in `.env`.
-- Adds a dedicated Nginx site without replacing unrelated sites.
+- Adds a dedicated Nginx site for the apex and `www` hostnames without
+  replacing unrelated sites.
 - Builds and starts the web, API, database and migration containers.
-- Requests a Let's Encrypt certificate and redirects HTTP to HTTPS.
+- Requests a Let's Encrypt certificate for both hostnames and redirects HTTP to
+  HTTPS.
 
 To provide the domain and email non-interactively:
 
@@ -50,8 +47,7 @@ does not create a Fibra user.
 
 ## First superadmin
 
-After the containers are installed, create the initial platform administrator
-using the production Clerk keys in the server's `.env`:
+After the containers are installed, create the initial platform administrator:
 
 ```bash
 sudo docker compose run --rm api \
@@ -60,17 +56,13 @@ sudo docker compose run --rm api \
   --username adminuser
 ```
 
-Replace the example values with the administrator's email and username. The
-command never sets a password. If the Clerk user does not exist, it creates an
-account with a reserved, unverified email. Complete that account's verification
-through Fibra sign-in, then run the same command again; the second run grants
-the platform superadmin role. If the user already exists with a verified email,
-one run grants the role.
+Replace the example values with the administrator's email and username. Without
+`--password`, the command generates a password and prints it once; save it and
+sign in at `/sign-in`. To choose a specific password instead, add
+`--password 'a-long-password'`.
 
-This seeds only the Clerk tenant configured in that environment. Run it on the
-server to create a production account; the Replit preview has a separate
-development Clerk tenant. Set or reset the user's password through Clerk's
-secure account flow, not through this script.
+Running the same command for an existing email grants the superadmin role and,
+when `--password` is supplied, replaces that account's password.
 
 ## Services and data
 
@@ -82,14 +74,25 @@ secure account flow, not through this script.
   so existing host services on the default ports are not replaced.
 - PostgreSQL data persists in the `fibra` Compose project's named volume.
 - Versioned Drizzle migrations run before the API starts.
+- Maps use Leaflet with OpenStreetMap raster tiles (`tile.openstreetmap.org`); browsers must be able to reach that host. No map API key is required.
 
 This creates a new, empty self-hosted database. It does **not** copy records or
-user accounts from the Replit database/Clerk tenant. Plan and verify any data
+user accounts from an existing development database. Plan and verify any data
 and user migration separately before switching production traffic.
 
 The installer adds an IPv6 Nginx listener only when the server can bind IPv6.
 If your DNS has an AAAA record, make sure IPv6 is enabled and routed to this
 server; otherwise remove that AAAA record.
+
+### Certbot timeouts
+
+If certificate issuance times out while IPv4 HTTPS access works, the host may be
+preferring an unreachable IPv6 route to Let's Encrypt. Prefer IPv4 by adding
+`precedence ::ffff:0:0/96 100` to `/etc/gai.conf`, then request both hostnames:
+
+```bash
+sudo certbot --nginx --redirect -d example.com -d www.example.com
+```
 
 ## Operate and update
 
