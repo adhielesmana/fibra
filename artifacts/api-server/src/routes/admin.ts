@@ -17,8 +17,10 @@ import {
   priceRulesTable,
   subscriptionsTable,
   walletTransactionsTable,
+  ordersTable,
 } from "@workspace/db";
 import { sessionUser } from "../lib/auth";
+import { releaseEscrowIfHeld } from "../lib/orders";
 
 const router: IRouter = Router();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -215,11 +217,28 @@ async function audit(
   });
 }
 
+async function releaseEscrowForDeletedOrders(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  orders: Array<typeof ordersTable.$inferSelect>,
+): Promise<void> {
+  for (const order of orders) {
+    if (order.status === "PORT_RESERVED" || order.status === "TECH_DISPATCHED") {
+      await releaseEscrowIfHeld(
+        tx,
+        order.ispOrganizationId,
+        order.id,
+        order.monthlyPrice,
+        "admin-delete",
+        "Admin deletion; escrow released",
+      );
+    }
+  }
+}
+
 async function deleteInvoicesForSubscriptions(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   subscriptionIds: string[],
-): Promise<void> {
-  if (!subscriptionIds.length) return;
+): Promise<void> {  if (!subscriptionIds.length) return;
   const invoices = await tx
     .select({ id: invoicesTable.id })
     .from(invoicesTable)
@@ -255,6 +274,11 @@ async function deleteOdp(
   if (!odp) return null;
   const ports = await tx.select({ id: portsTable.id }).from(portsTable).where(eq(portsTable.odpId, odpId));
   const portIds = ports.map((port) => port.id);
+  const odpOrders = await tx.select().from(ordersTable).where(eq(ordersTable.odpId, odpId));
+  await releaseEscrowForDeletedOrders(tx, odpOrders);
+  if (odpOrders.length) {
+    await tx.delete(ordersTable).where(inArray(ordersTable.id, odpOrders.map((order) => order.id)));
+  }
   await deleteSubscriptionsForPorts(tx, portIds);
   const priceTargetIds = [odpId, ...portIds];
   await tx.delete(priceRulesTable).where(inArray(priceRulesTable.targetId, priceTargetIds));
@@ -407,6 +431,19 @@ router.delete("/resources/:entity/:id", async (req, res): Promise<void> => {
           const [organization] = await tx.select().from(organizationsTable).where(eq(organizationsTable.id, id)).limit(1);
           before = organization as unknown as Record<string, unknown> ?? null;
           if (!before) break;
+          const orgOrders = await tx
+            .select()
+            .from(ordersTable)
+            .where(
+              or(
+                eq(ordersTable.ispOrganizationId, id),
+                eq(ordersTable.providerOrganizationId, id),
+              ),
+            );
+          await releaseEscrowForDeletedOrders(tx, orgOrders);
+          if (orgOrders.length) {
+            await tx.delete(ordersTable).where(inArray(ordersTable.id, orgOrders.map((order) => order.id)));
+          }
           const subscriptions = await tx
             .select({ id: subscriptionsTable.id })
             .from(subscriptionsTable)
@@ -452,6 +489,11 @@ router.delete("/resources/:entity/:id", async (req, res): Promise<void> => {
           const [row] = await tx.select().from(portsTable).where(eq(portsTable.id, id)).limit(1);
           before = row as unknown as Record<string, unknown> ?? null;
           if (!before) break;
+          const portOrders = await tx.select().from(ordersTable).where(eq(ordersTable.portId, id));
+          await releaseEscrowForDeletedOrders(tx, portOrders);
+          if (portOrders.length) {
+            await tx.delete(ordersTable).where(inArray(ordersTable.id, portOrders.map((order) => order.id)));
+          }
           await deleteSubscriptionsForPorts(tx, [id]);
           await tx.delete(priceRulesTable).where(and(eq(priceRulesTable.scope, "port"), eq(priceRulesTable.targetId, id)));
           await tx.delete(portsTable).where(eq(portsTable.id, id));
@@ -466,6 +508,16 @@ router.delete("/resources/:entity/:id", async (req, res): Promise<void> => {
           const [row] = await tx.select().from(subscriptionsTable).where(eq(subscriptionsTable.id, id)).limit(1);
           before = row as unknown as Record<string, unknown> ?? null;
           if (!before) break;
+          await tx
+            .update(ordersTable)
+            .set({ status: "TERMINATED", updatedAt: new Date() })
+            .where(
+              and(
+                eq(ordersTable.portId, row.portId),
+                eq(ordersTable.ispOrganizationId, row.ispOrganizationId),
+                eq(ordersTable.status, "ACTIVE"),
+              ),
+            );
           await deleteInvoicesForSubscriptions(tx, [id]);
           await tx.delete(subscriptionsTable).where(eq(subscriptionsTable.id, id));
           await tx.update(portsTable).set({ status: "IDLE" }).where(and(eq(portsTable.id, (row as typeof subscriptionsTable.$inferSelect).portId), eq(portsTable.status, "ACTIVE")));

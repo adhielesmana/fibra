@@ -751,7 +751,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         portNumber: { type: integer }
-        status: { type: string, enum: [available, subscribed, offline] }
+        status: { type: string, enum: [IDLE, RESERVED, ACTIVE, FAULTY, MAINTENANCE] }
         effectivePrice: { type: ["number", "null"] }
         effectivePriceScope: { type: ["string", "null"], enum: [port, odp, group, null] }
         currency: { type: ["string", "null"] }

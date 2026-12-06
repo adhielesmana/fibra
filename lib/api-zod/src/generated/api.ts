@@ -286,7 +286,7 @@ export const GetProviderInventoryResponse = zod.object({
   "ports": zod.array(zod.object({
   "id": zod.uuid(),
   "portNumber": zod.int(),
-  "status": zod.enum(['available', 'subscribed', 'offline']),
+  "status": zod.enum(['IDLE', 'RESERVED', 'ACTIVE', 'FAULTY', 'MAINTENANCE']),
   "effectivePrice": zod.number().nullable(),
   "effectivePriceScope": zod.union([zod.literal('port'),zod.literal('odp'),zod.literal('group'),zod.literal(null)]).nullable(),
   "currency": zod.string().nullable()
@@ -382,7 +382,7 @@ export const CreateOdpResponse = zod.object({
   "ports": zod.array(zod.object({
   "id": zod.uuid(),
   "portNumber": zod.int(),
-  "status": zod.enum(['available', 'subscribed', 'offline']),
+  "status": zod.enum(['IDLE', 'RESERVED', 'ACTIVE', 'FAULTY', 'MAINTENANCE']),
   "effectivePrice": zod.number().nullable(),
   "effectivePriceScope": zod.union([zod.literal('port'),zod.literal('odp'),zod.literal('group'),zod.literal(null)]).nullable(),
   "currency": zod.string().nullable()
@@ -439,7 +439,7 @@ export const UpdateOdpResponse = zod.object({
   "ports": zod.array(zod.object({
   "id": zod.uuid(),
   "portNumber": zod.int(),
-  "status": zod.enum(['available', 'subscribed', 'offline']),
+  "status": zod.enum(['IDLE', 'RESERVED', 'ACTIVE', 'FAULTY', 'MAINTENANCE']),
   "effectivePrice": zod.number().nullable(),
   "effectivePriceScope": zod.union([zod.literal('port'),zod.literal('odp'),zod.literal('group'),zod.literal(null)]).nullable(),
   "currency": zod.string().nullable()
