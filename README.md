@@ -30,17 +30,18 @@ Implemented foundation:
 - Provider inventory: demarcations, ODPs, ports, groups, and price rules
 - Leaflet/OpenStreetMap maps for ISP marketplace, provider coverage, and
   superadmin coverage with provider filtering
-- Provider admin (orders/subscriptions), ISP subscription table, invoices
+- Provider inventory plus order and active-circuit views
 - Superadmin console and append-only admin activity records
 - Docker Compose self-hosting behind host Nginx and TLS
 
-In progress — Milestone 1 (reservations and orders):
+Milestone 1 — implemented in code, deployment verification pending:
 
-- PostGIS and Redis foundation
-- Port reservations with TTL and automatic release
-- Order state machine and installation proof
-- Wallet/escrow ledger and manual top-up
-- Provider order queue and ISP order tracker
+- PostGIS and Redis services, port locks, and reservation TTL
+- Atomic port reservation and automatic expiry/release
+- Order lifecycle: reserve → dispatch → installation proof → accept → active
+- Wallet escrow ledger with manual superadmin top-up
+- ISP Orders page, provider fulfillment queue, TTL countdowns, and nav badge
+- Map availability colors and reserve-from-popup
 
 Planned after Milestone 1: GIS feasibility and bulk import, rate cards, KYB,
 field-tech PWA, tickets/SLA, wallet automation, OLT abstraction, and payouts.

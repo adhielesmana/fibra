@@ -5,6 +5,9 @@ Canonical direction: [`PRD.md`](./PRD.md). Architecture: [`architecture.md`](./a
 Status reflects the repository, not the aspiration. Update this file when a
 milestone changes state.
 
+The repository may be ahead of the running deployment. Milestone 1 is
+implemented in code and locally typechecked; deployment verification is pending.
+
 ## Current state
 
 Working today:
@@ -29,31 +32,34 @@ Not yet implemented (PRD gap):
   subscriptions, invoices, Docker deployment
 - Built-in email/password auth; demo data seeder removed
 
-## Milestone 1 — Reservations & orders (in progress)
+## Milestone 1 — Reservations & orders (implemented in code; deployment verification pending)
 
 Goal: replace immediate subscribe with a safe reservation and provisioning
 lifecycle.
 
-- [ ] PostGIS extension and ODP geometry; Redis service and port-lock guard
-- [ ] Organization KYB fields, wallet balance; ODP `max_drop_meters`,
+- [x] PostGIS extension and ODP geometry; Redis service and port-lock guard
+- [x] Organization KYB fields, wallet balance; ODP `max_drop_meters`,
       `safety_buffer`
-- [ ] Port states `IDLE` / `RESERVED` / `ACTIVE` / `FAULTY` / `MAINTENANCE`,
+- [x] Port states `IDLE` / `RESERVED` / `ACTIVE` / `FAULTY` / `MAINTENANCE`,
       reservation owner and expiry
-- [ ] `fibra_orders`, `fibra_order_events`, `fibra_installation_proofs`,
+- [x] `fibra_orders`, `fibra_order_events`, `fibra_installation_proofs`,
       `fibra_wallet_transactions`
-- [ ] Atomic reserve with TTL and automatic expiry/release
-- [ ] Order transitions: reserve → dispatch → install proof → accept/reject →
+- [x] Atomic reserve with TTL and automatic expiry/release
+- [x] Order transitions: reserve → dispatch → install proof → accept/reject →
       active / terminate
-- [ ] Escrow hold on reserve, release on cancel/expiry, charge on activation
-- [ ] Manual wallet top-up by superadmin
-- [ ] ISP Orders page, provider order queue, TTL countdowns, notifications
-- [ ] Map availability colors and reserve-from-popup
-- [ ] Append-only order/audit events
+- [x] Escrow hold on reserve, release on cancel/expiry, charge on activation
+- [x] Manual wallet top-up by superadmin
+- [x] ISP Orders page, provider order queue, TTL countdowns, notifications
+- [x] Map availability colors and reserve-from-popup
+- [x] Append-only order/audit events
 
 Definition of done: an ISP can reserve a port, a provider can dispatch and
 submit installation proof, the ISP can accept and the circuit activates with
 billing; expiry and cancel release the port and escrow; every transition is
 audited.
+
+Status: implemented and typechecked locally. End-to-end verification and
+deployment are pending server access.
 
 ## Milestone 2 — GIS feasibility & catalog
 

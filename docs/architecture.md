@@ -41,14 +41,14 @@ The PRD names are the target. Existing Fibra tables are evolved additively.
 
 | PRD entity | Fibra table | Status |
 | --- | --- | --- |
-| `organizations` (SUPPLIER/ISP/HYBRID) | `fibra_organizations` (`kind`, plus KYB/ASN/license/wallet) | Extending |
+| `organizations` (SUPPLIER/ISP/HYBRID) | `fibra_organizations` (`kind`, plus KYB/ASN/license/wallet) | Extended |
 | `users` | `fibra_users` + `fibra_memberships` + `fibra_platform_admins` | Exists |
-| `odps` | `fibra_odps` (`latitude`/`longitude` + PostGIS `geom`, `max_drop_meters`, `safety_buffer`) | Extending |
-| `odp_ports` | `fibra_ports` (`IDLE`/`RESERVED`/`ACTIVE`/`FAULTY`/`MAINTENANCE`, reservation owner and expiry) | Extending |
+| `odps` | `fibra_odps` (`latitude`/`longitude` + PostGIS `geom`, `max_drop_meters`, `safety_buffer`) | Extended |
+| `odp_ports` | `fibra_ports` (`IDLE`/`RESERVED`/`ACTIVE`/`FAULTY`/`MAINTENANCE`, reservation owner and expiry) | Extended |
 | `rate_cards` | `fibra_price_rules` (group/ODP/port monthly price now; rate cards later) | Partial |
-| `orders` | `fibra_orders` + `fibra_order_events` | Adding |
-| `installation_proofs` | `fibra_installation_proofs` | Adding |
-| `ledger_transactions` | `fibra_wallet_transactions` (+ `wallet_balance`) | Adding |
+| `orders` | `fibra_orders` + `fibra_order_events` | Added |
+| `installation_proofs` | `fibra_installation_proofs` | Added |
+| `ledger_transactions` | `fibra_wallet_transactions` (+ `wallet_balance`) | Added |
 | `tickets` | not yet modeled | Planned |
 | `olts`, `network_pops`, `nni_interconnects` | not yet modeled | Planned |
 | Active circuits / billing | `fibra_subscriptions`, `fibra_invoices`, `fibra_invoice_reminders` | Exists; activated from orders |

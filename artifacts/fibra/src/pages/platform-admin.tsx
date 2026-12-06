@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Building2, Check, Pencil, RefreshCw, Search, ShieldCheck, Trash2, X } from "lucide-react";
+import { AlertTriangle, Building2, Check, Pencil, RefreshCw, Search, ShieldCheck, Trash2, Wallet, X } from "lucide-react";
 import { FiberMap, MapLegend, type MapPoint } from "@/components/fiber-map";
 import "./platform-admin.css";
 
@@ -156,6 +156,27 @@ export default function PlatformAdmin() {
     onError: (error) => setNotice(error instanceof Error ? error.message : "The record could not be deleted."),
   });
 
+  const topUp = useMutation({
+    mutationFn: async ({ id, amount, note }: { id: string; amount: number; note: string }) => {
+      const response = await fetch(`/api/admin/wallets/${id}/topup`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ amount, note }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || "The wallet top-up failed.");
+      }
+      return response.json() as Promise<{ balance: number }>;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["platform-admin-data"] });
+      setNotice("Wallet topped up.");
+    },
+    onError: (error) => setNotice(error instanceof Error ? error.message : "The wallet top-up failed."),
+  });
+
   const rows = query.data?.[activeTab] ?? [];
   const visibleRows = useMemo(() => {
     const search = filter.trim().toLowerCase();
@@ -172,7 +193,7 @@ export default function PlatformAdmin() {
     const key = String(port.odpId);
     const entry = portCounts.get(key) ?? { total: 0, available: 0 };
     entry.total += 1;
-    if (port.status === "available") entry.available += 1;
+    if (port.status === "IDLE") entry.available += 1;
     portCounts.set(key, entry);
   }
   const coveragePoints: MapPoint[] = (query.data?.odps ?? [])
@@ -310,6 +331,16 @@ export default function PlatformAdmin() {
                       <td>{text(row.createdAt ?? row.sentAt)}</td>
                       <td>
                         <div className="admin-actions">
+                          {editable === "organization" && <button disabled={topUp.isPending} onClick={() => {
+                            const raw = window.prompt(`Wallet top-up amount (IDR) for ${item.primary}`);
+                            if (!raw) return;
+                            const amount = Number(raw);
+                            if (!Number.isFinite(amount) || amount <= 0) {
+                              setNotice("Enter a positive top-up amount.");
+                              return;
+                            }
+                            topUp.mutate({ id: row.id, amount, note: `Manual top-up for ${item.primary}` });
+                          }}><Wallet size={14} /> Top up</button>}
                           {editable && <button aria-label={`Edit ${item.primary}`} onClick={() => openEditor(editable, row)}><Pencil size={14} /> Edit</button>}
                           {editable && <button className="admin-delete" aria-label={`Delete ${item.primary}`} disabled={remove.isPending} onClick={() => confirmDelete(editable, row)}><Trash2 size={14} /> Delete</button>}
                         </div>

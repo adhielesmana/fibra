@@ -1,21 +1,24 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { Activity, ArrowRight, ArrowUpRight, Bell, Cable, Check, ChevronDown, CircleDollarSign, Clock3, Command, CreditCard, FileText, Filter, Globe2, Layers3, LogOut, MapPin, Menu, Network, Plus, Search, ShieldCheck, Signal, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Activity, ArrowRight, ArrowUpRight, Bell, Cable, Check, ChevronDown, CircleDollarSign, ClipboardList, Clock3, Command, CreditCard, FileText, Filter, Globe2, Layers3, LogOut, MapPin, Menu, Network, Plus, Search, ShieldCheck, Signal, SlidersHorizontal, Sparkles, Wallet, X } from 'lucide-react';
 import { Link, Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import {
   getGetDashboardQueryKey, getGetProviderInventoryQueryKey, getGetWorkspaceContextQueryKey,
   getListInvoicesQueryKey, getListMarketplaceInventoryQueryKey, getListSubscriptionsQueryKey,
   useCreateDemarcation, useCreateInvoiceReminder, useCreateOdp, useCreateOdpGroup,
-  useCreateSubscription, useCreateWorkspace, useGetDashboard, useGetProviderInventory,
+  useCreateWorkspace, useGetDashboard, useGetProviderInventory,
   useGetWorkspaceContext, useListInvoices, useListMarketplaceInventory, useListSubscriptions,
   useSetPriceRule, useUpdateInvoice, useUpdateOdp, useUpdateSubscription,
 } from '@workspace/api-client-react';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { FiberMap, LocationPicker, MapLegend, providerColor, type MapPoint, type PickedLocation } from '@/components/fiber-map';
+import { CapacityLegend, FiberMap, LocationPicker, MapLegend, providerColor, type MapPoint, type PickedLocation } from '@/components/fiber-map';
+import { fetchOrders, reserveOrder } from '@/lib/orders';
 import NotFound from '@/pages/not-found';
+import OrdersPage from '@/pages/orders';
 import PlatformAdmin from '@/pages/platform-admin';
+import WalletPage from '@/pages/wallet';
 import '@/index.css';
 
 const queryClient = new QueryClient();
@@ -139,19 +142,21 @@ function Shell({ children, title = 'Workspace' }: { children: ReactNode; title?:
   const context = useGetWorkspaceContext();
   const kind = context.data?.workspace?.kind;
   const isPlatformAdmin = !!context.data?.isSuperadmin;
-  const orderList = useListSubscriptions({ query: { enabled: kind === 'provider', refetchInterval: 30000, queryKey: getListSubscriptionsQueryKey() } });
-  const activeOrders = kind === 'provider' ? (orderList.data?.filter(order => order.status === 'active').length ?? 0) : 0;
+  const ordersQuery = useQuery({ queryKey: ['orders'], queryFn: fetchOrders, enabled: !!kind, refetchInterval: 30000 });
+  const openOrders = (ordersQuery.data ?? []).filter(order => !['ACTIVE', 'TERMINATED', 'CANCELLED', 'EXPIRED', 'SUSPENDED'].includes(order.status)).length;
   const navItems = isPlatformAdmin ? [
     { href: '/admin', label: 'Platform admin', icon: ShieldCheck },
   ] : [
     { href: '/portal', label: 'Overview', icon: Command },
     ...(kind === 'isp' ? [{ href: '/marketplace', label: 'Marketplace', icon: Search }] : []),
     ...(kind === 'provider' ? [{ href: '/provider/inventory', label: 'Inventory', icon: Network }] : []),
-    { href: '/subscriptions', label: kind === 'provider' ? 'Orders' : 'Subscriptions', icon: Cable },
+    { href: '/orders', label: 'Orders', icon: ClipboardList },
+    { href: '/subscriptions', label: 'Subscriptions', icon: Cable },
     { href: '/invoices', label: 'Invoices', icon: FileText },
+    { href: '/wallet', label: 'Wallet', icon: Wallet },
   ];
   return <div className="app-shell">
-    <aside className={`sidebar ${navOpen ? 'sidebar-open' : ''}`}><Link href={isPlatformAdmin ? '/admin' : '/portal'} className="sidebar-brand"><Brand inverse /></Link><div className="workspace-switch"><span className="workspace-avatar">{isPlatformAdmin ? 'F' : context.data?.workspace?.name?.slice(0, 1) || 'F'}</span><div><b>{isPlatformAdmin ? 'Fibra Platform' : context.data?.workspace?.name || 'Workspace'}</b><small>{isPlatformAdmin ? 'Platform superadmin' : kind === 'isp' ? 'Internet service provider' : 'Network provider'}</small></div>{!isPlatformAdmin && <ChevronDown size={14} />}</div><div className="side-caption">{isPlatformAdmin ? 'CONTROL' : 'OPERATIONS'}</div><nav className="side-nav">{navItems.map(item => <Link key={item.href} href={item.href} onClick={() => setNavOpen(false)} className={`side-link ${location === item.href ? 'side-link-active' : ''}`}><item.icon size={17} /><span>{item.label}</span>{item.href === '/invoices' && <span className="nav-indicator" />}{item.href === '/subscriptions' && kind === 'provider' && activeOrders > 0 && <span className="nav-count">{activeOrders}</span>}</Link>)}</nav><div className="sidebar-bottom"><div className="status-card"><div className="status-card-head"><span className="live-pulse" /> {isPlatformAdmin ? 'Platform access active' : 'Network healthy'}</div><p>{isPlatformAdmin ? 'All tenant records are available' : 'All systems are operational'}</p><div className="status-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></div><button className="profile-row" onClick={() => void signOut().then(() => setLocation('/'))} data-testid="button-sign-out"><span className="profile-avatar">{user?.username?.slice(0, 1).toUpperCase() || 'U'}</span><span className="profile-info"><b>{user?.username || 'Your account'}</b><small>{user?.email || ''}</small></span><LogOut size={15} /></button></div></aside>
+    <aside className={`sidebar ${navOpen ? 'sidebar-open' : ''}`}><Link href={isPlatformAdmin ? '/admin' : '/portal'} className="sidebar-brand"><Brand inverse /></Link><div className="workspace-switch"><span className="workspace-avatar">{isPlatformAdmin ? 'F' : context.data?.workspace?.name?.slice(0, 1) || 'F'}</span><div><b>{isPlatformAdmin ? 'Fibra Platform' : context.data?.workspace?.name || 'Workspace'}</b><small>{isPlatformAdmin ? 'Platform superadmin' : kind === 'isp' ? 'Internet service provider' : 'Network provider'}</small></div>{!isPlatformAdmin && <ChevronDown size={14} />}</div><div className="side-caption">{isPlatformAdmin ? 'CONTROL' : 'OPERATIONS'}</div><nav className="side-nav">{navItems.map(item => <Link key={item.href} href={item.href} onClick={() => setNavOpen(false)} className={`side-link ${location === item.href ? 'side-link-active' : ''}`}><item.icon size={17} /><span>{item.label}</span>{item.href === '/invoices' && <span className="nav-indicator" />}{item.href === '/orders' && openOrders > 0 && <span className="nav-count">{openOrders}</span>}</Link>)}</nav><div className="sidebar-bottom"><div className="status-card"><div className="status-card-head"><span className="live-pulse" /> {isPlatformAdmin ? 'Platform access active' : 'Network healthy'}</div><p>{isPlatformAdmin ? 'All tenant records are available' : 'All systems are operational'}</p><div className="status-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></div><button className="profile-row" onClick={() => void signOut().then(() => setLocation('/'))} data-testid="button-sign-out"><span className="profile-avatar">{user?.username?.slice(0, 1).toUpperCase() || 'U'}</span><span className="profile-info"><b>{user?.username || 'Your account'}</b><small>{user?.email || ''}</small></span><LogOut size={15} /></button></div></aside>
     {navOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setNavOpen(false)} />}
     <div className="main-frame"><header className="topbar"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setNavOpen(true)}><Menu size={19} /></button><div className="crumb"><span>Fibra</span><span>/</span><b>{title}</b></div><div className="topbar-right"><span className="workspace-pill"><span className="live-pulse" /> Live workspace</span><button className="icon-button" aria-label="Notifications"><Bell size={17} /></button><div className="top-user">{user?.username?.slice(0, 1).toUpperCase() || 'U'}</div></div></header><main className="page-content">{children}</main></div>
   </div>;
@@ -215,9 +220,10 @@ function Marketplace() {
   const [selectedPortByOdp, setSelectedPortByOdp] = useState<Record<string, string>>({});
   const filters = useMemo(() => ({ q: q || undefined, city: city || undefined, maxPrice: price ? Number(price) : undefined }), [q, city, price]);
   const inventory = useListMarketplaceInventory(filters);
-  const createSub = useCreateSubscription();
   const qc = useQueryClient();
-  const [subscribingPort, setSubscribingPort] = useState('');
+  const [, setLocation] = useLocation();
+  const [reservingPort, setReservingPort] = useState('');
+  const [reserveError, setReserveError] = useState('');
   const mapPoints = useMemo<MapPoint[]>(() => (inventory.data ?? [])
     .filter(odp => odp.latitude != null && odp.longitude != null)
     .map(odp => ({
@@ -233,19 +239,26 @@ function Marketplace() {
       price: odp.effectivePrice ?? null,
       currency: odp.currency,
     })), [inventory.data]);
-  const providers = useMemo(() => [...new Set((inventory.data ?? []).map(odp => odp.providerName))], [inventory.data]);
-  const subscribe = (portId: string) => {
-    setSubscribingPort(portId);
-    createSub.mutate({ data: { portId } }, {
-      onSuccess: () => { setSubscribingPort(''); void qc.invalidateQueries({ queryKey: getListSubscriptionsQueryKey() }); void qc.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); void qc.invalidateQueries({ queryKey: getListMarketplaceInventoryQueryKey() }); },
-      onError: () => setSubscribingPort(''),
-    });
+  const reserve = async (portId: string) => {
+    setReservingPort(portId);
+    setReserveError('');
+    try {
+      await reserveOrder(portId);
+      void qc.invalidateQueries({ queryKey: getListMarketplaceInventoryQueryKey() });
+      void qc.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
+      void qc.invalidateQueries({ queryKey: ['orders'] });
+      setLocation('/orders');
+    } catch (error) {
+      setReserveError(error instanceof Error ? error.message : 'Could not reserve this port.');
+    } finally {
+      setReservingPort('');
+    }
   };
   const renderMarketplacePopup = (id: string) => {
     const odp = inventory.data?.find(item => item.id === id);
     if (!odp) return null;
     const port = odp.ports.find(item => item.id === selectedPortByOdp[odp.id]) ?? odp.ports[0];
-    const pending = createSub.isPending && subscribingPort === port?.id;
+    const pending = reservingPort === port?.id;
     return <div className="map-subscribe-popup" onClick={event => event.stopPropagation()} onMouseDown={event => event.stopPropagation()}>
       <div className="map-subscribe-head"><strong>{odp.name}</strong><Status value={odp.status} /></div>
       <span className="map-popup-provider"><i style={{ background: providerColor(odp.providerName) }} />{odp.providerName}</span>
@@ -253,21 +266,21 @@ function Marketplace() {
       <span className="map-subscribe-meta">{odp.availablePorts} of {odp.capacity} ports available</span>
       <label className="map-subscribe-field"><span>Choose a port</span><select aria-label={`Choose a port at ${odp.name}`} value={port?.id ?? ''} onChange={event => setSelectedPortByOdp(current => ({ ...current, [odp.id]: event.target.value }))}>{odp.ports.map(option => <option key={option.id} value={option.id}>Port {String(option.portNumber).padStart(2, '0')} · {money(option.effectivePrice, option.currency)}</option>)}</select></label>
       <div className="map-subscribe-price"><b>{money(port?.effectivePrice, port?.currency ?? odp.currency)}</b><small> / month · {port?.effectivePriceScope ? `price by ${port.effectivePriceScope}` : 'price not listed'}</small></div>
-      <button type="button" className="map-subscribe-action" disabled={!port || port.effectivePrice == null || createSub.isPending} onClick={() => port && subscribe(port.id)}>{pending ? 'Subscribing…' : 'Subscribe to this port'}</button>
+      <button type="button" className="map-subscribe-action" disabled={!port || port.effectivePrice == null || reservingPort !== ''} onClick={() => port && void reserve(port.id)}>{pending ? 'Reserving…' : 'Reserve port'}</button>
     </div>;
   };
   return <><SectionTitle eyebrow="PROVIDER NETWORKS" title="Find your next port." detail="Search live FTTH availability across the marketplace." right={<span className="count-chip"><span className="live-pulse" /> Live inventory</span>} />
     <section className="search-panel"><div className="search-heading"><div><SlidersHorizontal size={17} /><b>Find capacity</b></div><span>Updated with provider listings</span></div><div className="search-fields"><label className="search-input"><Search size={17} /><input data-testid="input-marketplace-search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search ODP, provider or area" /></label><Field label="City" value={city} onChange={setCity} placeholder="Any city" testId="input-marketplace-city" /><Field label="Max monthly price" type="number" min="0" step="0.01" value={price} onChange={setPrice} placeholder="No limit" testId="input-max-price" /><button className="filter-button" onClick={() => { setQ(''); setCity(''); setPrice(''); }}><X size={15} /> Clear</button></div></section>
     {!inventory.isLoading && !inventory.isError && inventory.data?.length ? <section className="market-map-panel">
       <div className="map-panel-head"><b>ODP coverage map</b><span>{mapPoints.length} mapped of {inventory.data.length} products · click a pin to view ports</span></div>
-      <FiberMap points={mapPoints} renderPopup={renderMarketplacePopup} height={500} emptyLabel="No ODPs with coordinates yet. Providers need to set map locations." />
-      <MapLegend providers={providers} />
+      <FiberMap points={mapPoints} renderPopup={renderMarketplacePopup} colorMode="availability" height={500} emptyLabel="No ODPs with coordinates yet. Providers need to set map locations." />
+      <CapacityLegend />
     </section> : null}
     {inventory.isLoading ? <Loading label="Searching provider inventory" /> : inventory.isError ? <Problem retry={() => void inventory.refetch()} /> : !inventory.data?.length ? <Empty title="No matching capacity yet" description="Try a wider location or price range. New provider inventory appears here as it’s published." /> : <><div className="result-meta"><span><b>{inventory.data.length}</b> network {inventory.data.length === 1 ? 'match' : 'matches'}</span><span><Filter size={14} /> Availability checked live</span></div><div className="market-grid">{inventory.data.map(odp => {
       const selectedPort = odp.ports.find(port => port.id === selectedPortByOdp[odp.id]) ?? odp.ports[0];
-      return <article key={odp.id} className="market-card" data-testid={`card-marketplace-${odp.id}`}><div className="market-card-top"><span className="provider-token"><Network size={18} /></span><Status value={odp.status} /></div><div className="market-provider">{odp.providerName}</div><h2>{odp.name}</h2><div className="market-code font-mono">{odp.code}</div><div className="market-location"><MapPin size={14} />{odp.city}{odp.address ? ` · ${odp.address}` : ''}{odp.latitude != null && odp.longitude != null && <a className="map-link" href={`https://www.google.com/maps?q=${odp.latitude},${odp.longitude}`} target="_blank" rel="noreferrer">Map <ArrowUpRight size={12} /></a>}</div><div className="market-availability"><div><strong>{odp.availablePorts}</strong><span>available</span></div><div className="capacity-bar"><i style={{ width: `${odp.capacity ? Math.max(4, odp.availablePorts / odp.capacity * 100) : 0}%` }} /></div><small>of {odp.capacity} ports</small></div>{odp.groupNames?.length > 0 && <div className="market-groups">{odp.groupNames.map(group => <span key={group}>{group}</span>)}</div>}<div className="market-card-foot"><div className="market-price"><span>Choose a port</span><select aria-label={`Choose a port at ${odp.name}`} value={selectedPort?.id ?? ''} onChange={e => setSelectedPortByOdp(current => ({ ...current, [odp.id]: e.target.value }))}>{odp.ports.map(port => <option key={port.id} value={port.id}>Port {String(port.portNumber).padStart(2, '0')} · {money(port.effectivePrice, port.currency)}</option>)}</select><b>{money(selectedPort?.effectivePrice, selectedPort?.currency ?? odp.currency)}</b><small>{selectedPort?.effectivePriceScope ? `Price by ${selectedPort.effectivePriceScope}` : 'Provider price not listed'}</small></div><Btn disabled={!selectedPort || selectedPort.effectivePrice == null || createSub.isPending} onClick={() => selectedPort && subscribe(selectedPort.id)} className="subscribe-btn" testId={`button-subscribe-${odp.id}`}>{createSub.isPending ? 'Requesting…' : 'Subscribe'} <ArrowRight size={14} /></Btn></div></article>;
+      return <article key={odp.id} className="market-card" data-testid={`card-marketplace-${odp.id}`}><div className="market-card-top"><span className="provider-token"><Network size={18} /></span><Status value={odp.status} /></div><div className="market-provider">{odp.providerName}</div><h2>{odp.name}</h2><div className="market-code font-mono">{odp.code}</div><div className="market-location"><MapPin size={14} />{odp.city}{odp.address ? ` · ${odp.address}` : ''}{odp.latitude != null && odp.longitude != null && <a className="map-link" href={`https://www.google.com/maps?q=${odp.latitude},${odp.longitude}`} target="_blank" rel="noreferrer">Map <ArrowUpRight size={12} /></a>}</div><div className="market-availability"><div><strong>{odp.availablePorts}</strong><span>available</span></div><div className="capacity-bar"><i style={{ width: `${odp.capacity ? Math.max(4, odp.availablePorts / odp.capacity * 100) : 0}%` }} /></div><small>of {odp.capacity} ports</small></div>{odp.groupNames?.length > 0 && <div className="market-groups">{odp.groupNames.map(group => <span key={group}>{group}</span>)}</div>}<div className="market-card-foot"><div className="market-price"><span>Choose a port</span><select aria-label={`Choose a port at ${odp.name}`} value={selectedPort?.id ?? ''} onChange={e => setSelectedPortByOdp(current => ({ ...current, [odp.id]: e.target.value }))}>{odp.ports.map(port => <option key={port.id} value={port.id}>Port {String(port.portNumber).padStart(2, '0')} · {money(port.effectivePrice, port.currency)}</option>)}</select><b>{money(selectedPort?.effectivePrice, selectedPort?.currency ?? odp.currency)}</b><small>{selectedPort?.effectivePriceScope ? `Price by ${selectedPort.effectivePriceScope}` : 'Provider price not listed'}</small></div><Btn disabled={!selectedPort || selectedPort.effectivePrice == null || reservingPort !== ''} onClick={() => selectedPort && void reserve(selectedPort.id)} className="subscribe-btn" testId={`button-reserve-${odp.id}`}>{reservingPort === selectedPort?.id ? 'Reserving…' : 'Reserve'} <ArrowRight size={14} /></Btn></div></article>;
     })}</div></>}
-    {createSub.isError && <div className="toast-inline">Subscription could not be started. Please check availability and try again.</div>}
+    {reserveError && <div className="toast-inline">{reserveError}</div>}
   </>;
 }
 
@@ -368,12 +381,12 @@ function Subscriptions() {
   const subscriptions = list.data || [];
   const visible = subscriptions.filter(s => show === 'all' || s.status === show);
   const activeCount = subscriptions.filter(s => s.status === 'active').length;
-  const noun = isProvider ? 'orders' : 'services';
+  const noun = isProvider ? 'circuits' : 'services';
   const setStatus = (id: string, status: 'active' | 'cancelled') => update.mutate({ id, data: { status } }, { onSuccess: () => { void qc.invalidateQueries({ queryKey: getListSubscriptionsQueryKey() }); void qc.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); void qc.invalidateQueries({ queryKey: getListInvoicesQueryKey() }); } });
-  return <><SectionTitle eyebrow={isProvider ? 'PROVIDER ORDERS' : 'SERVICE LIFECYCLE'} title={isProvider ? 'Orders.' : 'Subscriptions.'} detail={isProvider ? 'Port orders placed by ISPs. New orders appear here automatically.' : 'Track active services, monthly commitments and billing dates.'} right={<span className="count-chip">{activeCount} active {noun}</span>} />
-    <div className="lifecycle-strip"><div><span className="lifecycle-number">{subscriptions.length.toString().padStart(2, '0')}</span><span>total {noun}</span></div><div className="lifecycle-sep" /><div><span className="lifecycle-number">{activeCount.toString().padStart(2, '0')}</span><span>in service</span></div><div className="lifecycle-sep" /><div className="lifecycle-aside"><ShieldCheck size={17} /><span>{isProvider ? 'Orders refresh automatically every 20 seconds.' : 'Every change is recorded against its service.'}</span></div></div>
-    <div className="list-toolbar"><div className="tab-row compact-tabs">{(['all', 'active', 'cancelled'] as const).map(s => <button key={s} onClick={() => setShow(s)} className={`tab-button ${show === s ? 'tab-active' : ''}`}>{s === 'all' ? (isProvider ? 'All orders' : 'All services') : s === 'active' ? 'Active' : 'Cancelled'}</button>)}</div><span><Clock3 size={14} /> {isProvider ? 'Auto-refreshing order list' : 'Billing dates in local time'}</span></div>
-     {list.isLoading ? <Loading label={isProvider ? 'Loading orders' : 'Loading subscriptions'} /> : list.isError ? <Problem retry={() => void list.refetch()} /> : !visible.length ? <Empty title={isProvider ? 'No orders yet' : 'No services in this view'} description={show === 'all' ? (isProvider ? 'When an ISP subscribes to one of your ports, the order will appear here.' : 'Subscriptions appear here after you secure a port from the marketplace.') : `There are no ${show} ${noun} right now.`} action={show === 'all' ? (isProvider ? <Link href="/provider/inventory" className="btn btn-primary">Review inventory <ArrowRight size={15} /></Link> : <Link href="/marketplace" className="btn btn-primary">Explore marketplace <ArrowRight size={15} /></Link>) : undefined} /> : <div className="panel table-panel"><div className="table-wrap"><table><thead><tr>{isProvider ? <><th>CUSTOMER</th><th>ODP</th><th>PORT</th><th>MONTHLY</th><th>ORDERED</th><th>NEXT BILLING</th><th>STATUS</th></> : <><th>SERVICE</th><th>PROVIDER</th><th>PORT</th><th>MONTHLY</th><th>STARTED</th><th>NEXT BILLING</th><th>STATUS</th><th /></>}</tr></thead><tbody>{visible.map(s => <tr key={s.id} data-testid={`row-subscription-${s.id}`}>{isProvider ? <><td><b>{s.ispName || 'ISP'}</b><small className="table-sub">Customer</small></td><td><b>{s.odpName}</b><small className="table-sub">{s.odpId}</small></td></> : <><td><b>{s.odpName}</b><small className="table-sub">{s.odpId}</small></td><td>{s.providerName}</td></>}<td><span className="font-mono">P-{String(s.portNumber).padStart(2, '0')}</span></td><td><b>{money(s.monthlyPrice, s.currency)}</b><small className="table-sub">recurring</small></td><td>{date(isProvider ? (s.createdAt ?? s.startDate) : s.startDate)}</td><td>{date(s.nextBillingDate)}</td><td><Status value={s.status} /></td>{!isProvider && <td>{s.status === 'active' ? <button className="text-action" disabled={update.isPending} onClick={() => { if (window.confirm(`Cancel service for ${s.odpName}?`)) setStatus(s.id, 'cancelled'); }}>Cancel</button> : <span className="invoice-settled">Released</span>}</td>}</tr>)}</tbody></table></div></div>}
+  return <><SectionTitle eyebrow="SERVICE LIFECYCLE" title={isProvider ? 'Circuits.' : 'Subscriptions.'} detail={isProvider ? 'Active wholesale circuits from accepted ISP orders.' : 'Track active services, monthly commitments and billing dates.'} right={<span className="count-chip">{activeCount} active {noun}</span>} />
+    <div className="lifecycle-strip"><div><span className="lifecycle-number">{subscriptions.length.toString().padStart(2, '0')}</span><span>total {noun}</span></div><div className="lifecycle-sep" /><div><span className="lifecycle-number">{activeCount.toString().padStart(2, '0')}</span><span>in service</span></div><div className="lifecycle-sep" /><div className="lifecycle-aside"><ShieldCheck size={17} /><span>{isProvider ? 'Circuits refresh automatically every 20 seconds.' : 'Every change is recorded against its service.'}</span></div></div>
+    <div className="list-toolbar"><div className="tab-row compact-tabs">{(['all', 'active', 'cancelled'] as const).map(s => <button key={s} onClick={() => setShow(s)} className={`tab-button ${show === s ? 'tab-active' : ''}`}>{s === 'all' ? (isProvider ? 'All circuits' : 'All services') : s === 'active' ? 'Active' : 'Cancelled'}</button>)}</div><span><Clock3 size={14} /> {isProvider ? 'Auto-refreshing circuit list' : 'Billing dates in local time'}</span></div>
+     {list.isLoading ? <Loading label={isProvider ? 'Loading circuits' : 'Loading subscriptions'} /> : list.isError ? <Problem retry={() => void list.refetch()} /> : !visible.length ? <Empty title={isProvider ? 'No circuits yet' : 'No services in this view'} description={show === 'all' ? (isProvider ? 'Accepted ISP orders appear here once handover is complete.' : 'Subscriptions appear here after you secure a port from the marketplace.') : `There are no ${show} ${noun} right now.`} action={show === 'all' ? (isProvider ? <Link href="/orders" className="btn btn-primary">View orders <ArrowRight size={15} /></Link> : <Link href="/marketplace" className="btn btn-primary">Explore marketplace <ArrowRight size={15} /></Link>) : undefined} /> : <div className="panel table-panel"><div className="table-wrap"><table><thead><tr>{isProvider ? <><th>CUSTOMER</th><th>ODP</th><th>PORT</th><th>MONTHLY</th><th>STARTED</th><th>NEXT BILLING</th><th>STATUS</th></> : <><th>SERVICE</th><th>PROVIDER</th><th>PORT</th><th>MONTHLY</th><th>STARTED</th><th>NEXT BILLING</th><th>STATUS</th><th /></>}</tr></thead><tbody>{visible.map(s => <tr key={s.id} data-testid={`row-subscription-${s.id}`}>{isProvider ? <><td><b>{s.ispName || 'ISP'}</b><small className="table-sub">Customer</small></td><td><b>{s.odpName}</b><small className="table-sub">{s.odpId}</small></td></> : <><td><b>{s.odpName}</b><small className="table-sub">{s.odpId}</small></td><td>{s.providerName}</td></>}<td><span className="font-mono">P-{String(s.portNumber).padStart(2, '0')}</span></td><td><b>{money(s.monthlyPrice, s.currency)}</b><small className="table-sub">recurring</small></td><td>{date(s.startDate)}</td><td>{date(s.nextBillingDate)}</td><td><Status value={s.status} /></td>{!isProvider && <td>{s.status === 'active' ? <button className="text-action" disabled={update.isPending} onClick={() => { if (window.confirm(`Cancel service for ${s.odpName}?`)) setStatus(s.id, 'cancelled'); }}>Cancel</button> : <span className="invoice-settled">Released</span>}</td>}</tr>)}</tbody></table></div></div>}
     {update.isError && <div className="toast-inline">The service status could not be updated. Please try again.</div>}
   </>;
 }
@@ -415,8 +428,10 @@ function AppRoutes() {
     <Route path="/portal" component={() => <WorkspaceGate title="Overview"><Portal /></WorkspaceGate>} />
     <Route path="/marketplace" component={() => <Guard ispOnly><Shell title="Marketplace"><Marketplace /></Shell></Guard>} />
     <Route path="/provider/inventory" component={() => <Guard providerOnly><Shell title="Inventory"><ProviderInventory /></Shell></Guard>} />
+    <Route path="/orders" component={() => <WorkspaceGate title="Orders"><OrdersPage /></WorkspaceGate>} />
     <Route path="/subscriptions" component={() => <WorkspaceGate title="Subscriptions"><Subscriptions /></WorkspaceGate>} />
     <Route path="/invoices" component={() => <WorkspaceGate title="Invoices"><Invoices /></WorkspaceGate>} />
+    <Route path="/wallet" component={() => <WorkspaceGate title="Wallet"><WalletPage /></WorkspaceGate>} />
     <Route component={NotFound} />
   </Switch>;
 }

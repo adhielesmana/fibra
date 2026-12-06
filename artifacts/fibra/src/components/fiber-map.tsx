@@ -52,11 +52,19 @@ type FiberMapProps = {
   selectedId?: string | null;
   onSelect?: (id: string) => void;
   renderPopup?: (id: string) => ReactNode;
+  colorMode?: "provider" | "availability";
   height?: number | string;
   fit?: boolean;
   className?: string;
   emptyLabel?: string;
 };
+
+function availabilityColor(point: MapPoint): string {
+  const available = point.availablePorts ?? 0;
+  if (available > 3) return "#2f8f83";
+  if (available > 0) return "#d99a2b";
+  return "#b5563f";
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -143,6 +151,7 @@ export function FiberMap({
   selectedId,
   onSelect,
   renderPopup,
+  colorMode = "provider",
   height = 420,
   fit = true,
   className = "",
@@ -166,7 +175,12 @@ export function FiberMap({
           <Marker
             key={point.id}
             position={[point.lat, point.lng]}
-            icon={pinIcon(providerColor(point.providerName), point.id === selectedId)}
+            icon={pinIcon(
+              colorMode === "availability"
+                ? availabilityColor(point)
+                : providerColor(point.providerName),
+              point.id === selectedId,
+            )}
             eventHandlers={{ click: () => onSelect?.(point.id) }}
           >
             <Popup maxWidth={340}>
@@ -277,6 +291,16 @@ export function MapLegend({ providers }: { providers: string[] }) {
           {provider}
         </span>
       ))}
+    </div>
+  );
+}
+
+export function CapacityLegend() {
+  return (
+    <div className="map-legend">
+      <span><i style={{ background: "#2f8f83" }} />4+ ports free</span>
+      <span><i style={{ background: "#d99a2b" }} />1–3 ports free</span>
+      <span><i style={{ background: "#b5563f" }} />Full / unavailable</span>
     </div>
   );
 }

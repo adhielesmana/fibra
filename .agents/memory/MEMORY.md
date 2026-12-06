@@ -2,8 +2,8 @@
 
 - Canonical product direction: `docs/PRD.md`. Architecture: `docs/architecture.md`.
   Delivery plan/status: `docs/roadmap.md`.
-- Current milestone: Milestone 1 — reservations and orders (PostGIS/Redis, port
-  TTL, order state machine, wallet escrow, provider queue).
+- Current milestone: Milestone 1 — reservations and orders. Code implemented and
+  locally typechecked; deployment/E2E verification pending server access.
 - Stack: React/Vite + Express + Drizzle + PostgreSQL, plus PostGIS and Redis.
   Do not rewrite to Next.js/NestJS/Go.
 - Database is the source of truth. Redis is only a lock/TTL/rate-limit guard.

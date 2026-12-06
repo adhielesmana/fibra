@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { Router, type IRouter, type RequestHandler } from "express";
 import {
   db,
@@ -16,6 +16,7 @@ import {
   portsTable,
   priceRulesTable,
   subscriptionsTable,
+  walletTransactionsTable,
 } from "@workspace/db";
 import { sessionUser } from "../lib/auth";
 
@@ -155,7 +156,7 @@ function validatePatch(entity: string, patch: Record<string, unknown>): void {
     requireUuid(patch, "odpId");
     requireNumber(patch, "portNumber", 1, 512);
     if ("portNumber" in patch && !Number.isInteger(patch.portNumber)) throw new AdminRequestError(400, "portNumber must be a whole number.");
-    requireEnum(patch, "status", ["available", "subscribed", "offline"]);
+    requireEnum(patch, "status", ["IDLE", "RESERVED", "ACTIVE", "FAULTY", "MAINTENANCE"]);
   } else if (entity === "priceRule") {
     requireUuid(patch, "providerOrganizationId");
     requireEnum(patch, "scope", ["group", "odp", "port"]);
@@ -467,7 +468,7 @@ router.delete("/resources/:entity/:id", async (req, res): Promise<void> => {
           if (!before) break;
           await deleteInvoicesForSubscriptions(tx, [id]);
           await tx.delete(subscriptionsTable).where(eq(subscriptionsTable.id, id));
-          await tx.update(portsTable).set({ status: "available" }).where(and(eq(portsTable.id, (row as typeof subscriptionsTable.$inferSelect).portId), eq(portsTable.status, "subscribed")));
+          await tx.update(portsTable).set({ status: "IDLE" }).where(and(eq(portsTable.id, (row as typeof subscriptionsTable.$inferSelect).portId), eq(portsTable.status, "ACTIVE")));
           break;
         }
         case "invoice": {
@@ -492,6 +493,55 @@ router.delete("/resources/:entity/:id", async (req, res): Promise<void> => {
     }
     if (isDatabaseConstraintError(error)) {
       res.status(409).json({ error: "This record is still referenced by other network data." });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.post("/wallets/:organizationId/topup", async (req, res): Promise<void> => {
+  try {
+    const organizationId = req.params.organizationId;
+    if (typeof organizationId !== "string" || !UUID_RE.test(organizationId)) {
+      throw new AdminRequestError(400, "A valid organization ID is required.");
+    }
+    const body = isObject(req.body) ? req.body : {};
+    const amount = typeof body.amount === "number" ? body.amount : Number.NaN;
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000) {
+      throw new AdminRequestError(400, "amount must be a positive number.");
+    }
+    const note =
+      typeof body.note === "string" && body.note.trim()
+        ? body.note.trim()
+        : "Manual wallet top-up";
+    const userId = actorId(res);
+
+    const balance = await db.transaction(async (tx) => {
+      const [organization] = await tx
+        .update(organizationsTable)
+        .set({ walletBalance: sql`${organizationsTable.walletBalance} + ${amount}` })
+        .where(eq(organizationsTable.id, organizationId))
+        .returning({ balance: organizationsTable.walletBalance });
+
+      if (!organization) throw new AdminRequestError(404, "Organization not found.");
+
+      await tx.insert(walletTransactionsTable).values({
+        organizationId,
+        type: "TOPUP",
+        amount,
+        balanceAfter: organization.balance,
+        note,
+        actorUserId: userId,
+      });
+      await audit(tx, userId, "update", "wallet", organizationId, { amount, note });
+
+      return organization.balance;
+    });
+
+    res.json({ balance });
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
       return;
     }
     throw error;

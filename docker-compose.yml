@@ -2,7 +2,7 @@ name: fibra
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgis/postgis:16-3.4-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
@@ -16,6 +16,18 @@ services:
         - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
       interval: 5s
       timeout: 5s
+      retries: 20
+    networks:
+      - fibra-internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
       retries: 20
     networks:
       - fibra-internal
@@ -48,11 +60,16 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       DB_MIGRATIONS_DIR: /app/migrations
       APP_ORIGINS: https://${APP_DOMAIN},https://www.${APP_DOMAIN}
+      REDIS_URL: redis://redis:6379
+      RESERVATION_TTL_HOURS: ${RESERVATION_TTL_HOURS:-72}
+      REQUIRE_WALLET: ${REQUIRE_WALLET:-true}
     ports:
       - "127.0.0.1:${FIBRA_API_PORT:-18080}:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD

@@ -24,19 +24,25 @@ PROVISIONING_VLAN → ACTIVE → SUSPENDED / TERMINATED`
 
 Plus `CANCELLED` and `EXPIRED`. See `PRD.md` §2.2.
 
-## Implemented today
+## Implemented in code
 
 - Email/password auth, DB sessions, tenant memberships, platform superadmins
 - Provider inventory: demarcations, ODPs, ports, groups, price rules
 - Maps: ISP marketplace, provider coverage, superadmin coverage with provider
   filter; ODP location picker
-- Subscription/billing records: subscriptions, invoices, manual reminders
-- Superadmin console with record edit/delete and admin activity audit
+- Milestone 1 reservations: PostGIS geometry, Redis locks, port TTL, order state
+  machine, installation proof, wallet escrow, manual top-up
+- ISP Orders page, provider fulfillment queue, active-circuit subscription view
+- Invoices and manual reminders; superadmin console and admin activity audit
 - Docker Compose deployment, host Nginx, TLS, Cloudflare-compatible setup
 
-Not implemented yet: PostGIS feasibility, reservation TTL, order state machine,
-installation proofs, wallet/escrow, KYB, RBAC granularity, field-tech PWA,
-tickets/SLA, OLT abstraction, payouts. These are tracked in `roadmap.md`.
+Deployment note: the running deployment still needs the Milestone 1 migration
+and images applied. The repository code is typechecked locally; end-to-end
+verification is pending server access.
+
+Not implemented yet: GIS feasibility and bulk import, rate cards, KYB, RBAC
+granularity, field-tech PWA, tickets/SLA, OLT abstraction, payouts. These are
+tracked in `roadmap.md`.
 
 ## Workspace layout
 

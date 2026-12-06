@@ -175,7 +175,7 @@ async function providerInventory(providerId: string) {
       return {
         id: port.id,
         portNumber: port.portNumber,
-        status: port.status === "offline" ? "offline" : port.status === "subscribed" ? "subscribed" : "available",
+        status: port.status,
         effectivePrice: effective?.amount ?? null,
         effectivePriceScope: effective?.scope ?? null,
         currency: effective?.currency ?? null,
@@ -191,7 +191,7 @@ async function providerInventory(providerId: string) {
       latitude: odp.latitude,
       longitude: odp.longitude,
       capacity: odp.capacity,
-      availablePorts: ports.filter((port) => port.status === "available").length,
+      availablePorts: ports.filter((port) => port.status === "IDLE").length,
       status: odp.status,
       groupNames: (groupsByOdp.get(odp.id) ?? [])
         .map((groupId) => groupRows.find((group) => group.id === groupId)?.name)
@@ -274,7 +274,7 @@ router.get("/marketplace", async (req, res): Promise<void> => {
     db.select().from(odpsTable).where(eq(odpsTable.status, "active")).orderBy(asc(odpsTable.name)),
     db.select().from(odpGroupsTable),
     db.select({ groupId: odpGroupOdpsTable.groupId, odpId: odpGroupOdpsTable.odpId }).from(odpGroupOdpsTable),
-    db.select().from(portsTable).where(eq(portsTable.status, "available")),
+    db.select().from(portsTable).where(eq(portsTable.status, "IDLE")),
   ]);
   const providerMap = new Map(providerRows.map((provider) => [provider.id, provider]));
   const groupMap = new Map(groupRows.map((group) => [group.id, group]));
@@ -457,8 +457,8 @@ router.patch("/provider/odps/:id", async (req, res): Promise<void> => {
     const ports = await db.select().from(portsTable).where(eq(portsTable.odpId, existing.id));
     if (parsed.data.capacity < existing.capacity) {
       const beyondCapacity = ports.filter((port) => port.portNumber > parsed.data.capacity!);
-      if (beyondCapacity.some((port) => port.status !== "available")) {
-        res.status(409).json({ error: "Capacity cannot be reduced while higher-numbered ports are subscribed or offline." });
+      if (beyondCapacity.some((port) => port.status !== "IDLE")) {
+        res.status(409).json({ error: "Capacity cannot be reduced while higher-numbered ports are reserved, active, or offline." });
         return;
       }
       if (beyondCapacity.length > 0) {
@@ -624,92 +624,10 @@ router.get("/subscriptions", async (req, res): Promise<void> => {
   );
 });
 
-router.post("/subscriptions", async (req, res): Promise<void> => {
-  const context = await currentWorkspace(req, res, "isp");
-  if (!context) return;
-  const parsed = CreateSubscriptionBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
-  }
-  const [port] = await db
-    .select({ port: portsTable, odp: odpsTable, provider: organizationsTable })
-    .from(portsTable)
-    .innerJoin(odpsTable, eq(portsTable.odpId, odpsTable.id))
-    .innerJoin(organizationsTable, eq(odpsTable.providerOrganizationId, organizationsTable.id))
-    .where(eq(portsTable.id, parsed.data.portId))
-    .limit(1);
-  if (!port || port.odp.status !== "active" || port.provider.kind !== "provider") {
-    res.status(404).json({ error: "Available port not found." });
-    return;
-  }
-  const priceContext = await getProviderPriceContext(port.provider.id);
-  const effective = priceFor(port.port.id, port.odp.id, priceContext);
-  if (!effective) {
-    res.status(400).json({ error: "This port does not have a price configured yet." });
-    return;
-  }
-  const today = new Date();
-  const startDate = dayString(today);
-  const billingEnd = dayString(addDays(today, 30));
-  const dueDate = dayString(addDays(today, 7));
-  try {
-    const subscription = await db.transaction(async (tx) => {
-      const [reservedPort] = await tx
-        .update(portsTable)
-        .set({ status: "subscribed" })
-        .where(and(eq(portsTable.id, port.port.id), eq(portsTable.status, "available")))
-        .returning();
-      if (!reservedPort) throw new Error("PORT_UNAVAILABLE");
-      const [created] = await tx
-        .insert(subscriptionsTable)
-        .values({
-          ispOrganizationId: context.workspace.id,
-          providerOrganizationId: port.provider.id,
-          portId: port.port.id,
-          monthlyPrice: effective.amount,
-          currency: effective.currency,
-          status: "active",
-          startDate,
-          nextBillingDate: billingEnd,
-        })
-        .returning();
-      await tx.insert(invoicesTable).values({
-        invoiceNumber: `FBR-${dayString(today).replaceAll("-", "")}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
-        subscriptionId: created.id,
-        ispOrganizationId: context.workspace.id,
-        providerOrganizationId: port.provider.id,
-        serviceLabel: `${port.odp.name} • Port ${port.port.portNumber}`,
-        amount: effective.amount,
-        currency: effective.currency,
-        billingStart: startDate,
-        billingEnd,
-        dueDate,
-        status: "unpaid",
-      });
-      return created;
-    });
-    const result = {
-      id: subscription.id,
-      portId: subscription.portId,
-      portNumber: port.port.portNumber,
-      odpId: port.odp.id,
-      odpName: port.odp.name,
-      providerName: port.provider.name,
-      monthlyPrice: subscription.monthlyPrice,
-      currency: subscription.currency,
-      status: subscription.status,
-      startDate: subscription.startDate,
-      nextBillingDate: subscription.nextBillingDate,
-    };
-    res.status(201).json(CreateSubscriptionResponse.parse(result));
-  } catch (error) {
-    if (error instanceof Error && error.message === "PORT_UNAVAILABLE") {
-      res.status(409).json({ error: "This port was just subscribed by another ISP." });
-      return;
-    }
-    throw error;
-  }
+router.post("/subscriptions", async (_req, res): Promise<void> => {
+  res.status(410).json({
+    error: "Direct subscriptions are retired. Reserve a port through /api/orders.",
+  });
 });
 
 router.patch("/subscriptions/:id", async (req, res): Promise<void> => {
@@ -741,7 +659,7 @@ router.patch("/subscriptions/:id", async (req, res): Promise<void> => {
   if (parsed.data.status === "cancelled") {
     await db.transaction(async (tx) => {
       await tx.update(subscriptionsTable).set({ status: "cancelled" }).where(eq(subscriptionsTable.id, existing.id));
-      await tx.update(portsTable).set({ status: "available" }).where(and(eq(portsTable.id, existing.portId), eq(portsTable.status, "subscribed")));
+      await tx.update(portsTable).set({ status: "IDLE" }).where(and(eq(portsTable.id, existing.portId), eq(portsTable.status, "ACTIVE")));
     });
   } else {
     res.status(400).json({ error: "Cancelled subscriptions cannot be reactivated; create a new subscription instead." });
@@ -1004,7 +922,7 @@ router.get("/dashboard", async (req, res): Promise<void> => {
       },
       totalOdps: odpRows.length,
       totalPorts: portRows.length,
-      availablePorts: portRows.filter(({ port }) => port.status === "available").length,
+      availablePorts: portRows.filter(({ port }) => port.status === "IDLE").length,
       activeSubscriptions: subRows.length,
       monthlyRevenue: subRows.reduce((sum, subscription) => sum + subscription.monthlyPrice, 0),
       unpaidInvoices,

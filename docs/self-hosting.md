@@ -4,9 +4,9 @@ Fibra runs on an Ubuntu or Debian server with Docker Compose. The web app, API,
 and PostgreSQL run in containers. Host Nginx and Certbot terminate public
 HTTP/HTTPS traffic.
 
-Current deployment covers the implemented marketplace foundation. Milestone 1
-adds PostGIS and Redis services; see [`roadmap.md`](./roadmap.md). Update this
-runbook when those land.
+Current stack: PostgreSQL 16 with PostGIS, Redis, the one-shot migration service, the
+API, and the static web service. PostGIS stores ODP/customer geometry; Redis is a
+fast reservation lock and TTL guard while PostgreSQL remains the source of truth.
 
 ## Before installing
 
@@ -91,11 +91,17 @@ POSTGRES_USER=fibra
 POSTGRES_PASSWORD=<generated>
 FIBRA_API_PORT=18080
 FIBRA_WEB_PORT=18081
+RESERVATION_TTL_HOURS=72
+REQUIRE_WALLET=true
 ```
 
-Milestone 1 adds `REDIS_URL` and changes the database image to a PostGIS-enabled
-PostgreSQL image. Migration files are applied automatically by the `migrate`
-service.
+`REDIS_URL` is provided by Compose (`redis://redis:6379`); it is not stored in
+`.env`. A user who reserves a port needs enough wallet balance for the first
+month's MRC unless `REQUIRE_WALLET=false`.
+
+Because the database image is now PostGIS-enabled, take a backup before the
+first deployment that pulls the new image. The migration service creates the
+PostGIS extension and ODP geometry trigger.
 
 This creates a new, empty self-hosted database. It does **not** copy records or
 accounts from another environment. Plan and verify any data/user migration
