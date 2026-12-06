@@ -3,8 +3,23 @@ name: Drizzle migration generation
 description: Reliable Drizzle Kit migration generation in this workspace.
 ---
 
-Generate migrations with the `@workspace/db` package's `generate` script, which supplies the PostgreSQL dialect and relative schema/output paths. Avoid passing `--config` to `drizzle-kit generate` here: the current absolute `out` path in the config was joined incorrectly while locating the prior snapshot.
+Generate migrations with explicit relative schema/output paths via the package
+executor:
 
-**Why:** Drizzle Kit failed to find `meta/0000_snapshot.json` when generation used the config, but succeeded with explicit relative paths.
+```bash
+pnpm --filter @workspace/db exec drizzle-kit generate \
+  --dialect postgresql --schema ./src/schema/index.ts --out ./drizzle \
+  --name <migration_name>
+```
 
-**How to apply:** Use `pnpm --filter @workspace/db run generate -- --name <migration_name>` for future schema changes; continue using the configured `push` command for the development database.
+Do not use `pnpm --filter @workspace/db run generate -- --name ...`; pnpm 10
+appends the `--` separator and drizzle-kit rejects it. Do not pass `--config`:
+the absolute `out` path in `drizzle.config.ts` was joined incorrectly while
+locating snapshots.
+
+**Why:** Drizzle Kit failed to find `meta/0000_snapshot.json` with the config but
+succeeded with explicit relative paths.
+
+**How to apply:** Use the exec form for future schema changes. Keep the configured
+`push` command for local development only; production applies versioned
+migrations.

@@ -1,55 +1,88 @@
 # Fibra project guide
 
-This file is the product and codebase handoff for agents working on Fibra. For server installation, use [self-hosting.md](./self-hosting.md).
+This file is the engineering handoff for agents and developers. Product direction
+lives in [`PRD.md`](./PRD.md); the stack/data mapping lives in
+[`architecture.md`](./architecture.md); delivery status lives in
+[`roadmap.md`](./roadmap.md). For server installation, use
+[`self-hosting.md`](./self-hosting.md).
 
 ## Product
 
-Fibra is a multi-tenant FTTH-as-a-service marketplace:
+Fibra is a B2B multi-vendor FTTH infrastructure marketplace:
 
-- **Network providers** publish demarcation points, ODP boxes and their locations, port capacity, ODP groups, and recurring prices.
-- **ISPs** search network inventory and subscribe to available ODP ports.
-- A demarcation point may be associated with multiple ODP groups.
-- Effective price lookup is **specific port → ODP → ODP group**. Provider prices currently use IDR.
-- Workspaces have memberships and roles. A platform superadmin can inspect all provider and ISP tenants.
+- **Infrastructure providers (suppliers)** publish ODP/FAT locations, ports,
+  capacity, coverage, and wholesale pricing.
+- **ISPs (buyers)** search a unified map, check drop-cable feasibility, reserve
+  ports, provision subscribers, and manage circuits.
+- **Superadmins** govern KYB, coverage overlap, wallet/clearinghouse, SLA
+  disputes, and platform data.
 
-## Implemented behavior
+The target order lifecycle is:
 
-- Provider inventory CRUD for demarcations, ODPs, groups, ports, and pricing.
-- Provider coverage map with a click/drag location picker when creating an ODP or editing an ODP location.
-- ISP map-first subscription selection: click an ODP pin, choose a port, and subscribe from the map popup.
-- Provider order list (ISP subscriptions) with an active-order sidebar count and automatic refresh.
-- Superadmin coverage map of every mapped ODP, color-coded and filterable by provider.
-- Subscription lifecycle and invoice status views.
-- Manual invoice reminder records; no email/SMS reminder provider is configured.
-- Platform-wide admin views for organizations, memberships, demarcations, groups, ODPs, ports, price rules, subscriptions, invoices, reminders, and recent admin activity.
-- Admin edit/delete operations are protected by a server-side allowlist. Deletions that require it remove dependent records; admin audit entries are retained.
-- Superadmin access is stored in `fibra_platform_admins`, separate from tenant memberships.
+`INQUIRY → PORT_RESERVED → TECH_DISPATCHED → INSTALLED_PENDING_QC →
+PROVISIONING_VLAN → ACTIVE → SUSPENDED / TERMINATED`
 
-Automated recurring invoice generation, an external payment/settlement integration, and automatic reminder delivery are not currently configured.
+Plus `CANCELLED` and `EXPIRED`. See `PRD.md` §2.2.
+
+## Implemented today
+
+- Email/password auth, DB sessions, tenant memberships, platform superadmins
+- Provider inventory: demarcations, ODPs, ports, groups, price rules
+- Maps: ISP marketplace, provider coverage, superadmin coverage with provider
+  filter; ODP location picker
+- Subscription/billing records: subscriptions, invoices, manual reminders
+- Superadmin console with record edit/delete and admin activity audit
+- Docker Compose deployment, host Nginx, TLS, Cloudflare-compatible setup
+
+Not implemented yet: PostGIS feasibility, reservation TTL, order state machine,
+installation proofs, wallet/escrow, KYB, RBAC granularity, field-tech PWA,
+tickets/SLA, OLT abstraction, payouts. These are tracked in `roadmap.md`.
 
 ## Workspace layout
 
 | Path | Purpose |
 | --- | --- |
-| `artifacts/fibra/` | React/Vite web client and marketplace/admin UI |
-| `artifacts/api-server/` | Express API, authentication middleware, business routes, and superadmin seed command |
-| `lib/db/` | PostgreSQL connection, Drizzle schema, and versioned migrations |
+| `artifacts/fibra/` | React/Vite ISP, provider, and superadmin portals |
+| `artifacts/api-server/` | Express API, auth, routes, seed commands |
+| `lib/db/` | PostgreSQL connection, Drizzle schema, versioned migrations |
 | `lib/api-spec/openapi.yaml` | API contract source of truth |
 | `lib/api-client-react/` | Generated React Query client |
 | `lib/api-zod/` | Generated API validation/types |
 | `install.sh` | Ubuntu/Debian installer for Docker Compose plus host Nginx |
-| `docker-compose.yml` and `Dockerfile` | Self-hosted services and builds |
-| `docs/self-hosting.md` | Production setup and operational runbook |
+| `docker-compose.yml`, `Dockerfile` | Self-hosted services and builds |
+| `docs/PRD.md` | Canonical product direction |
+| `docs/architecture.md` | Stack, data mapping, API surface |
+| `docs/roadmap.md` | Phases, milestones, status |
 
 ## Authentication and authorization
 
-- Accounts use email/password sign-in. Passwords are hashed with scrypt and stored in `fibra_users`; active sessions are stored in `fibra_sessions` and carried in an HttpOnly, SameSite=Lax cookie.
-- Tenant access comes from `fibra_memberships`; platform superadmin access comes from `fibra_platform_admins`.
-- The UI checks `/api/workspace/me` to choose the workspace or `/admin` route. Admin endpoints also enforce the superadmin role on the server.
-- The auth endpoints are `/api/auth/sign-up`, `/api/auth/sign-in`, `/api/auth/sign-out`, and `/api/auth/me`.
-- The initial account is provisioned with `pnpm --filter @workspace/api-server run seed:superadmin -- --email ... --username ...` in development, or with the Docker command in the self-hosting guide in production.
-- Without `--password` (or `SUPERADMIN_PASSWORD`), the seed command generates a password and prints it once. Pass `--password` to set a specific one or to replace an existing account's password.
-- Never store a user-supplied password in source, docs, or environment configuration.
+- Email/password accounts are stored in `fibra_users`; sessions are stored in
+  `fibra_sessions` and carried in an HttpOnly, SameSite=Lax cookie.
+- Tenant access comes from `fibra_memberships`; platform superadmin access comes
+  from `fibra_platform_admins`.
+- `/api/workspace/me` chooses the workspace or `/admin` route. Admin endpoints
+  also enforce the superadmin role on the server.
+- Auth endpoints: `/api/auth/sign-up`, `/api/auth/sign-in`,
+  `/api/auth/sign-out`, `/api/auth/me`.
+- Provision the first account with
+  `pnpm --filter @workspace/api-server run seed:superadmin -- --email ... --username ...`.
+  Without `--password` (or `SUPERADMIN_PASSWORD`) it generates a password and
+  prints it once.
+- Never store a user-supplied password in source, docs, or environment config.
+
+## Data and order rules
+
+- PostgreSQL is the source of truth. Redis (once added) is only a fast lock/TTL
+  guard.
+- Port status is a lifecycle, not a boolean:
+  `IDLE`, `RESERVED`, `ACTIVE`, `FAULTY`, `MAINTENANCE`.
+- A port can have at most one open order. Reserve atomically with a conditional
+  update or row lock; never read-then-write without locking.
+- Reservations carry a TTL (default 72 hours). Expiry returns the port to
+  `IDLE`, releases escrow, and writes an order event.
+- Order and financial transitions are transactional and append-only audited.
+- Activation creates the billing circuit (`fibra_subscriptions`) and first
+  invoice; billing begins at handover acceptance.
 
 ## Database and API workflow
 
@@ -57,7 +90,9 @@ Automated recurring invoice generation, an external payment/settlement integrati
 2. Generate a versioned migration:
 
    ```bash
-   pnpm --filter @workspace/db exec drizzle-kit generate --dialect postgresql --schema ./src/schema/index.ts --out ./drizzle --name descriptive_name
+   pnpm --filter @workspace/db exec drizzle-kit generate \
+     --dialect postgresql --schema ./src/schema/index.ts --out ./drizzle \
+     --name descriptive_name
    ```
 
 3. For local development only, apply schema changes with:
@@ -73,9 +108,11 @@ Automated recurring invoice generation, an external payment/settlement integrati
    pnpm --filter @workspace/api-spec run codegen
    ```
 
-6. Run API and web typechecks. The self-hosted Docker migration service applies versioned migration files before the API starts.
+6. Run API and web typechecks. The self-hosted Docker migration service applies
+   versioned migration files before the API starts.
 
-Do not run `push` or `push-force` against a production database. Production schema changes should be delivered as migrations and applied by the Compose migration service after a database backup.
+Do not run `push` or `push-force` against production. Production schema changes
+are migrations applied by the Compose migration service after a backup.
 
 ## Local checks
 
@@ -85,13 +122,19 @@ pnpm --filter @workspace/fibra run typecheck
 pnpm --filter @workspace/api-server run build
 ```
 
-The Vite build requires `PORT` and `BASE_PATH`; for a root-domain production build, use `PORT=4173 BASE_PATH=/`.
+The Vite build requires `PORT` and `BASE_PATH`; for a root-domain production
+build use `PORT=4173 BASE_PATH=/`.
 
 ## Agent safety notes
 
-- Read the relevant schema and route before editing; preserve the pnpm workspace boundaries.
-- Keep tenant data scoped to the authenticated workspace except inside the explicitly superadmin-protected routes.
-- Keep authorization checks on the server, even when the UI hides a feature.
-- Treat admin delete operations as destructive and retain the confirmation and audit behavior.
-- Production credentials belong in the server’s protected `.env` or secret manager. Never copy development keys into a production server.
-- For installation and upgrades, follow [self-hosting.md](./self-hosting.md) instead of inventing one-off Docker or Nginx steps.
+- Read the PRD, architecture, and current milestone before editing.
+- Preserve pnpm workspace boundaries and existing working features.
+- Keep tenant data scoped to the authenticated workspace except inside
+  explicitly superadmin-protected routes.
+- Keep authorization checks on the server even when the UI hides a feature.
+- Treat admin/destructive operations as destructive; retain confirmation and
+  audit behavior.
+- Production credentials belong in the server's protected `.env` or secret
+  manager.
+- After every change: typecheck/build, commit, push `origin main`, redeploy, and
+  verify `/api/healthz` and the public site.

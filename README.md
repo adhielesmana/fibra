@@ -1,62 +1,105 @@
 # Fibra
 
-Fibra is an FTTH access-network marketplace. Network providers publish demarcation points, ODPs, port capacity, groups, and recurring prices. ISPs discover available ports and manage subscriptions and billing from a shared catalog.
+Fibra is a B2B open-access FTTH infrastructure marketplace. Infrastructure
+providers publish ODP/FAT ports and coverage; ISPs find capacity on a unified GIS
+map, check feasibility, reserve ports, provision subscribers, and manage
+wholesale services and billing.
 
-## Product capabilities
+## Canonical direction
 
-- Provider workspaces for demarcations, ODPs, capacity, groups, and price rules.
-- Provider coverage map with a click/drag map picker for ODP locations.
-- ISP marketplace for searching and subscribing from the ODP map popup, with ports, price, and provider details.
-- Provider order list with an active-order notification count and auto-refresh.
-- Global coverage map for superadmins, color-coded and filterable by provider.
-- Price lookup precedence: port price, then ODP price, then ODP-group price.
-- Tenant memberships for provider and ISP workspaces.
-- Subscription and invoice views, payment-status updates, and manually recorded invoice reminders.
-- Global superadmin console for reviewing, editing, and deleting tenant records, with an admin activity log.
+Read these first:
 
-The current billing flow manages subscription and invoice records; automated invoice generation, reminder delivery, and payment-provider settlement are not configured.
+1. [`docs/PRD.md`](docs/PRD.md) — canonical product and architecture blueprint.
+   Supersedes all earlier product framing.
+2. [`docs/architecture.md`](docs/architecture.md) — chosen stack and data model
+   mapping.
+3. [`docs/roadmap.md`](docs/roadmap.md) — phases, current milestone, status.
+4. [`AGENTS.md`](AGENTS.md) — engineering and delivery rules.
+
+## Product direction in one line
+
+A multi-vendor ODP/FAT exchange: providers list idle ports, ISPs reserve and
+provision wholesale ports on a shared map, and the platform handles the order
+lifecycle, wallet, billing, SLA, and audits.
+
+## Current status
+
+Implemented foundation:
+
+- Email/password authentication with DB-backed sessions
+- Provider inventory: demarcations, ODPs, ports, groups, and price rules
+- Leaflet/OpenStreetMap maps for ISP marketplace, provider coverage, and
+  superadmin coverage with provider filtering
+- Provider admin (orders/subscriptions), ISP subscription table, invoices
+- Superadmin console and append-only admin activity records
+- Docker Compose self-hosting behind host Nginx and TLS
+
+In progress — Milestone 1 (reservations and orders):
+
+- PostGIS and Redis foundation
+- Port reservations with TTL and automatic release
+- Order state machine and installation proof
+- Wallet/escrow ledger and manual top-up
+- Provider order queue and ISP order tracker
+
+Planned after Milestone 1: GIS feasibility and bulk import, rate cards, KYB,
+field-tech PWA, tickets/SLA, wallet automation, OLT abstraction, and payouts.
+See [`docs/roadmap.md`](docs/roadmap.md). Do not treat planned features as
+complete.
 
 ## Run locally
 
-This repository uses a pnpm workspace with separate web and API artifacts. Start each app with its workspace script:
-
-- `pnpm --filter @workspace/fibra run dev` — React/Vite marketplace.
-- `pnpm --filter @workspace/api-server run dev` — Express API under `/api`.
-
-The web dev server requires `PORT` and `BASE_PATH`; the API requires `DATABASE_URL`. Vite proxies `/api` to `API_PROXY_TARGET` (default `http://127.0.0.1:18080`).
-
-Useful checks and generation commands:
+This repository uses a pnpm workspace with separate web and API artifacts.
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm --filter @workspace/api-server run typecheck
 pnpm --filter @workspace/fibra run typecheck
-pnpm --filter @workspace/api-spec run codegen
+pnpm --filter @workspace/fibra run dev
+pnpm --filter @workspace/api-server run dev
 ```
 
-For a database schema change, generate a versioned migration with:
+The web dev server requires `PORT` and `BASE_PATH`; the API requires
+`DATABASE_URL`. Vite proxies `/api` to `API_PROXY_TARGET` (default
+`http://127.0.0.1:18080`).
+
+For schema changes, create a versioned migration:
 
 ```bash
 pnpm --filter @workspace/db exec drizzle-kit generate --dialect postgresql --schema ./src/schema/index.ts --out ./drizzle --name descriptive_name
 ```
 
-`pnpm --filter @workspace/db run push` is for the development database only. Do not point it at production.
+Never run `push`/`push-force` against production.
 
 ## Self-host
 
-The web app, API, PostgreSQL, and migrations run in Docker Compose. Host Nginx and Certbot handle public traffic and TLS. Install on a supported Ubuntu or Debian server with:
+The web app, API, PostgreSQL, and migrations run in Docker Compose. Host Nginx
+and Certbot handle public traffic and TLS.
 
 ```bash
 sudo bash ./install.sh
 ```
 
-Before installation, point both the apex and `www` DNS records at the server. The installer writes a production `.env` with a generated PostgreSQL password; no third-party auth service is required.
-
-Read [the complete self-hosting guide](docs/self-hosting.md) for prerequisites, environment settings, first-superadmin provisioning, upgrades, backups, and troubleshooting. Read [the project guide](docs/project-guide.md) for architecture and development handoff details.
+Before installing, point the apex and `www` DNS records at the server. Configure
+the database and credentials in the server's protected `.env`; never commit
+`.env`, passwords, or tokens. Read [`docs/self-hosting.md`](docs/self-hosting.md)
+for prerequisites, first superadmin provisioning, upgrades, backups,
+Cloudflare/TLS notes, and troubleshooting.
 
 ## Security
 
 - Never commit `.env`, passwords, or database credentials.
-- Do not set a shared/default superadmin password. The seed command generates one and prints it once, or accepts an explicit `--password`.
-- Superadmin deletions can remove dependent inventory, subscriptions, invoices, and reminders. Admin activity records are retained.
-- Development and production databases have separate accounts.
+  Fibra uses built-in auth; no third-party login tenant is required.
+- Passwords are stored as scrypt hashes; sessions are DB-backed and carried in
+  HttpOnly, SameSite=Lax cookies.
+- Do not set a shared/default superadmin password. The seed command generates
+  one and prints it once, or accepts an explicit `--password`.
+- Superadmin deletions can remove dependent inventory, orders, circuits,
+  invoices, and reminders. Audit records are retained.
+- Keep authorization and tenant isolation on the server; UI guards are not
+  authorization.
+
+## Commit, push, redeploy
+
+After every change: run typechecks/build, commit, push to `origin main`, then
+redeploy and verify `/api/healthz` and the public site.
