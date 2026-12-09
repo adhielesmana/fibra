@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { Activity, ArrowRight, ArrowUpRight, Bell, Cable, Check, ChevronDown, CircleDollarSign, ClipboardList, Clock3, Command, CreditCard, FileText, Filter, Globe2, Layers3, LogOut, MapPin, Menu, Network, Plus, Search, ShieldCheck, Signal, SlidersHorizontal, Sparkles, Wallet, X } from 'lucide-react';
+import { Activity, ArrowRight, ArrowUpRight, Bell, Cable, Check, ChevronDown, CircleDollarSign, ClipboardList, Clock3, Command, CreditCard, FileText, Filter, Gauge, Globe2, Headphones, Layers3, Leaf, LogOut, MapPin, Menu, Network, Play, Plus, Rocket, Search, Server, ShieldCheck, Signal, SlidersHorizontal, Sparkles, Wallet, X, Zap } from 'lucide-react';
 import { Link, Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import {
   getGetDashboardQueryKey, getGetProviderInventoryQueryKey, getGetWorkspaceContextQueryKey,
@@ -107,17 +107,166 @@ function Home() {
     if (context.isError) return <Problem retry={() => void context.refetch()} />;
     return <Redirect to={context.data?.isSuperadmin ? "/admin" : "/portal"} />;
   }
-  return <main className="landing">
-    <header className="landing-nav"><Link href="/" className="logo-link"><Brand /></Link><nav><a href="#network">Network</a><a href="#how-it-works">How it works</a><Link href="/sign-in" className="nav-login">Sign in <ArrowRight size={15} /></Link></nav></header>
-    <section className="hero fiber-grid">
-      <div className="hero-copy reveal"><div className="micro-label"><span className="live-pulse" /> THE FTTH OPERATIONS MARKETPLACE</div><h1>Fiber access,<br /><em>finally in focus.</em></h1><p>Publish real capacity. Find the right port. Know exactly what it costs — before you commit.</p><div className="hero-actions"><Link href="/sign-up" className="btn btn-primary">Build your workspace <ArrowRight size={16} /></Link><Link href="/sign-in" className="btn btn-outline">Sign in</Link></div><div className="hero-proof"><ShieldCheck size={16} /><span>Clear availability. Transparent recurring prices. No guesswork.</span></div></div>
-      <div className="network-art reveal-delay" aria-label="Illustration of connected fiber network"><div className="art-top"><span>FIBRA / LIVE NETWORK</span><span><i className="live-pulse" /> OPTICAL PATH ACTIVE</span></div><svg viewBox="0 0 600 430" role="img" aria-label="Fiber network topology"><defs><linearGradient id="fiber-line" x1="0" x2="1"><stop stopColor="#e99b3c" /><stop offset="1" stopColor="#70c7bd" /></linearGradient></defs><path className="fiber-path" d="M83 218H214M214 218L318 108M214 218L330 218M214 218L318 332M330 218H500M318 108L500 218M318 332L500 218" /><path className="fiber-path faint" d="M83 218L318 108M83 218L318 332" /><circle cx="83" cy="218" r="38" className="node-main" /><circle cx="214" cy="218" r="25" className="node-mid" /><circle cx="318" cy="108" r="20" className="node-small" /><circle cx="330" cy="218" r="20" className="node-small" /><circle cx="318" cy="332" r="20" className="node-small" /><circle cx="500" cy="218" r="34" className="node-end" /><text x="83" y="225" textAnchor="middle">CORE</text><text x="214" y="267" textAnchor="middle">DEMARCATION</text><text x="318" y="76" textAnchor="middle">ODP-018</text><text x="330" y="261" textAnchor="middle">ODP-024</text><text x="318" y="376" textAnchor="middle">ODP-031</text><text x="500" y="224" textAnchor="middle">ISP</text><rect x="365" y="129" width="112" height="30" rx="15" className="art-tag" /><text x="421" y="149" textAnchor="middle" className="tag-text">12 PORTS OPEN</text><circle className="signal-particle" cx="0" cy="0" r="4"><animateMotion dur="3.2s" repeatCount="indefinite" path="M83 218H214L318 108" /></circle><circle className="signal-particle second" cx="0" cy="0" r="4"><animateMotion dur="3.8s" repeatCount="indefinite" path="M83 218H214L330 218H500" /></circle></svg><div className="art-legend"><span><b className="legend-orange" /> Provider core</span><span><b className="legend-teal" /> Available handoff</span><span className="font-mono">37.7749° N / 122.4194° W</span></div></div>
+  return <main className="lp">
+    <header className="lp-nav">
+      <Link href="/" className="logo-link"><Brand /></Link>
+      <nav className="lp-nav-links">
+        <a href="#network">Network</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#why">Why Fibra</a>
+      </nav>
+      <div className="lp-nav-actions">
+        <Link href="/sign-in" className="lp-btn lp-btn-outline">Sign in</Link>
+        <Link href="/sign-up" className="lp-btn lp-btn-primary">Get started</Link>
+      </div>
+    </header>
+
+    <section className="lp-hero">
+      <div className="lp-hero-inner">
+        <div className="lp-hero-copy reveal">
+          <span className="lp-badge"><span className="lp-dot" /> Open-access FTTH infrastructure</span>
+          <h1>FTTH fabric network<br /><span>infrastructure as a service.</span></h1>
+          <p>Publish real capacity, find the right port, and reserve wholesale fiber access on one unified map — with transparent recurring pricing and no guesswork.</p>
+          <div className="lp-actions">
+            <Link href="/sign-up" className="lp-btn lp-btn-primary">Get a demo <ArrowRight size={17} /></Link>
+            <a href="#how-it-works" className="lp-btn lp-btn-ghost"><Play size={15} /> See how it works</a>
+          </div>
+          <ul className="lp-features">
+            <li><span className="lp-feature-ico"><Zap size={20} /></span><b>Faster deployment</b></li>
+            <li><span className="lp-feature-ico"><Layers3 size={20} /></span><b>Scalable &amp; flexible</b></li>
+            <li><span className="lp-feature-ico"><ShieldCheck size={20} /></span><b>Carrier-grade reliability</b></li>
+            <li><span className="lp-feature-ico"><CircleDollarSign size={20} /></span><b>Cost-efficient OPEX model</b></li>
+          </ul>
+        </div>
+        <div className="lp-hero-art reveal-delay" aria-label="Diagram of an FTTH fabric network from core to homes">
+          <svg viewBox="0 0 600 460" role="img" aria-label="FTTH fabric network connecting core infrastructure, OLT, ODP and homes">
+            <defs>
+              <linearGradient id="lpLink" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#3b82f6" />
+                <stop offset="1" stopColor="#22d3ee" />
+              </linearGradient>
+              <linearGradient id="lpCloud" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#e6f0ff" />
+                <stop offset="1" stopColor="#a9c8ff" />
+              </linearGradient>
+              <filter id="lpGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3" result="b" />
+                <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+
+            <g fill="none" stroke="url(#lpLink)" strokeWidth="3" strokeLinecap="round" filter="url(#lpGlow)" opacity="0.9">
+              <path d="M300 164 L300 238" />
+              <path d="M300 164 C300 200 200 205 165 250" />
+              <path d="M300 164 C300 200 400 205 435 250" />
+              <path d="M170 300 L245 300" />
+              <path d="M345 300 L395 300" />
+              <path d="M475 292 C500 292 506 312 515 330" />
+            </g>
+            <g fill="#60a5fa" filter="url(#lpGlow)">
+              <circle cx="300" cy="164" r="3.5" /><circle cx="300" cy="238" r="3.5" />
+              <circle cx="245" cy="300" r="3" /><circle cx="345" cy="300" r="3" />
+            </g>
+
+            <g>
+              <circle cx="262" cy="86" r="30" fill="url(#lpCloud)" />
+              <circle cx="300" cy="68" r="40" fill="url(#lpCloud)" />
+              <circle cx="340" cy="88" r="27" fill="url(#lpCloud)" />
+              <rect x="258" y="84" width="84" height="28" rx="14" fill="url(#lpCloud)" />
+              <text x="300" y="103" textAnchor="middle" className="lp-node-title">NaaS</text>
+            </g>
+            <g className="lp-callout"><rect x="232" y="124" width="136" height="30" rx="15" /><text x="300" y="143" textAnchor="middle">FTTH fabric network</text></g>
+
+            <g>
+              <rect x="60" y="250" width="110" height="96" rx="12" className="lp-node-box" />
+              <rect x="80" y="286" width="13" height="44" rx="2" className="lp-node-ico" opacity="0.9" />
+              <rect x="100" y="278" width="13" height="52" rx="2" className="lp-node-ico" opacity="0.72" />
+              <rect x="120" y="292" width="13" height="38" rx="2" className="lp-node-ico" opacity="0.9" />
+              <rect x="140" y="284" width="13" height="46" rx="2" className="lp-node-ico" opacity="0.72" />
+            </g>
+            <g className="lp-callout"><rect x="46" y="356" width="138" height="30" rx="15" /><text x="115" y="375" textAnchor="middle">Core network</text></g>
+
+            <g>
+              <rect x="245" y="238" width="100" height="96" rx="12" className="lp-node-box" />
+              <rect x="262" y="256" width="66" height="13" rx="3" className="lp-node-ico" opacity="0.85" />
+              <rect x="262" y="276" width="66" height="13" rx="3" className="lp-node-ico" opacity="0.7" />
+              <circle cx="272" cy="304" r="3" fill="#22d3ee" /><circle cx="285" cy="304" r="3" fill="#22d3ee" /><circle cx="298" cy="304" r="3" fill="#22d3ee" />
+            </g>
+            <g className="lp-callout"><rect x="232" y="344" width="126" height="30" rx="15" /><text x="295" y="363" textAnchor="middle">OLT · central access</text></g>
+
+            <g>
+              <rect x="395" y="250" width="80" height="84" rx="12" className="lp-node-box" />
+              <path d="M415 284 h40 M435 264 v40" stroke="#2563eb" strokeWidth="3" strokeLinecap="round" opacity="0.85" />
+              <circle cx="417" cy="312" r="3" fill="#22d3ee" /><circle cx="435" cy="312" r="3" fill="#22d3ee" /><circle cx="453" cy="312" r="3" fill="#22d3ee" />
+            </g>
+            <g className="lp-callout"><rect x="385" y="344" width="100" height="30" rx="15" /><text x="435" y="363" textAnchor="middle">ODP · shared</text></g>
+
+            <g>
+              <path d="M505 302 l30 -24 l30 24 v44 h-60 z" className="lp-node-box" />
+              <path d="M520 316 h12 v12 h-12 z" fill="#bfdbfe" />
+              <path d="M524 272 a16 16 0 0 1 22 0" fill="none" stroke="#22d3ee" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M520 263 a24 24 0 0 1 30 0" fill="none" stroke="#60a5fa" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
+            </g>
+            <g className="lp-callout"><rect x="486" y="356" width="120" height="30" rx="15" /><text x="546" y="375" textAnchor="middle">Homes / customers</text></g>
+          </svg>
+        </div>
+      </div>
     </section>
-    <section className="signal-strip"><div><span className="font-mono">01</span> Capacity you can verify</div><div><span className="font-mono">02</span> Pricing you can trust</div><div><span className="font-mono">03</span> Services you can manage</div></section>
-    <section className="story-section" id="network"><div className="story-heading"><div className="eyebrow">A BETTER HANDOFF</div><h2>From street-side fiber<br />to a service that’s live.</h2></div><div className="story-content"><p>Fibra gives providers and ISPs the same reliable picture of the access network. No stale spreadsheets. No surprises after sign-up.</p><div className="story-steps"><article><span className="step-index">01 / PUBLISH</span><h3>Map what’s there.</h3><p>Structure demarcations, ODPs, groups and capacity in a shared operational catalog.</p><Network size={20} /></article><article><span className="step-index">02 / DISCOVER</span><h3>Find a usable port.</h3><p>Search by city, compare current availability and see the effective monthly price.</p><Search size={20} /></article><article><span className="step-index">03 / OPERATE</span><h3>Keep the service clear.</h3><p>Manage subscriptions, billing dates and reminders from one trusted workspace.</p><Activity size={20} /></article></div></div></section>
-    <section className="trust-band"><div className="trust-symbol"><Cable size={23} /></div><div><div className="eyebrow">BUILT FOR THE PEOPLE ON THE NETWORK</div><h2>Precise where it counts.<br /><span>Fast everywhere else.</span></h2></div><div className="trust-note">Capacity, price and lifecycle status stay close to the action — so teams can move with confidence.</div></section>
-    <section className="closing-cta" id="how-it-works"><div className="closing-grid" /><div className="closing-copy"><div className="micro-label"><span className="live-pulse" /> YOUR NETWORK, IN SYNC</div><h2>Put the next port<br />within reach.</h2><p>Start with a provider or ISP workspace. Your network begins here.</p><Link href="/sign-up" className="btn btn-light">Create your workspace <ArrowRight size={16} /></Link></div><div className="closing-ring ring-one" /><div className="closing-ring ring-two" /><div className="closing-ring ring-three" /></section>
-    <footer className="landing-footer"><Link href="/" className="logo-link"><Brand /></Link><span>Operational clarity for fiber access.</span><span className="font-mono">FIBRA / FTTH</span></footer>
+
+    <section className="lp-what" id="network">
+      <div className="lp-what-left">
+        <h2>What is Fibra?</h2>
+        <p>A B2B open-access FTTH marketplace where infrastructure providers publish ODP/FAT ports and ISPs find, reserve, provision, and manage wholesale ports on a unified GIS map.</p>
+      </div>
+      <div className="lp-what-right" id="how-it-works">
+        <span className="lp-eyebrow">How it works</span>
+        <div className="lp-steps">
+          <article><span className="lp-step-ico"><Server size={22} /></span><b>Providers publish ports</b></article>
+          <span className="lp-arrow" aria-hidden="true"><ArrowRight size={18} /></span>
+          <article><span className="lp-step-ico"><Search size={22} /></span><b>ISPs find capacity</b></article>
+          <span className="lp-arrow" aria-hidden="true"><ArrowRight size={18} /></span>
+          <article><span className="lp-step-ico"><Network size={22} /></span><b>Reserve &amp; provision</b></article>
+          <span className="lp-arrow" aria-hidden="true"><ArrowRight size={18} /></span>
+          <article><span className="lp-step-ico"><Gauge size={22} /></span><b>Serve subscribers</b></article>
+        </div>
+      </div>
+    </section>
+
+    <section className="lp-why" id="why">
+      <div className="lp-why-inner">
+        <h2>Why choose Fibra?</h2>
+        <div className="lp-card-grid">
+          <article className="lp-card"><span className="lp-card-ico"><Rocket size={24} /></span><h3>Go to market faster</h3><p>Use ready partner fiber to launch or expand your services quickly.</p></article>
+          <article className="lp-card"><span className="lp-card-ico"><Layers3 size={24} /></span><h3>Built to scale</h3><p>Flexible capacity and coverage to grow with your business.</p></article>
+          <article className="lp-card"><span className="lp-card-ico"><ShieldCheck size={24} /></span><h3>Reliable &amp; secure</h3><p>Carrier-grade design with proactive monitoring and audit trails.</p></article>
+          <article className="lp-card"><span className="lp-card-ico"><Leaf size={24} /></span><h3>Lower total cost</h3><p>Shift from heavy CAPEX to a predictable, pay-as-you-grow OPEX model.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section className="lp-cta">
+      <div className="lp-cta-inner">
+        <div className="lp-cta-copy">
+          <h2>Ready to launch your<br />FTTH services?</h2>
+          <p>Get the network infrastructure, coverage, and operational support you need — as a service.</p>
+          <div className="lp-actions">
+            <Link href="/sign-up" className="lp-btn lp-btn-light">Get started today <ArrowRight size={17} /></Link>
+            <Link href="/sign-in" className="lp-btn lp-btn-ghost-light"><Headphones size={16} /> Talk to an expert</Link>
+          </div>
+        </div>
+        <ul className="lp-stats">
+          <li><span className="lp-stat-ico"><MapPin size={20} /></span><b>One map</b><span>Unified inventory across every partner</span></li>
+          <li><span className="lp-stat-ico"><Signal size={20} /></span><b>Zero guesswork</b><span>Live availability and transparent pricing</span></li>
+          <li><span className="lp-stat-ico"><ShieldCheck size={20} /></span><b>100% audited</b><span>Every order and financial transition</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <footer className="lp-footer">
+      <Link href="/" className="logo-link"><Brand /></Link>
+      <span>Wholesale fiber access, on one workspace.</span>
+      <span className="font-mono">FIBRA / FTTH</span>
+    </footer>
   </main>;
 }
 
