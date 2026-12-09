@@ -34,7 +34,7 @@ Implemented foundation:
 - Superadmin console and append-only admin activity records
 - Docker Compose self-hosting behind host Nginx and TLS
 
-Milestone 1 — implemented in code, deployment verification pending:
+Milestone 1 — deployed and verified:
 
 - PostGIS and Redis services, port locks, and reservation TTL
 - Atomic port reservation and automatic expiry/release

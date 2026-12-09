@@ -5,8 +5,7 @@ Canonical direction: [`PRD.md`](./PRD.md). Architecture: [`architecture.md`](./a
 Status reflects the repository, not the aspiration. Update this file when a
 milestone changes state.
 
-The repository may be ahead of the running deployment. Milestone 1 is
-implemented in code and locally typechecked; deployment verification is pending.
+Milestone 1 is deployed to production and verified end-to-end.
 
 ## Current state
 
@@ -32,7 +31,7 @@ Not yet implemented (PRD gap):
   subscriptions, invoices, Docker deployment
 - Built-in email/password auth; demo data seeder removed
 
-## Milestone 1 — Reservations & orders (implemented in code; deployment verification pending)
+## Milestone 1 — Reservations & orders (deployed and verified)
 
 Goal: replace immediate subscribe with a safe reservation and provisioning
 lifecycle.
@@ -58,8 +57,8 @@ submit installation proof, the ISP can accept and the circuit activates with
 billing; expiry and cancel release the port and escrow; every transition is
 audited.
 
-Status: implemented and typechecked locally. End-to-end verification and
-deployment are pending server access.
+Status: deployed and verified end-to-end (reserve → dispatch → installation
+proof → accept → active circuit, wallet escrow, and cleanup).
 
 ## Milestone 2 — GIS feasibility & catalog
 

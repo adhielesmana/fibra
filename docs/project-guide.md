@@ -36,9 +36,9 @@ Plus `CANCELLED` and `EXPIRED`. See `PRD.md` §2.2.
 - Invoices and manual reminders; superadmin console and admin activity audit
 - Docker Compose deployment, host Nginx, TLS, Cloudflare-compatible setup
 
-Deployment note: the running deployment still needs the Milestone 1 migration
-and images applied. The repository code is typechecked locally; end-to-end
-verification is pending server access.
+Milestone 1 is deployed. The full reserve → dispatch → installation proof →
+accept → active circuit lifecycle, wallet escrow, and cleanup were verified
+end-to-end.
 
 Not implemented yet: GIS feasibility and bulk import, rate cards, KYB, RBAC
 granularity, field-tech PWA, tickets/SLA, OLT abstraction, payouts. These are

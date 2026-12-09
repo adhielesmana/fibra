@@ -62,8 +62,7 @@ Docker Compose behind host Nginx; see [`docs/self-hosting.md`](docs/self-hosting
 
 ## Current milestone
 
-Milestone 1 — reservations and orders. The code is implemented and locally
-typechecked; deployment/E2E verification is pending server access. See
+Milestone 1 — reservations and orders. Deployed and verified end-to-end. See
 `docs/roadmap.md` for the checklist and definition of done. Do not claim
 later-phase features (feasibility, KYB, wallet automation, field tech, OLT,
 tickets) as complete until they exist.
