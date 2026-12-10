@@ -17,7 +17,7 @@ import {
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CapacityLegend, FiberMap, LocationPicker, MapLegend, providerColor, type MapPoint, type PickedLocation } from '@/components/fiber-map';
-import { fetchOrders, reserveOrder } from '@/lib/orders';
+import { fetchOrders, reserveOrder, submitInvoicePayment } from '@/lib/orders';
 import NotFound from '@/pages/not-found';
 import OrdersPage from '@/pages/orders';
 import PlatformAdmin from '@/pages/platform-admin';
@@ -529,11 +529,25 @@ function Invoices() {
   const refreshBilling = () => { void qc.invalidateQueries({ queryKey: getListInvoicesQueryKey() }); void qc.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); };
   const logReminder = (id: string) => reminder.mutate({ id, data: {} }, { onSuccess: refreshBilling });
   const confirmPaid = (id: string) => markPaid.mutate({ id, data: { status: 'paid' } }, { onSuccess: refreshBilling });
+  const [payNote, setPayNote] = useState('');
+  const payByTransfer = async (id: string) => {
+    const ref = window.prompt('Enter the bank transfer reference for this invoice payment:');
+    if (!ref || ref.trim().length < 3) return;
+    try {
+      await submitInvoicePayment(id, ref.trim());
+      setPayNote('Payment submitted for review.');
+      refreshBilling();
+      window.setTimeout(() => setPayNote(''), 3500);
+    } catch (error) {
+      setPayNote(error instanceof Error ? error.message : 'Could not submit payment.');
+    }
+  };
   return <><SectionTitle eyebrow="BILLING OPERATIONS" title="Invoices." detail="Track billing dates and log reminders. Reminder records do not send email or SMS." right={<span className="date-chip"><CreditCard size={14} /> Recurring services</span>} />
     <div className="invoice-hero"><div className="invoice-total"><span>Outstanding balance</span><strong className="invoice-total-values">{outstanding.length ? outstanding.map(([currency, amount]) => <span key={currency}>{money(amount, currency)}</span>) : money(0)}</strong><small>Across {invoices.filter(i => i.status === 'unpaid' || i.status === 'overdue').length} unpaid invoices</small></div><div className="invoice-kpi"><small>Due soon</small><b>{dueSoon}</b><span>Awaiting payment</span></div><div className="invoice-kpi"><small>Overdue</small><b>{invoices.filter(i => i.status === 'overdue').length}</b><span>Needs follow-up</span></div><div className="invoice-orbit"><div className="orbit-ring-inner" /><FileText size={26} /></div></div>
     <div className="list-toolbar"><div className="tab-row compact-tabs">{['all', 'unpaid', 'overdue', 'paid', 'draft'].map(s => <button key={s} onClick={() => setFilter(s)} className={`tab-button ${filter === s ? 'tab-active' : ''}`}>{s[0].toUpperCase() + s.slice(1)}</button>)}</div><span><FileText size={14} /> {invoices.length} billing records</span></div>
-    {list.isLoading ? <Loading label="Loading billing records" /> : list.isError ? <Problem retry={() => void list.refetch()} /> : !visible.length ? <Empty title="No invoices in this view" description="Invoices will appear here as your subscriptions enter their billing cycles." /> : <div className="invoice-list">{visible.map(i => <article key={i.id} className="invoice-card" data-testid={`card-invoice-${i.id}`}><div className="invoice-card-main"><div className="invoice-doc"><FileText size={18} /></div><div className="invoice-service"><div className="font-mono">{i.invoiceNumber}</div><b>{i.serviceLabel}</b><small>Billing period · {date(i.billingStart)} – {date(i.billingEnd)}</small></div><div className="invoice-due"><small>Due date</small><b>{date(i.dueDate)}</b></div><div className="invoice-amount"><small>Amount due</small><b>{money(i.amount, i.currency)}</b></div><Status value={i.status} /><div className="invoice-actions">{i.status === 'unpaid' || i.status === 'overdue' ? <>{isProvider && <Btn variant="outline" className="remind-btn" disabled={reminder.isPending} onClick={() => logReminder(i.id)}><Bell size={14} /> Log reminder</Btn>}{isProvider && <button className="text-action" disabled={markPaid.isPending} onClick={() => confirmPaid(i.id)}>Confirm paid</button>}</> : <span className="invoice-settled">{i.status === 'paid' ? <><Check size={14} /> Settled</> : '—'}</span>}</div></div>{i.reminders.length > 0 && <div className="reminder-history"><span><Bell size={13} /> Reminder history</span>{i.reminders.map(r => <span key={r.id} className="reminder-item">{date(r.sentAt)}{r.note ? ` · ${r.note}` : ''}</span>)}</div>}</article>)}</div>}
+    {list.isLoading ? <Loading label="Loading billing records" /> : list.isError ? <Problem retry={() => void list.refetch()} /> : !visible.length ? <Empty title="No invoices in this view" description="Invoices will appear here as your subscriptions enter their billing cycles." /> : <div className="invoice-list">{visible.map(i => <article key={i.id} className="invoice-card" data-testid={`card-invoice-${i.id}`}><div className="invoice-card-main"><div className="invoice-doc"><FileText size={18} /></div><div className="invoice-service"><div className="font-mono">{i.invoiceNumber}</div><b>{i.serviceLabel}</b><small>Billing period · {date(i.billingStart)} – {date(i.billingEnd)}</small></div><div className="invoice-due"><small>Due date</small><b>{date(i.dueDate)}</b></div><div className="invoice-amount"><small>Amount due</small><b>{money(i.amount, i.currency)}</b></div><Status value={i.status} /><div className="invoice-actions">{i.status === 'unpaid' || i.status === 'overdue' ? <>{isProvider && <Btn variant="outline" className="remind-btn" disabled={reminder.isPending} onClick={() => logReminder(i.id)}><Bell size={14} /> Log reminder</Btn>}{isProvider && <button className="text-action" disabled={markPaid.isPending} onClick={() => confirmPaid(i.id)}>Confirm paid</button>}{!isProvider && <button className="text-action" onClick={() => void payByTransfer(i.id)}>Pay by transfer</button>}</> : <span className="invoice-settled">{i.status === 'paid' ? <><Check size={14} /> Settled</> : '—'}</span>}</div></div>{i.reminders.length > 0 && <div className="reminder-history"><span><Bell size={13} /> Reminder history</span>{i.reminders.map(r => <span key={r.id} className="reminder-item">{date(r.sentAt)}{r.note ? ` · ${r.note}` : ''}</span>)}</div>}</article>)}</div>}
     {(reminder.isError || markPaid.isError) && <div className="toast-inline">The invoice update could not be saved. Try again in a moment.</div>}
+    {payNote && <div className="toast-inline">{payNote}</div>}
   </>;
 }
 
