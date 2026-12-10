@@ -18,5 +18,8 @@
 //   export type Post = typeof postsTable.$inferSelect;
 
 export * from "./fibra";
+export * from "./fibra-operations";
+export * from "./fibra-team";
+export * from "./fibra-payments";
 export * from "./admin";
 export * from "./auth";
