@@ -545,6 +545,111 @@ export interface TicketInput {
   severity?: TicketInputSeverity;
 }
 
+export type ProviderSettingsProvisioningMode = typeof ProviderSettingsProvisioningMode[keyof typeof ProviderSettingsProvisioningMode];
+
+
+export const ProviderSettingsProvisioningMode = {
+  MANUAL_NOC: 'MANUAL_NOC',
+  AUTO_API: 'AUTO_API',
+} as const;
+
+export interface ProviderSettings {
+  organizationId: string;
+  provisioningMode: ProviderSettingsProvisioningMode;
+  /** @nullable */
+  oltVendor?: string | null;
+  paymentMode: string;
+  /** @nullable */
+  bankName?: string | null;
+  /** @nullable */
+  bankAccountName?: string | null;
+  /** @nullable */
+  bankAccountNumber?: string | null;
+  maxDropMeters: number;
+  reservationTtlHours: number;
+  capacityBuffer: number;
+  platformCommissionBps: number;
+  updatedAt: string;
+}
+
+export type ProviderSettingsInputProvisioningMode = typeof ProviderSettingsInputProvisioningMode[keyof typeof ProviderSettingsInputProvisioningMode];
+
+
+export const ProviderSettingsInputProvisioningMode = {
+  MANUAL_NOC: 'MANUAL_NOC',
+  AUTO_API: 'AUTO_API',
+} as const;
+
+export type ProviderSettingsInputPaymentMode = typeof ProviderSettingsInputPaymentMode[keyof typeof ProviderSettingsInputPaymentMode];
+
+
+export const ProviderSettingsInputPaymentMode = {
+  fibra_managed: 'fibra_managed',
+  direct_to_provider: 'direct_to_provider',
+} as const;
+
+export interface ProviderSettingsInput {
+  provisioningMode: ProviderSettingsInputProvisioningMode;
+  /** @nullable */
+  oltVendor?: string | null;
+  paymentMode?: ProviderSettingsInputPaymentMode;
+  /** @nullable */
+  bankName?: string | null;
+  /** @nullable */
+  bankAccountName?: string | null;
+  /** @nullable */
+  bankAccountNumber?: string | null;
+  maxDropMeters: number;
+  reservationTtlHours: number;
+  capacityBuffer: number;
+  platformCommissionBps: number;
+}
+
+export interface WorkspaceMember {
+  userId: string;
+  role: string;
+  createdAt: string;
+  username: string;
+  email: string;
+}
+
+export interface BusinessProfile {
+  organizationId: string;
+  /** @nullable */
+  legalName?: string | null;
+  /** @nullable */
+  registrationNumber?: string | null;
+  /** @nullable */
+  taxNumber?: string | null;
+  /** @nullable */
+  telecomLicense?: string | null;
+  /** @nullable */
+  asn?: string | null;
+  kybStatus: string;
+  /** @nullable */
+  submittedAt?: string | null;
+  /** @nullable */
+  reviewedAt?: string | null;
+  /** @nullable */
+  reviewedBy?: string | null;
+  /** @nullable */
+  reviewNote?: string | null;
+  updatedAt: string;
+}
+
+export interface BusinessProfileInput {
+  /** @maxLength 200 */
+  legalName: string;
+  /** @nullable */
+  registrationNumber?: string | null;
+  /** @nullable */
+  taxNumber?: string | null;
+  /** @nullable */
+  telecomLicense?: string | null;
+  /** @nullable */
+  asn?: string | null;
+}
+
 /**
  * Invalid request
  */

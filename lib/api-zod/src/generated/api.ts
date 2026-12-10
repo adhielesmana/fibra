@@ -712,3 +712,117 @@ export const CreateTicketResponse = zod.object({
 })
 
 
+/**
+ * @summary Read provider capacity, provisioning, and payment settings
+ */
+export const GetProviderSettingsResponse = zod.object({
+  "organizationId": zod.uuid(),
+  "provisioningMode": zod.enum(['MANUAL_NOC', 'AUTO_API']),
+  "oltVendor": zod.string().nullish(),
+  "paymentMode": zod.string(),
+  "bankName": zod.string().nullish(),
+  "bankAccountName": zod.string().nullish(),
+  "bankAccountNumber": zod.string().nullish(),
+  "maxDropMeters": zod.number(),
+  "reservationTtlHours": zod.number(),
+  "capacityBuffer": zod.number(),
+  "platformCommissionBps": zod.number(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update provider capacity, provisioning, and payment settings
+ */
+export const UpdateProviderSettingsBody = zod.object({
+  "provisioningMode": zod.enum(['MANUAL_NOC', 'AUTO_API']),
+  "oltVendor": zod.string().nullish(),
+  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']).optional(),
+  "bankName": zod.string().nullish(),
+  "bankAccountName": zod.string().nullish(),
+  "bankAccountNumber": zod.string().nullish(),
+  "maxDropMeters": zod.number(),
+  "reservationTtlHours": zod.number(),
+  "capacityBuffer": zod.number(),
+  "platformCommissionBps": zod.number()
+})
+
+export const UpdateProviderSettingsResponse = zod.object({
+  "organizationId": zod.uuid(),
+  "provisioningMode": zod.enum(['MANUAL_NOC', 'AUTO_API']),
+  "oltVendor": zod.string().nullish(),
+  "paymentMode": zod.string(),
+  "bankName": zod.string().nullish(),
+  "bankAccountName": zod.string().nullish(),
+  "bankAccountNumber": zod.string().nullish(),
+  "maxDropMeters": zod.number(),
+  "reservationTtlHours": zod.number(),
+  "capacityBuffer": zod.number(),
+  "platformCommissionBps": zod.number(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List members of the active workspace
+ */
+export const ListWorkspaceMembersResponseItem = zod.object({
+  "userId": zod.string(),
+  "role": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "username": zod.string(),
+  "email": zod.string()
+})
+export const ListWorkspaceMembersResponse = zod.array(ListWorkspaceMembersResponseItem)
+
+
+/**
+ * @summary Read the workspace business verification profile
+ */
+export const GetWorkspaceKybResponse = zod.object({
+  "organizationId": zod.uuid(),
+  "legalName": zod.string().nullish(),
+  "registrationNumber": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "telecomLicense": zod.string().nullish(),
+  "asn": zod.string().nullish(),
+  "kybStatus": zod.string(),
+  "submittedAt": zod.coerce.date().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "reviewNote": zod.string().nullish(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Submit business verification details
+ */
+export const submitWorkspaceKybBodyLegalNameMax = 200;
+
+
+
+export const SubmitWorkspaceKybBody = zod.object({
+  "legalName": zod.string().max(submitWorkspaceKybBodyLegalNameMax),
+  "registrationNumber": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "telecomLicense": zod.string().nullish(),
+  "asn": zod.string().nullish()
+})
+
+export const SubmitWorkspaceKybResponse = zod.object({
+  "organizationId": zod.uuid(),
+  "legalName": zod.string().nullish(),
+  "registrationNumber": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "telecomLicense": zod.string().nullish(),
+  "asn": zod.string().nullish(),
+  "kybStatus": zod.string(),
+  "submittedAt": zod.coerce.date().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "reviewNote": zod.string().nullish(),
+  "updatedAt": zod.coerce.date()
+})
+
+

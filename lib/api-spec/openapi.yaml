@@ -559,6 +559,98 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /provider/settings:
+    get:
+      operationId: getProviderSettings
+      tags: [provider]
+      summary: Read provider capacity, provisioning, and payment settings
+      responses:
+        "200":
+          description: Provider settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      operationId: updateProviderSettings
+      tags: [provider]
+      summary: Update provider capacity, provisioning, and payment settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderSettingsInput"
+      responses:
+        "200":
+          description: Saved provider settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSettings"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /workspace/members:
+    get:
+      operationId: listWorkspaceMembers
+      tags: [workspace]
+      summary: List members of the active workspace
+      responses:
+        "200":
+          description: Workspace members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkspaceMember"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /workspace/kyb:
+    get:
+      operationId: getWorkspaceKyb
+      tags: [workspace]
+      summary: Read the workspace business verification profile
+      responses:
+        "200":
+          description: Business profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      operationId: submitWorkspaceKyb
+      tags: [workspace]
+      summary: Submit business verification details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessProfileInput"
+      responses:
+        "200":
+          description: Submitted business profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     Id:
@@ -967,4 +1059,68 @@ components:
         description: { type: string, maxLength: 4000 }
         severity: { type: string, enum: [P1, P2, P3], default: P2 }
       required: [orderId, title, description]
+    ProviderSettings:
+      type: object
+      properties:
+        organizationId: { type: string, format: uuid }
+        provisioningMode: { type: string, enum: [MANUAL_NOC, AUTO_API] }
+        oltVendor: { type: string, nullable: true }
+        paymentMode: { type: string }
+        bankName: { type: string, nullable: true }
+        bankAccountName: { type: string, nullable: true }
+        bankAccountNumber: { type: string, nullable: true }
+        maxDropMeters: { type: number }
+        reservationTtlHours: { type: number }
+        capacityBuffer: { type: number }
+        platformCommissionBps: { type: number }
+        updatedAt: { type: string, format: date-time }
+      required: [organizationId, provisioningMode, paymentMode, maxDropMeters, reservationTtlHours, capacityBuffer, platformCommissionBps, updatedAt]
+    ProviderSettingsInput:
+      type: object
+      properties:
+        provisioningMode: { type: string, enum: [MANUAL_NOC, AUTO_API] }
+        oltVendor: { type: string, nullable: true }
+        paymentMode: { type: string, enum: [fibra_managed, direct_to_provider] }
+        bankName: { type: string, nullable: true }
+        bankAccountName: { type: string, nullable: true }
+        bankAccountNumber: { type: string, nullable: true }
+        maxDropMeters: { type: number }
+        reservationTtlHours: { type: number }
+        capacityBuffer: { type: number }
+        platformCommissionBps: { type: number }
+      required: [provisioningMode, maxDropMeters, reservationTtlHours, capacityBuffer, platformCommissionBps]
+    WorkspaceMember:
+      type: object
+      properties:
+        userId: { type: string }
+        role: { type: string }
+        createdAt: { type: string, format: date-time }
+        username: { type: string }
+        email: { type: string }
+      required: [userId, role, createdAt, username, email]
+    BusinessProfile:
+      type: object
+      properties:
+        organizationId: { type: string, format: uuid }
+        legalName: { type: string, nullable: true }
+        registrationNumber: { type: string, nullable: true }
+        taxNumber: { type: string, nullable: true }
+        telecomLicense: { type: string, nullable: true }
+        asn: { type: string, nullable: true }
+        kybStatus: { type: string }
+        submittedAt: { type: string, format: date-time, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        reviewedBy: { type: string, nullable: true }
+        reviewNote: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+      required: [organizationId, kybStatus, updatedAt]
+    BusinessProfileInput:
+      type: object
+      properties:
+        legalName: { type: string, maxLength: 200 }
+        registrationNumber: { type: string, nullable: true }
+        taxNumber: { type: string, nullable: true }
+        telecomLicense: { type: string, nullable: true }
+        asn: { type: string, nullable: true }
+      required: [legalName]
 
