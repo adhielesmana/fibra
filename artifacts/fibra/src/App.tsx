@@ -1,8 +1,11 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { Activity, ArrowRight, ArrowUpRight, Bell, Cable, Check, ChevronDown, CircleDollarSign, ClipboardList, Clock3, Command, CreditCard, FileText, Filter, Globe2, Layers3, LogOut, MapPin, Menu, Network, Plus, Search, ShieldCheck, Signal, SlidersHorizontal, Sparkles, Wallet, X } from 'lucide-react';
 import { Link, Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
+import * as maplibregl from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   getGetDashboardQueryKey, getGetProviderInventoryQueryKey, getGetWorkspaceContextQueryKey,
   getListInvoicesQueryKey, getListMarketplaceInventoryQueryKey, getListSubscriptionsQueryKey,
@@ -23,6 +26,7 @@ import '@/index.css';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 function Brand({ inverse = false }: { inverse?: boolean }) {
   return <span className={`brand ${inverse ? 'brand-inverse' : ''}`}><span className="brand-mark"><i /><i /><i /><i /></span><span>fibra</span></span>;
@@ -99,6 +103,52 @@ function AuthPages({ signup = false }: { signup?: boolean }) {
   </main>;
 }
 
+function LandingMap() {
+  const mapElement = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!mapElement.current) return;
+    const map = new maplibregl.Map({
+      container: mapElement.current,
+      style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [106.8272, -6.2186],
+      zoom: 12.1,
+      attributionControl: { compact: true },
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    const assets = [
+      { coords: [106.8272, -6.2186] as [number, number], type: 'core', label: 'Demarcation · South Jakarta' },
+      { coords: [106.8158, -6.2041] as [number, number], type: 'odp', label: 'ODP · Setiabudi' },
+      { coords: [106.8398, -6.2079] as [number, number], type: 'odp', label: 'ODP · Kuningan' },
+      { coords: [106.8409, -6.2324] as [number, number], type: 'odp', label: 'ODP · Pancoran' },
+      { coords: [106.8051, -6.232] as [number, number], type: 'odp', label: 'ODP · Kemang' },
+      { coords: [106.851, -6.1935] as [number, number], type: 'odp', label: 'ODP · Menteng' },
+    ];
+    assets.forEach(asset => {
+      const pin = document.createElement('div');
+      pin.className = `landing-map-pin ${asset.type === 'core' ? 'is-core' : ''}`;
+      pin.setAttribute('role', 'img');
+      pin.setAttribute('aria-label', `${asset.label} (illustrative sample)`);
+      new maplibregl.Marker({ element: pin, anchor: 'center' }).setLngLat(asset.coords).addTo(map);
+    });
+    const links: GeoJSON.Feature<GeoJSON.LineString>[] = assets.slice(1).map((asset, index) => ({
+      type: 'Feature',
+      properties: { index },
+      geometry: { type: 'LineString', coordinates: [[assets[0].coords[0], assets[0].coords[1]], asset.coords] },
+    }));
+    map.on('load', () => {
+      map.addSource('illustrative-fiber', { type: 'geojson', data: { type: 'FeatureCollection', features: links } });
+      map.addLayer({
+        id: 'illustrative-fiber-lines',
+        type: 'line',
+        source: 'illustrative-fiber',
+        paint: { 'line-color': '#c77b35', 'line-width': 2, 'line-opacity': 0.72, 'line-dasharray': [2, 2] },
+      });
+    });
+    return () => map.remove();
+  }, []);
+  return <div ref={mapElement} className="landing-map" role="region" aria-label="Illustrative FTTH access network map showing one demarcation point connected to sample ODP locations around South Jakarta" />;
+}
+
 function Home() {
   const { isLoaded, isSignedIn } = useAuth();
   const context = useGetWorkspaceContext({ query: { enabled: !!isLoaded && !!isSignedIn, queryKey: getGetWorkspaceContextQueryKey(), retry: false } });
@@ -108,16 +158,75 @@ function Home() {
     return <Redirect to={context.data?.isSuperadmin ? "/admin" : "/portal"} />;
   }
   return <main className="landing">
-    <header className="landing-nav"><Link href="/" className="logo-link"><Brand /></Link><nav><a href="#network">Network</a><a href="#how-it-works">How it works</a><Link href="/sign-in" className="nav-login">Sign in <ArrowRight size={15} /></Link></nav></header>
-    <section className="hero fiber-grid">
-      <div className="hero-copy reveal"><div className="micro-label"><span className="live-pulse" /> THE FTTH OPERATIONS MARKETPLACE</div><h1>Fiber access,<br /><em>finally in focus.</em></h1><p>Publish real capacity. Find the right port. Know exactly what it costs — before you commit.</p><div className="hero-actions"><Link href="/sign-up" className="btn btn-primary">Build your workspace <ArrowRight size={16} /></Link><Link href="/sign-in" className="btn btn-outline">Sign in</Link></div><div className="hero-proof"><ShieldCheck size={16} /><span>Clear availability. Transparent recurring prices. No guesswork.</span></div></div>
-      <div className="network-art reveal-delay" aria-label="Illustration of connected fiber network"><div className="art-top"><span>FIBRA / LIVE NETWORK</span><span><i className="live-pulse" /> OPTICAL PATH ACTIVE</span></div><svg viewBox="0 0 600 430" role="img" aria-label="Fiber network topology"><defs><linearGradient id="fiber-line" x1="0" x2="1"><stop stopColor="#e99b3c" /><stop offset="1" stopColor="#70c7bd" /></linearGradient></defs><path className="fiber-path" d="M83 218H214M214 218L318 108M214 218L330 218M214 218L318 332M330 218H500M318 108L500 218M318 332L500 218" /><path className="fiber-path faint" d="M83 218L318 108M83 218L318 332" /><circle cx="83" cy="218" r="38" className="node-main" /><circle cx="214" cy="218" r="25" className="node-mid" /><circle cx="318" cy="108" r="20" className="node-small" /><circle cx="330" cy="218" r="20" className="node-small" /><circle cx="318" cy="332" r="20" className="node-small" /><circle cx="500" cy="218" r="34" className="node-end" /><text x="83" y="225" textAnchor="middle">CORE</text><text x="214" y="267" textAnchor="middle">DEMARCATION</text><text x="318" y="76" textAnchor="middle">ODP-018</text><text x="330" y="261" textAnchor="middle">ODP-024</text><text x="318" y="376" textAnchor="middle">ODP-031</text><text x="500" y="224" textAnchor="middle">ISP</text><rect x="365" y="129" width="112" height="30" rx="15" className="art-tag" /><text x="421" y="149" textAnchor="middle" className="tag-text">12 PORTS OPEN</text><circle className="signal-particle" cx="0" cy="0" r="4"><animateMotion dur="3.2s" repeatCount="indefinite" path="M83 218H214L318 108" /></circle><circle className="signal-particle second" cx="0" cy="0" r="4"><animateMotion dur="3.8s" repeatCount="indefinite" path="M83 218H214L330 218H500" /></circle></svg><div className="art-legend"><span><b className="legend-orange" /> Provider core</span><span><b className="legend-teal" /> Available handoff</span><span className="font-mono">37.7749° N / 122.4194° W</span></div></div>
+    <header className="landing-nav">
+      <Link href="/" className="logo-link" aria-label="Fibra home"><Brand /></Link>
+      <nav className="home-nav-links" aria-label="Main navigation"><a href="#coverage" data-testid="link-marketplace">Coverage</a><a href="#how-it-works" data-testid="link-how-it-works">How it works</a><a href="#for-teams">For teams</a></nav>
+      <div className="home-nav-actions"><Link href="/sign-in" className="nav-login" data-testid="link-sign-in">Sign in</Link><Link href="/sign-up" className="nav-get-started" data-testid="link-create-workspace">Get started <ArrowUpRight size={15} /></Link></div>
+    </header>
+    <section className="hero-field" id="marketplace">
+      <div className="hero-core">
+        <div className="hero-copy">
+          <div className="hero-badge"><span className="live-pulse" /> OPEN-ACCESS FTTH MARKETPLACE</div>
+          <h1>Fiber access,<br /><span>made findable.</span></h1>
+          <p>Providers publish the network details they choose to share. ISPs discover serviceable locations, compare port capacity and pricing, then subscribe to access.</p>
+          <div className="hero-actions"><Link href="/sign-up" className="btn btn-primary" data-testid="link-create-workspace">Get started <ArrowRight size={16} /></Link><a href="#how-it-works" className="btn btn-outline"><span className="play-mark">→</span> See how it works</a></div>
+          <div className="hero-benefits" aria-label="Marketplace benefits">
+            <div><Network size={20} /><span>Clear<br />handoffs</span></div>
+            <div><Layers3 size={20} /><span>Capacity<br />in view</span></div>
+            <div><ShieldCheck size={20} /><span>Provider-led<br />networks</span></div>
+            <div><CircleDollarSign size={20} /><span>Visible port<br />pricing</span></div>
+          </div>
+        </div>
+        <figure className="hero-graphic">
+          <img src={`${basePath}/fibra-neighborhood.webp`} alt="Illustrative isometric neighborhood: an OLT building connects by cyan fiber routes to street-side distribution points and homes." />
+          <span className="illustration-note">Illustrative FTTH topology</span>
+          <span className="art-label art-label-olt"><i />Provider OLT<br /><b>Demarcation</b></span>
+          <span className="art-label art-label-odp"><i />Shared fiber<br /><b>ODP distribution</b></span>
+          <span className="art-label art-label-homes"><i />Connected homes<br /><b>ISP access</b></span>
+          <figcaption className="hero-art-caption">Provider-owned network · sample illustration</figcaption>
+        </figure>
+      </div>
     </section>
-    <section className="signal-strip"><div><span className="font-mono">01</span> Capacity you can verify</div><div><span className="font-mono">02</span> Pricing you can trust</div><div><span className="font-mono">03</span> Services you can manage</div></section>
-    <section className="story-section" id="network"><div className="story-heading"><div className="eyebrow">A BETTER HANDOFF</div><h2>From street-side fiber<br />to a service that’s live.</h2></div><div className="story-content"><p>Fibra gives providers and ISPs the same reliable picture of the access network. No stale spreadsheets. No surprises after sign-up.</p><div className="story-steps"><article><span className="step-index">01 / PUBLISH</span><h3>Map what’s there.</h3><p>Structure demarcations, ODPs, groups and capacity in a shared operational catalog.</p><Network size={20} /></article><article><span className="step-index">02 / DISCOVER</span><h3>Find a usable port.</h3><p>Search by city, compare current availability and see the effective monthly price.</p><Search size={20} /></article><article><span className="step-index">03 / OPERATE</span><h3>Keep the service clear.</h3><p>Manage subscriptions, billing dates and reminders from one trusted workspace.</p><Activity size={20} /></article></div></div></section>
-    <section className="trust-band"><div className="trust-symbol"><Cable size={23} /></div><div><div className="eyebrow">BUILT FOR THE PEOPLE ON THE NETWORK</div><h2>Precise where it counts.<br /><span>Fast everywhere else.</span></h2></div><div className="trust-note">Capacity, price and lifecycle status stay close to the action — so teams can move with confidence.</div></section>
-    <section className="closing-cta" id="how-it-works"><div className="closing-grid" /><div className="closing-copy"><div className="micro-label"><span className="live-pulse" /> YOUR NETWORK, IN SYNC</div><h2>Put the next port<br />within reach.</h2><p>Start with a provider or ISP workspace. Your network begins here.</p><Link href="/sign-up" className="btn btn-light">Create your workspace <ArrowRight size={16} /></Link></div><div className="closing-ring ring-one" /><div className="closing-ring ring-two" /><div className="closing-ring ring-three" /></section>
-    <footer className="landing-footer"><Link href="/" className="logo-link"><Brand /></Link><span>Operational clarity for fiber access.</span><span className="font-mono">FIBRA / FTTH</span></footer>
+    <section className="exchange-strip" id="how-it-works" aria-label="What Fibra is and how the marketplace works">
+      <div className="what-is"><span className="section-kicker">THE MARKETPLACE</span><h2>What is Fibra?</h2><p>An open-access exchange for provider-published FTTH infrastructure and ISP access subscriptions. Physical networks remain with their providers.</p></div>
+      <div className="steps-block"><span className="section-kicker">HOW IT WORKS</span><div className="exchange-steps">
+        <article><span className="step-icon"><Network size={22} /></span><b>Provider lists</b><small>Demarcation, ODPs, capacity and terms</small></article>
+        <ArrowRight className="step-arrow" size={17} />
+        <article><span className="step-icon"><Search size={22} /></span><b>ISP discovers</b><small>Locations and available access</small></article>
+        <ArrowRight className="step-arrow" size={17} />
+        <article><span className="step-icon"><Cable size={22} /></span><b>ISP subscribes</b><small>To a provider's available port</small></article>
+        <ArrowRight className="step-arrow" size={17} />
+        <article><span className="step-icon"><Activity size={22} /></span><b>ISP connects</b><small>Its own customers</small></article>
+      </div></div>
+    </section>
+    <section className="benefits-section" id="for-teams">
+      <div className="benefits-heading"><span className="section-kicker">ONE EXCHANGE, TWO SIDES</span><h2>Useful detail at every handoff.</h2><p>Designed around the real information teams need to agree on access.</p></div>
+      <div className="benefit-grid">
+        <article className="benefit-card"><span className="benefit-icon"><MapPin size={25} /></span><h3>See where access lives</h3><p>Explore provider-published demarcation points and ODP locations on one map.</p></article>
+        <article className="benefit-card"><span className="benefit-icon"><Layers3 size={25} /></span><h3>Understand capacity</h3><p>Review available ports and the groups or distribution points behind a listing.</p></article>
+        <article className="benefit-card"><span className="benefit-icon"><CircleDollarSign size={25} /></span><h3>Know the terms</h3><p>See recurring port prices attached to the access listing before subscribing.</p></article>
+        <article className="benefit-card"><span className="benefit-icon"><ShieldCheck size={25} /></span><h3>Keep ownership clear</h3><p>Providers own and operate their infrastructure. Fibra makes published access discoverable.</p></article>
+      </div>
+    </section>
+    <section className="atlas-section" id="coverage">
+      <div className="atlas-intro"><div className="eyebrow">A SHARED VIEW OF THE LAST MILE</div><h2>Find the fiber<br />where it lives.</h2><p>Coverage is physical. Fibra brings the demarcation, neighborhood distribution point and port terms into one place — so teams can make decisions with the same map in front of them.</p><div className="atlas-key"><span><i className="key-core" /> Provider demarcation</span><span><i className="key-odp" /> ODP access point</span></div><small>Illustrative locations and connections · not live inventory</small></div>
+      <div className="atlas-frame">
+        <div className="atlas-header"><div><span className="map-kicker">NETWORK ATLAS / SAMPLE</span><strong>South Jakarta, Indonesia</strong></div><span className="map-sample-tag">ILLUSTRATIVE SAMPLE</span></div>
+        <div className="atlas-map"><LandingMap /><div className="map-map-label"><MapPin size={13} /> JAKARTA SELATAN <span>12.1 / ZOOM</span></div><aside className="map-inspector" aria-label="Illustrative marketplace listing preview"><div className="inspector-top"><span>LISTING PREVIEW</span><i>EXAMPLE</i></div><b>ODP-KMG-014</b><small>Kemang · South Jakarta</small><div className="inspector-capacity"><span>PORT CAPACITY</span><strong>08 <i>/ 24</i></strong></div><div className="inspector-ports" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} className={i < 4 ? 'port-open' : ''} />)}</div><div className="inspector-price"><span>RECURRING / MONTH</span><b>IDR 275,000</b></div><small className="inspector-disclaimer">Illustrative sample · not live inventory</small></aside></div>
+        <div className="atlas-foot"><span>MAP DATA © OPENFREEMAP · © OPENSTREETMAP</span><span>ACCESS MODEL / FTTH</span></div>
+      </div>
+    </section>
+    <section className="listing-specimen" aria-label="Illustrative inventory example">
+      <div className="specimen-lead"><span className="eyebrow">A LISTING, WITH THE DETAILS IN PLACE</span><h2>Know what the handoff includes.</h2><p>Not a coverage claim. A practical example of the information a provider can make available to an ISP.</p></div>
+      <div className="specimen-card"><div className="specimen-top"><span className="asset-mark">ODP</span><div><small>ILLUSTRATIVE LISTING</small><b>ODP-KMG-014</b><span>Kemang · South Jakarta</span></div><span className="sample-disclaimer">SAMPLE DATA</span></div><div className="specimen-details"><div><small>AVAILABLE PORTS</small><b>8 <i>of 24</i></b><span className="capacity-bars">{Array.from({ length: 12 }, (_, i) => <i key={i} className={i < 4 ? 'bar-free' : ''} />)}</span></div><div><small>RECURRING PORT PRICE</small><b>IDR 275,000 <i>/ month</i></b><span>Price shown for illustration only</span></div><div className="specimen-status"><i /> SERVICEABLE EXAMPLE</div></div></div>
+    </section>
+    <section className="trust-band"><div className="trust-symbol"><Cable size={23} /></div><div><span className="section-kicker">OPEN ACCESS, CLEAR OWNERSHIP</span><h2>Fibra connects the marketplace.<br /><span>Providers run the network.</span></h2></div><p className="trust-note">Providers retain ownership and operation of their physical infrastructure. Fibra helps ISPs discover the access those providers choose to publish.</p></section>
+    <section className="closing-cta">
+      <div className="closing-copy"><span className="section-kicker">FOR NETWORK PROVIDERS AND ISPs</span><h2>Make the next handoff clear.</h2><p>List provider-owned access or find the right FTTH port for your ISP.</p></div>
+      <Link href="/sign-up" className="btn btn-light">Create a workspace <ArrowRight size={16} /></Link>
+      <div className="closing-illustration" aria-hidden="true"><span /><span /><span /><i /><i /><i /></div>
+    </section>
+    <footer className="landing-footer"><Link href="/" className="logo-link"><Brand /></Link><span>Operational clarity for fiber access.</span><span>FIBRA / FTTH</span><Link href="/sign-in">Sign in <ArrowUpRight size={13} /></Link></footer>
   </main>;
 }
 
