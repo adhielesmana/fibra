@@ -7,6 +7,7 @@ import operationsRouter from "./operations";
 import ordersRouter from "./orders";
 import ticketsRouter from "./tickets";
 import walletRouter from "./wallet";
+import workspaceRouter from "./workspace";
 
 const router: IRouter = Router();
 router.use(healthRouter);
@@ -17,5 +18,6 @@ router.use(operationsRouter);
 router.use(ordersRouter);
 router.use(ticketsRouter);
 router.use(walletRouter);
+router.use(workspaceRouter);
 
 export default router;

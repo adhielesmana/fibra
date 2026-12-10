@@ -675,6 +675,93 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /workspace/invitations:
+    get:
+      operationId: listWorkspaceInvitations
+      tags: [workspace]
+      summary: List workspace invitations
+      responses:
+        "200":
+          description: Workspace invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkspaceInvitation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createWorkspaceInvitation
+      tags: [workspace]
+      summary: Invite a teammate to the workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInvitationInput"
+      responses:
+        "201":
+          description: Invitation with a one-time accept token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceInvitationCreated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /workspace/invitations/{id}:
+    delete:
+      operationId: revokeWorkspaceInvitation
+      tags: [workspace]
+      summary: Revoke a pending invitation
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Invitation revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /workspace/invitations/accept:
+    post:
+      operationId: acceptWorkspaceInvitation
+      tags: [workspace]
+      summary: Accept an invitation into the workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInvitationAcceptInput"
+      responses:
+        "200":
+          description: Membership granted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceInvitationAcceptResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          description: Invitation expired
 components:
   parameters:
     Id:
@@ -1181,4 +1268,41 @@ components:
           type: array
           items: { $ref: "#/components/schemas/ProviderInventoryImportError" }
       required: [imported, rejected, errors]
+    WorkspaceInvitation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { type: string }
+        status: { type: string }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, email, role, status, expiresAt, createdAt]
+    WorkspaceInvitationCreated:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { type: string }
+        status: { type: string }
+        expiresAt: { type: string, format: date-time }
+        acceptToken: { type: string }
+      required: [id, email, role, status, expiresAt, acceptToken]
+    WorkspaceInvitationInput:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, member, viewer] }
+      required: [email, role]
+    WorkspaceInvitationAcceptInput:
+      type: object
+      properties:
+        token: { type: string }
+      required: [token]
+    WorkspaceInvitationAcceptResult:
+      type: object
+      properties:
+        organizationId: { type: string, format: uuid }
+        role: { type: string }
+      required: [organizationId, role]
 

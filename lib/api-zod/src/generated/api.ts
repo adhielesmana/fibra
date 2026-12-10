@@ -852,3 +852,58 @@ export const ImportProviderInventoryResponse = zod.object({
 })
 
 
+/**
+ * @summary List workspace invitations
+ */
+export const ListWorkspaceInvitationsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "email": zod.string(),
+  "role": zod.string(),
+  "status": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date()
+})
+export const ListWorkspaceInvitationsResponse = zod.array(ListWorkspaceInvitationsResponseItem)
+
+
+/**
+ * @summary Invite a teammate to the workspace
+ */
+export const CreateWorkspaceInvitationBody = zod.object({
+  "email": zod.email(),
+  "role": zod.enum(['admin', 'member', 'viewer'])
+})
+
+export const CreateWorkspaceInvitationResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.string(),
+  "role": zod.string(),
+  "status": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "acceptToken": zod.string()
+})
+
+
+/**
+ * @summary Revoke a pending invitation
+ */
+export const RevokeWorkspaceInvitationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const RevokeWorkspaceInvitationResponse = zod.void()
+
+
+/**
+ * @summary Accept an invitation into the workspace
+ */
+export const AcceptWorkspaceInvitationBody = zod.object({
+  "token": zod.string()
+})
+
+export const AcceptWorkspaceInvitationResponse = zod.object({
+  "organizationId": zod.uuid(),
+  "role": zod.string()
+})
+
+

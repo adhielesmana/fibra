@@ -676,6 +676,47 @@ export interface ProviderInventoryImportResult {
   errors: ProviderInventoryImportError[];
 }
 
+export interface WorkspaceInvitation {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface WorkspaceInvitationCreated {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  expiresAt: string;
+  acceptToken: string;
+}
+
+export type WorkspaceInvitationInputRole = typeof WorkspaceInvitationInputRole[keyof typeof WorkspaceInvitationInputRole];
+
+
+export const WorkspaceInvitationInputRole = {
+  admin: 'admin',
+  member: 'member',
+  viewer: 'viewer',
+} as const;
+
+export interface WorkspaceInvitationInput {
+  email: string;
+  role: WorkspaceInvitationInputRole;
+}
+
+export interface WorkspaceInvitationAcceptInput {
+  token: string;
+}
+
+export interface WorkspaceInvitationAcceptResult {
+  organizationId: string;
+  role: string;
+}
+
 /**
  * Invalid request
  */

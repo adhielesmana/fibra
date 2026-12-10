@@ -66,6 +66,11 @@ import type {
   UnauthorizedResponse,
   WorkspaceContext,
   WorkspaceInput,
+  WorkspaceInvitation,
+  WorkspaceInvitationAcceptInput,
+  WorkspaceInvitationAcceptResult,
+  WorkspaceInvitationCreated,
+  WorkspaceInvitationInput,
   WorkspaceMember
 } from './api.schemas';
 
@@ -3068,5 +3073,356 @@ export const useImportProviderInventory = <TError = ErrorType<BadRequestResponse
         TContext
       > => {
       return useMutation(getImportProviderInventoryMutationOptions(options), queryClient);
+    }
+
+export const getListWorkspaceInvitationsUrl = () => {
+
+
+
+
+  return `/api/workspace/invitations`
+}
+
+/**
+ * @summary List workspace invitations
+ */
+export const listWorkspaceInvitations = async ( options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitation[]> => {
+
+  return customFetch<WorkspaceInvitation[]>(getListWorkspaceInvitationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWorkspaceInvitationsQueryKey = () => {
+    return [
+    `/api/workspace/invitations`
+    ] as const;
+    }
+
+
+export const getListWorkspaceInvitationsQueryOptions = <TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWorkspaceInvitationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWorkspaceInvitations>>> = ({ signal }) => listWorkspaceInvitations({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWorkspaceInvitationsQueryResult = NonNullable<Awaited<ReturnType<typeof listWorkspaceInvitations>>>
+export type ListWorkspaceInvitationsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkspaceInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkspaceInvitations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkspaceInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkspaceInvitations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List workspace invitations
+ */
+
+export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListWorkspaceInvitationsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateWorkspaceInvitationUrl = () => {
+
+
+
+
+  return `/api/workspace/invitations`
+}
+
+/**
+ * @summary Invite a teammate to the workspace
+ */
+export const createWorkspaceInvitation = async (workspaceInvitationInput: WorkspaceInvitationInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitationCreated> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkspaceInvitationCreated>(getCreateWorkspaceInvitationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(workspaceInvitationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateWorkspaceInvitationMutationKey = () => ['createWorkspaceInvitation'] as const;
+
+export const getCreateWorkspaceInvitationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWorkspaceInvitation>>, TError,CreateWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWorkspaceInvitation>>, TError,CreateWorkspaceInvitationMutationVariables, TContext> => {
+
+const mutationKey = getCreateWorkspaceInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWorkspaceInvitation>>, CreateWorkspaceInvitationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWorkspaceInvitation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWorkspaceInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof createWorkspaceInvitation>>>
+    export type CreateWorkspaceInvitationMutationBody = BodyType<WorkspaceInvitationInput>
+    export type CreateWorkspaceInvitationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>
+    export type CreateWorkspaceInvitationMutationVariables = {data: BodyType<WorkspaceInvitationInput>}
+
+    /**
+ * @summary Invite a teammate to the workspace
+ */
+export const useCreateWorkspaceInvitation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWorkspaceInvitation>>, TError,CreateWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createWorkspaceInvitation>>,
+        TError,
+        CreateWorkspaceInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateWorkspaceInvitationMutationOptions(options), queryClient);
+    }
+
+export const getRevokeWorkspaceInvitationUrl = (id: string,) => {
+
+
+
+
+  return `/api/workspace/invitations/${id}`
+}
+
+/**
+ * @summary Revoke a pending invitation
+ */
+export const revokeWorkspaceInvitation = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRevokeWorkspaceInvitationUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeWorkspaceInvitationMutationKey = () => ['revokeWorkspaceInvitation'] as const;
+
+export const getRevokeWorkspaceInvitationMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeWorkspaceInvitation>>, TError,RevokeWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeWorkspaceInvitation>>, TError,RevokeWorkspaceInvitationMutationVariables, TContext> => {
+
+const mutationKey = getRevokeWorkspaceInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeWorkspaceInvitation>>, RevokeWorkspaceInvitationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  revokeWorkspaceInvitation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeWorkspaceInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof revokeWorkspaceInvitation>>>
+
+    export type RevokeWorkspaceInvitationMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type RevokeWorkspaceInvitationMutationVariables = {id: string}
+
+    /**
+ * @summary Revoke a pending invitation
+ */
+export const useRevokeWorkspaceInvitation = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeWorkspaceInvitation>>, TError,RevokeWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeWorkspaceInvitation>>,
+        TError,
+        RevokeWorkspaceInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeWorkspaceInvitationMutationOptions(options), queryClient);
+    }
+
+export const getAcceptWorkspaceInvitationUrl = () => {
+
+
+
+
+  return `/api/workspace/invitations/accept`
+}
+
+/**
+ * @summary Accept an invitation into the workspace
+ */
+export const acceptWorkspaceInvitation = async (workspaceInvitationAcceptInput: WorkspaceInvitationAcceptInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitationAcceptResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkspaceInvitationAcceptResult>(getAcceptWorkspaceInvitationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(workspaceInvitationAcceptInput)
+  }
+);}
+
+
+
+
+
+export const getAcceptWorkspaceInvitationMutationKey = () => ['acceptWorkspaceInvitation'] as const;
+
+export const getAcceptWorkspaceInvitationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>, TError,AcceptWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>, TError,AcceptWorkspaceInvitationMutationVariables, TContext> => {
+
+const mutationKey = getAcceptWorkspaceInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>, AcceptWorkspaceInvitationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  acceptWorkspaceInvitation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptWorkspaceInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>>
+    export type AcceptWorkspaceInvitationMutationBody = BodyType<WorkspaceInvitationAcceptInput>
+    export type AcceptWorkspaceInvitationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>
+    export type AcceptWorkspaceInvitationMutationVariables = {data: BodyType<WorkspaceInvitationAcceptInput>}
+
+    /**
+ * @summary Accept an invitation into the workspace
+ */
+export const useAcceptWorkspaceInvitation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>, TError,AcceptWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acceptWorkspaceInvitation>>,
+        TError,
+        AcceptWorkspaceInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAcceptWorkspaceInvitationMutationOptions(options), queryClient);
     }
 
