@@ -35,10 +35,14 @@ import type {
   BusinessProfile,
   BusinessProfileInput,
   ConflictResponse,
+  CoverageBulkInput,
+  CoverageBulkResult,
+  CoverageListing,
   DashboardSummary,
   DemarcationInput,
   DemarcationPoint,
   ForbiddenResponse,
+  GetCoverageParams,
   HealthStatus,
   Invoice,
   InvoiceUpdate,
@@ -3616,5 +3620,201 @@ export const useReviewAdminKyb = <TError = ErrorType<BadRequestResponse | Unauth
         TContext
       > => {
       return useMutation(getReviewAdminKybMutationOptions(options), queryClient);
+    }
+
+export const getGetCoverageUrl = (params: GetCoverageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/coverage?${stringifiedParams}` : `/api/coverage`
+}
+
+/**
+ * @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs)
+ */
+export const getCoverage = async (params: GetCoverageParams, options?: Parameters<typeof customFetch>[1]): Promise<CoverageListing[]> => {
+
+  return customFetch<CoverageListing[]>(getGetCoverageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoverageQueryKey = (params?: GetCoverageParams,) => {
+    return [
+    `/api/coverage`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCoverageQueryOptions = <TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(params: GetCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoverageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoverage>>> = ({ signal }) => getCoverage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCoverageQueryResult = NonNullable<Awaited<ReturnType<typeof getCoverage>>>
+export type GetCoverageQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetCoverageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoverage>>,
+          TError,
+          Awaited<ReturnType<typeof getCoverage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCoverage>>,
+          TError,
+          Awaited<ReturnType<typeof getCoverage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs)
+ */
+
+export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCoverageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBulkCoverageUrl = () => {
+
+
+
+
+  return `/api/coverage/bulk`
+}
+
+/**
+ * @summary Match many lead locations to nearby serviceable ODPs
+ */
+export const bulkCoverage = async (coverageBulkInput: CoverageBulkInput, options?: Parameters<typeof customFetch>[1]): Promise<CoverageBulkResult[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CoverageBulkResult[]>(getBulkCoverageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(coverageBulkInput)
+  }
+);}
+
+
+
+
+
+export const getBulkCoverageMutationKey = () => ['bulkCoverage'] as const;
+
+export const getBulkCoverageMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCoverage>>, TError,BulkCoverageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkCoverage>>, TError,BulkCoverageMutationVariables, TContext> => {
+
+const mutationKey = getBulkCoverageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkCoverage>>, BulkCoverageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkCoverage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkCoverageMutationResult = NonNullable<Awaited<ReturnType<typeof bulkCoverage>>>
+    export type BulkCoverageMutationBody = BodyType<CoverageBulkInput>
+    export type BulkCoverageMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type BulkCoverageMutationVariables = {data: BodyType<CoverageBulkInput>}
+
+    /**
+ * @summary Match many lead locations to nearby serviceable ODPs
+ */
+export const useBulkCoverage = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCoverage>>, TError,BulkCoverageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bulkCoverage>>,
+        TError,
+        BulkCoverageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBulkCoverageMutationOptions(options), queryClient);
     }
 

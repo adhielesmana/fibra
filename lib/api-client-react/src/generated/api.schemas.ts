@@ -753,6 +753,33 @@ export interface AdminKybReviewInput {
   note?: string | null;
 }
 
+export interface CoverageListing {
+  odpId: string;
+  name: string;
+  code: string;
+  city: string;
+  providerName: string;
+  availablePorts: number;
+  distanceMeters: number;
+}
+
+export interface CoverageBulkLead {
+  id?: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface CoverageBulkInput {
+  maxDropMeters?: number;
+  leads: CoverageBulkLead[];
+}
+
+export interface CoverageBulkResult {
+  id: string;
+  error?: string;
+  coverage: CoverageListing[];
+}
+
 /**
  * Invalid request
  */
@@ -785,5 +812,11 @@ city?: string;
  * @minimum 0
  */
 maxPrice?: number;
+};
+
+export type GetCoverageParams = {
+latitude: number;
+longitude: number;
+maxDropMeters?: number;
 };
 

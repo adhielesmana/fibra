@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   db,
@@ -7,6 +7,7 @@ import {
   fibraProviderSettingsTable,
   membershipsTable,
   odpsTable,
+  organizationsTable,
   portsTable,
   usersTable,
 } from "@workspace/db";
@@ -61,6 +62,87 @@ function record(value: unknown): Record<string, unknown> | null {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function kybApproved(organizationId: string): Promise<boolean> {
+  const [profile] = await db
+    .select({ status: fibraBusinessProfilesTable.kybStatus })
+    .from(fibraBusinessProfilesTable)
+    .where(eq(fibraBusinessProfilesTable.organizationId, organizationId))
+    .limit(1);
+  return profile?.status === "approved";
+}
+
+function distanceMeters(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+type CoverageListing = {
+  odpId: string;
+  name: string;
+  code: string;
+  city: string;
+  providerName: string;
+  latitude: number;
+  longitude: number;
+  availablePorts: number;
+};
+
+async function loadCoverageListings(): Promise<CoverageListing[]> {
+  const odpRows = await db
+    .select({
+      odpId: odpsTable.id,
+      name: odpsTable.name,
+      code: odpsTable.code,
+      city: odpsTable.city,
+      latitude: odpsTable.latitude,
+      longitude: odpsTable.longitude,
+      providerName: organizationsTable.name,
+    })
+    .from(odpsTable)
+    .innerJoin(organizationsTable, eq(odpsTable.providerOrganizationId, organizationsTable.id));
+  const counts = await db
+    .select({ odpId: portsTable.odpId, n: sql<number>`count(*)::int` })
+    .from(portsTable)
+    .where(eq(portsTable.status, "IDLE"))
+    .groupBy(portsTable.odpId);
+  const available = new Map(counts.map((c) => [c.odpId, Number(c.n)]));
+  return odpRows
+    .filter((r): r is typeof r & { latitude: number; longitude: number } => r.latitude != null && r.longitude != null)
+    .map((r) => ({
+      odpId: r.odpId,
+      name: r.name,
+      code: r.code,
+      city: r.city,
+      providerName: r.providerName,
+      latitude: r.latitude,
+      longitude: r.longitude,
+      availablePorts: available.get(r.odpId) ?? 0,
+    }));
+}
+
+function findCoverage(listings: CoverageListing[], lat: number, lng: number, maxDrop: number) {
+  return listings
+    .map((listing) => ({ listing, meters: distanceMeters(lat, lng, listing.latitude, listing.longitude) }))
+    .filter((x) => x.meters <= maxDrop)
+    .sort((a, b) => a.meters - b.meters)
+    .slice(0, 5)
+    .map((x) => ({
+      odpId: x.listing.odpId,
+      name: x.listing.name,
+      code: x.listing.code,
+      city: x.listing.city,
+      providerName: x.listing.providerName,
+      availablePorts: x.listing.availablePorts,
+      distanceMeters: Math.round(x.meters),
+    }));
+}
 
 router.get("/provider/settings", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res, "provider");
@@ -355,6 +437,52 @@ router.post("/provider/inventory/import", async (req, res): Promise<void> => {
     }
   });
   res.json({ imported, rejected: errors.length, errors });
+});
+
+router.get("/coverage", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res, "isp");
+  if (!context) return;
+  if (!(await kybApproved(context.workspace.id))) {
+    fail(res, 403, "Business verification must be approved before accessing live coverage.");
+    return;
+  }
+  const lat = numberValue(req.query.latitude, -90, 90);
+  const lng = numberValue(req.query.longitude, -180, 180);
+  const maxDrop = numberValue(req.query.maxDropMeters, 1, 5000) ?? 250;
+  if (lat === null || lng === null) {
+    fail(res, 400, "Provide valid latitude and longitude coordinates.");
+    return;
+  }
+  const listings = await loadCoverageListings();
+  res.json(findCoverage(listings, lat, lng, maxDrop));
+});
+
+router.post("/coverage/bulk", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res, "isp");
+  if (!context) return;
+  if (!(await kybApproved(context.workspace.id))) {
+    fail(res, 403, "Business verification must be approved before accessing live coverage.");
+    return;
+  }
+  const body = record(req.body);
+  const leads = body?.leads;
+  const maxDrop = numberValue(body?.maxDropMeters, 1, 5000) ?? 250;
+  if (!Array.isArray(leads) || leads.length > 5000) {
+    fail(res, 400, "Send no more than 5,000 lead locations.");
+    return;
+  }
+  const listings = await loadCoverageListings();
+  const results = leads.map((value, index) => {
+    const lead = record(value);
+    const id = stringValue(lead?.id, 120) ?? String(index + 1);
+    const lat = numberValue(lead?.latitude, -90, 90);
+    const lng = numberValue(lead?.longitude, -180, 180);
+    if (lat === null || lng === null) {
+      return { id, error: "Invalid latitude or longitude.", coverage: [] as ReturnType<typeof findCoverage> };
+    }
+    return { id, coverage: findCoverage(listings, lat, lng, maxDrop) };
+  });
+  res.json(results);
 });
 
 export default router;

@@ -811,6 +811,65 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /coverage:
+    get:
+      operationId: getCoverage
+      tags: [coverage]
+      summary: Find serviceable ODPs near a coordinate (KYB-approved ISPs)
+      parameters:
+        - name: latitude
+          in: query
+          required: true
+          schema: { type: number }
+        - name: longitude
+          in: query
+          required: true
+          schema: { type: number }
+        - name: maxDropMeters
+          in: query
+          required: false
+          schema: { type: number }
+      responses:
+        "200":
+          description: Nearby serviceable ODPs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoverageListing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /coverage/bulk:
+    post:
+      operationId: bulkCoverage
+      tags: [coverage]
+      summary: Match many lead locations to nearby serviceable ODPs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoverageBulkInput"
+      responses:
+        "200":
+          description: Coverage results per lead
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoverageBulkResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     Id:
@@ -1375,4 +1434,39 @@ components:
         decision: { type: string, enum: [approved, rejected] }
         note: { type: string, nullable: true }
       required: [decision]
+    CoverageListing:
+      type: object
+      properties:
+        odpId: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+        city: { type: string }
+        providerName: { type: string }
+        availablePorts: { type: integer }
+        distanceMeters: { type: number }
+      required: [odpId, name, code, city, providerName, availablePorts, distanceMeters]
+    CoverageBulkLead:
+      type: object
+      properties:
+        id: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+      required: [latitude, longitude]
+    CoverageBulkInput:
+      type: object
+      properties:
+        maxDropMeters: { type: number }
+        leads:
+          type: array
+          items: { $ref: "#/components/schemas/CoverageBulkLead" }
+      required: [leads]
+    CoverageBulkResult:
+      type: object
+      properties:
+        id: { type: string }
+        error: { type: string }
+        coverage:
+          type: array
+          items: { $ref: "#/components/schemas/CoverageListing" }
+      required: [id, coverage]
 

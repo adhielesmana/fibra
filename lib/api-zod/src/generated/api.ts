@@ -954,3 +954,52 @@ export const ReviewAdminKybResponse = zod.object({
 })
 
 
+/**
+ * @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs)
+ */
+export const GetCoverageQueryParams = zod.object({
+  "latitude": zod.coerce.number(),
+  "longitude": zod.coerce.number(),
+  "maxDropMeters": zod.coerce.number().optional()
+})
+
+export const GetCoverageResponseItem = zod.object({
+  "odpId": zod.uuid(),
+  "name": zod.string(),
+  "code": zod.string(),
+  "city": zod.string(),
+  "providerName": zod.string(),
+  "availablePorts": zod.int(),
+  "distanceMeters": zod.number()
+})
+export const GetCoverageResponse = zod.array(GetCoverageResponseItem)
+
+
+/**
+ * @summary Match many lead locations to nearby serviceable ODPs
+ */
+export const BulkCoverageBody = zod.object({
+  "maxDropMeters": zod.number().optional(),
+  "leads": zod.array(zod.object({
+  "id": zod.string().optional(),
+  "latitude": zod.number(),
+  "longitude": zod.number()
+}))
+})
+
+export const BulkCoverageResponseItem = zod.object({
+  "id": zod.string(),
+  "error": zod.string().optional(),
+  "coverage": zod.array(zod.object({
+  "odpId": zod.uuid(),
+  "name": zod.string(),
+  "code": zod.string(),
+  "city": zod.string(),
+  "providerName": zod.string(),
+  "availablePorts": zod.int(),
+  "distanceMeters": zod.number()
+}))
+})
+export const BulkCoverageResponse = zod.array(BulkCoverageResponseItem)
+
+
