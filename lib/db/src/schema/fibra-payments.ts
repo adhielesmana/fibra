@@ -1,4 +1,4 @@
-import { index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { invoicesTable, organizationsTable } from "./fibra";
 
@@ -41,11 +41,33 @@ export const fibraInvoicePaymentNotificationsTable = pgTable(
     nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
     deliveryErrorCode: text("delivery_error_code"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    retryLimitAlertOpen: boolean("retry_limit_alert_open").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex("fibra_invoice_payment_notification_claim_idx").on(table.claimId),
     index("fibra_invoice_payment_notification_delivery_idx").on(table.status, table.nextAttemptAt),
+  ],
+);
+
+export const fibraInvoicePaymentNotificationAttemptsTable = pgTable(
+  "fibra_invoice_payment_notification_attempts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    notificationId: uuid("notification_id")
+      .notNull()
+      .references(() => fibraInvoicePaymentNotificationsTable.id, { onDelete: "cascade" }),
+    attemptNumber: integer("attempt_number").notNull(),
+    outcome: text("outcome").notNull(),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    errorCode: text("error_code"),
+  },
+  (table) => [
+    uniqueIndex("fibra_invoice_payment_notification_attempt_number_idx")
+      .on(table.notificationId, table.attemptNumber),
+    index("fibra_invoice_payment_notification_attempt_history_idx")
+      .on(table.notificationId, table.attemptedAt),
   ],
 );
 
@@ -91,5 +113,28 @@ export const fibraProviderFeePaymentClaimsTable = pgTable(
       .where(sql`${table.status} = 'pending'`),
     index("fibra_provider_fee_payment_claim_receivable_idx").on(table.receivableId, table.submittedAt),
     index("fibra_provider_fee_payment_claim_status_idx").on(table.status, table.submittedAt),
+  ],
+);
+
+export const fibraProviderFeeDisputesTable = pgTable(
+  "fibra_provider_fee_disputes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    receivableId: uuid("receivable_id").notNull().references(() => fibraProviderFeeReceivablesTable.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    status: text("status").notNull().default("pending"),
+    submittedByUserId: text("submitted_by_user_id").notNull(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedByUserId: text("resolved_by_user_id"),
+    resolution: text("resolution"),
+    resolutionNote: text("resolution_note"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("fibra_provider_fee_dispute_pending_idx")
+      .on(table.receivableId)
+      .where(sql`${table.status} = 'pending'`),
+    index("fibra_provider_fee_dispute_receivable_idx").on(table.receivableId, table.submittedAt),
+    index("fibra_provider_fee_dispute_status_idx").on(table.status, table.submittedAt),
   ],
 );
