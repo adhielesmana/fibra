@@ -4,6 +4,7 @@ import authRouter from "./auth";
 import fibraRouter from "./fibra";
 import healthRouter from "./health";
 import ordersRouter from "./orders";
+import ticketsRouter from "./tickets";
 import walletRouter from "./wallet";
 
 const router: IRouter = Router();
@@ -12,6 +13,7 @@ router.use(authRouter);
 router.use("/admin", adminRouter);
 router.use(fibraRouter);
 router.use(ordersRouter);
+router.use(ticketsRouter);
 router.use(walletRouter);
 
 export default router;

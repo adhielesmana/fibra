@@ -658,3 +658,57 @@ export const UpdateInvoiceResponse = zod.object({
 })
 
 
+/**
+ * @summary List trouble tickets visible to the active workspace
+ */
+export const ListTicketsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "ticketNumber": zod.string(),
+  "orderId": zod.uuid(),
+  "openedByOrganizationId": zod.uuid(),
+  "providerOrganizationId": zod.uuid(),
+  "severity": zod.enum(['P1', 'P2', 'P3']),
+  "status": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "slaDeadlineAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListTicketsResponse = zod.array(ListTicketsResponseItem)
+
+
+/**
+ * @summary Open a ticket against an active circuit
+ */
+export const createTicketBodyTitleMax = 180;
+
+export const createTicketBodyDescriptionMax = 4000;
+
+export const createTicketBodySeverityDefault = `P2`;
+
+export const CreateTicketBody = zod.object({
+  "orderId": zod.uuid(),
+  "title": zod.string().max(createTicketBodyTitleMax),
+  "description": zod.string().max(createTicketBodyDescriptionMax),
+  "severity": zod.enum(['P1', 'P2', 'P3']).default(createTicketBodySeverityDefault)
+})
+
+export const CreateTicketResponse = zod.object({
+  "id": zod.uuid(),
+  "ticketNumber": zod.string(),
+  "orderId": zod.uuid(),
+  "openedByOrganizationId": zod.uuid(),
+  "providerOrganizationId": zod.uuid(),
+  "severity": zod.enum(['P1', 'P2', 'P3']),
+  "status": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "slaDeadlineAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+

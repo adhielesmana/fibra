@@ -520,6 +520,45 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /tickets:
+    get:
+      operationId: listTickets
+      tags: [tickets]
+      summary: List trouble tickets visible to the active workspace
+      responses:
+        "200":
+          description: Tickets for the workspace
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ticket"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createTicket
+      tags: [tickets]
+      summary: Open a ticket against an active circuit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketInput"
+      responses:
+        "201":
+          description: Ticket created with SLA deadline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   parameters:
     Id:
@@ -903,4 +942,29 @@ components:
       properties:
         status: { type: string, enum: [paid] }
       required: [status]
+    Ticket:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        ticketNumber: { type: string }
+        orderId: { type: string, format: uuid }
+        openedByOrganizationId: { type: string, format: uuid }
+        providerOrganizationId: { type: string, format: uuid }
+        severity: { type: string, enum: [P1, P2, P3] }
+        status: { type: string }
+        title: { type: string }
+        description: { type: string }
+        slaDeadlineAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, ticketNumber, orderId, openedByOrganizationId, providerOrganizationId, severity, status, title, description, slaDeadlineAt, createdAt, updatedAt]
+    TicketInput:
+      type: object
+      properties:
+        orderId: { type: string, format: uuid }
+        title: { type: string, maxLength: 180 }
+        description: { type: string, maxLength: 4000 }
+        severity: { type: string, enum: [P1, P2, P3], default: P2 }
+      required: [orderId, title, description]
 

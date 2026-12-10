@@ -21,6 +21,7 @@ import { fetchOrders, reserveOrder } from '@/lib/orders';
 import NotFound from '@/pages/not-found';
 import OrdersPage from '@/pages/orders';
 import PlatformAdmin from '@/pages/platform-admin';
+import TicketsPage from '@/pages/tickets';
 import WalletPage from '@/pages/wallet';
 import '@/index.css';
 
@@ -260,6 +261,7 @@ function Shell({ children, title = 'Workspace' }: { children: ReactNode; title?:
     ...(kind === 'isp' ? [{ href: '/marketplace', label: 'Marketplace', icon: Search }] : []),
     ...(kind === 'provider' ? [{ href: '/provider/inventory', label: 'Inventory', icon: Network }] : []),
     { href: '/orders', label: 'Orders', icon: ClipboardList },
+    { href: '/tickets', label: 'Tickets', icon: Signal },
     { href: '/subscriptions', label: 'Subscriptions', icon: Cable },
     { href: '/invoices', label: 'Invoices', icon: FileText },
     { href: '/wallet', label: 'Wallet', icon: Wallet },
@@ -538,6 +540,7 @@ function AppRoutes() {
     <Route path="/marketplace" component={() => <Guard ispOnly><Shell title="Marketplace"><Marketplace /></Shell></Guard>} />
     <Route path="/provider/inventory" component={() => <Guard providerOnly><Shell title="Inventory"><ProviderInventory /></Shell></Guard>} />
     <Route path="/orders" component={() => <WorkspaceGate title="Orders"><OrdersPage /></WorkspaceGate>} />
+    <Route path="/tickets" component={() => <WorkspaceGate title="Tickets"><TicketsPage /></WorkspaceGate>} />
     <Route path="/subscriptions" component={() => <WorkspaceGate title="Subscriptions"><Subscriptions /></WorkspaceGate>} />
     <Route path="/invoices" component={() => <WorkspaceGate title="Invoices"><Invoices /></WorkspaceGate>} />
     <Route path="/wallet" component={() => <WorkspaceGate title="Wallet"><WalletPage /></WorkspaceGate>} />

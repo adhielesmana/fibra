@@ -501,6 +501,50 @@ export interface InvoiceUpdate {
   status: InvoiceUpdateStatus;
 }
 
+export type TicketSeverity = typeof TicketSeverity[keyof typeof TicketSeverity];
+
+
+export const TicketSeverity = {
+  P1: 'P1',
+  P2: 'P2',
+  P3: 'P3',
+} as const;
+
+export interface Ticket {
+  id: string;
+  ticketNumber: string;
+  orderId: string;
+  openedByOrganizationId: string;
+  providerOrganizationId: string;
+  severity: TicketSeverity;
+  status: string;
+  title: string;
+  description: string;
+  slaDeadlineAt: string;
+  /** @nullable */
+  resolvedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TicketInputSeverity = typeof TicketInputSeverity[keyof typeof TicketInputSeverity];
+
+
+export const TicketInputSeverity = {
+  P1: 'P1',
+  P2: 'P2',
+  P3: 'P3',
+} as const;
+
+export interface TicketInput {
+  orderId: string;
+  /** @maxLength 180 */
+  title: string;
+  /** @maxLength 4000 */
+  description: string;
+  severity?: TicketInputSeverity;
+}
+
 /**
  * Invalid request
  */
