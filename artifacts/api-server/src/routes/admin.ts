@@ -4,6 +4,8 @@ import {
   db,
   demarcationsTable,
   fibraBusinessProfilesTable,
+  fibraInvoicePaymentClaimsTable,
+  fibraWalletTopupsTable,
   invoiceRemindersTable,
   invoicesTable,
   membershipsTable,
@@ -651,6 +653,140 @@ router.post("/kyb/:organizationId/review", async (req, res): Promise<void> => {
       return updated;
     });
     res.json(profile);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.get("/wallet-topups", async (_req, res): Promise<void> => {
+  const rows = await db
+    .select({
+      id: fibraWalletTopupsTable.id,
+      organizationId: fibraWalletTopupsTable.organizationId,
+      organizationName: organizationsTable.name,
+      amount: fibraWalletTopupsTable.amount,
+      currency: fibraWalletTopupsTable.currency,
+      bankReference: fibraWalletTopupsTable.bankReference,
+      status: fibraWalletTopupsTable.status,
+      submittedAt: fibraWalletTopupsTable.submittedAt,
+      reviewedAt: fibraWalletTopupsTable.reviewedAt,
+      reviewNote: fibraWalletTopupsTable.reviewNote,
+    })
+    .from(fibraWalletTopupsTable)
+    .innerJoin(organizationsTable, eq(fibraWalletTopupsTable.organizationId, organizationsTable.id))
+    .orderBy(desc(fibraWalletTopupsTable.submittedAt))
+    .limit(200);
+  res.json(rows);
+});
+
+router.post("/wallet-topups/:id/review", async (req, res): Promise<void> => {
+  try {
+    const id = req.params.id;
+    if (!UUID_RE.test(id)) throw new AdminRequestError(400, "A valid top-up ID is required.");
+    const body = isObject(req.body) ? req.body : {};
+    const decision = body.decision;
+    if (decision !== "approved" && decision !== "rejected") {
+      throw new AdminRequestError(400, "decision must be approved or rejected.");
+    }
+    const note = typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 500) : null;
+    const userId = actorId(res);
+    const now = new Date();
+    const result = await db.transaction(async (tx) => {
+      if (decision === "rejected") {
+        const [updated] = await tx
+          .update(fibraWalletTopupsTable)
+          .set({ status: "rejected", reviewedByUserId: userId, reviewedAt: now, reviewNote: note })
+          .where(and(eq(fibraWalletTopupsTable.id, id), eq(fibraWalletTopupsTable.status, "pending")))
+          .returning();
+        if (!updated) throw new AdminRequestError(404, "Pending top-up not found.");
+        await audit(tx, userId, "update", "wallet_topup", id, { decision, note });
+        return updated;
+      }
+      const [topup] = await tx
+        .update(fibraWalletTopupsTable)
+        .set({ status: "approved", reviewedByUserId: userId, reviewedAt: now, reviewNote: note })
+        .where(and(eq(fibraWalletTopupsTable.id, id), eq(fibraWalletTopupsTable.status, "pending")))
+        .returning();
+      if (!topup) throw new AdminRequestError(404, "Pending top-up not found.");
+      const [organization] = await tx
+        .update(organizationsTable)
+        .set({ walletBalance: sql`${organizationsTable.walletBalance} + ${topup.amount}` })
+        .where(eq(organizationsTable.id, topup.organizationId))
+        .returning({ balance: organizationsTable.walletBalance });
+      if (!organization) throw new AdminRequestError(404, "Organization not found.");
+      await tx.insert(walletTransactionsTable).values({
+        organizationId: topup.organizationId,
+        type: "TOPUP",
+        amount: topup.amount,
+        balanceAfter: organization.balance,
+        note: `Top-up ${topup.bankReference}`,
+        actorUserId: userId,
+      });
+      await audit(tx, userId, "update", "wallet_topup", id, { decision, amount: topup.amount });
+      return topup;
+    });
+    res.json(result);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.get("/invoice-payments", async (_req, res): Promise<void> => {
+  const rows = await db
+    .select({
+      id: fibraInvoicePaymentClaimsTable.id,
+      invoiceId: fibraInvoicePaymentClaimsTable.invoiceId,
+      invoiceNumber: invoicesTable.invoiceNumber,
+      payerOrganizationId: fibraInvoicePaymentClaimsTable.payerOrganizationId,
+      amount: fibraInvoicePaymentClaimsTable.amount,
+      currency: fibraInvoicePaymentClaimsTable.currency,
+      bankReference: fibraInvoicePaymentClaimsTable.bankReference,
+      status: fibraInvoicePaymentClaimsTable.status,
+      submittedAt: fibraInvoicePaymentClaimsTable.submittedAt,
+      reviewedAt: fibraInvoicePaymentClaimsTable.reviewedAt,
+      reviewNote: fibraInvoicePaymentClaimsTable.reviewNote,
+    })
+    .from(fibraInvoicePaymentClaimsTable)
+    .innerJoin(invoicesTable, eq(fibraInvoicePaymentClaimsTable.invoiceId, invoicesTable.id))
+    .orderBy(desc(fibraInvoicePaymentClaimsTable.submittedAt))
+    .limit(200);
+  res.json(rows);
+});
+
+router.post("/invoice-payments/:id/review", async (req, res): Promise<void> => {
+  try {
+    const id = req.params.id;
+    if (!UUID_RE.test(id)) throw new AdminRequestError(400, "A valid payment ID is required.");
+    const body = isObject(req.body) ? req.body : {};
+    const decision = body.decision;
+    if (decision !== "approved" && decision !== "rejected") {
+      throw new AdminRequestError(400, "decision must be approved or rejected.");
+    }
+    const note = typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 500) : null;
+    const userId = actorId(res);
+    const now = new Date();
+    const result = await db.transaction(async (tx) => {
+      const [claim] = await tx
+        .update(fibraInvoicePaymentClaimsTable)
+        .set({ status: decision, reviewedByUserId: userId, reviewedAt: now, reviewNote: note })
+        .where(and(eq(fibraInvoicePaymentClaimsTable.id, id), eq(fibraInvoicePaymentClaimsTable.status, "pending")))
+        .returning();
+      if (!claim) throw new AdminRequestError(404, "Pending payment not found.");
+      if (decision === "approved") {
+        await tx.update(invoicesTable).set({ status: "paid" }).where(eq(invoicesTable.id, claim.invoiceId));
+      }
+      await audit(tx, userId, "update", "invoice_payment", id, { decision, invoiceId: claim.invoiceId, amount: claim.amount });
+      return claim;
+    });
+    res.json(result);
   } catch (error) {
     if (error instanceof AdminRequestError) {
       res.status(error.status).json({ error: error.message });
