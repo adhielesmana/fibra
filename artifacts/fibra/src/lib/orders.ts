@@ -72,10 +72,29 @@ export type WalletTransaction = {
   createdAt: string;
 };
 
+export type WalletTopup = {
+  id: string;
+  amount: number;
+  currency: string;
+  bankReference: string;
+  status: string;
+  submittedAt: string;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+};
+
+export type PaymentInstructions = {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+};
+
 export type WalletData = {
   balance: number;
   currency: string;
   transactions: WalletTransaction[];
+  topUps: WalletTopup[];
+  paymentInstructions: PaymentInstructions | null;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -154,3 +173,15 @@ export const terminateOrder = (id: string, note?: string) =>
   });
 
 export const fetchWallet = () => request<WalletData>("/wallet");
+
+export const submitWalletTopup = (body: { amount: number; bankReference: string }) =>
+  request<WalletTopup>("/wallet/topups", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const submitInvoicePayment = (invoiceId: string, bankReference: string) =>
+  request<{ id: string }>(`/invoices/${invoiceId}/payments`, {
+    method: "POST",
+    body: JSON.stringify({ bankReference }),
+  });

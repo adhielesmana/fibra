@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { Wallet, RefreshCw } from "lucide-react";
-import { fetchWallet, type WalletTransaction } from "@/lib/orders";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Building2, Plus, RefreshCw, Wallet } from "lucide-react";
+import { fetchWallet, submitWalletTopup, type WalletTransaction } from "@/lib/orders";
 
 function money(amount: number, currency = "IDR") {
   try {
@@ -38,11 +39,30 @@ function amountClass(transaction: WalletTransaction) {
 }
 
 export default function WalletPage() {
+  const qc = useQueryClient();
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ["wallet"],
     queryFn: fetchWallet,
     refetchInterval: 30_000,
   });
+
+  const [amount, setAmount] = useState("");
+  const [reference, setReference] = useState("");
+  const [notice, setNotice] = useState("");
+  const [formError, setFormError] = useState("");
+
+  const topup = useMutation({
+    mutationFn: () => submitWalletTopup({ amount: Number(amount), bankReference: reference.trim() }),
+    onSuccess: () => {
+      setNotice("Top-up submitted. It will be credited after review.");
+      setAmount("");
+      setReference("");
+      void qc.invalidateQueries({ queryKey: ["wallet"] });
+    },
+    onError: (error) => setFormError(error instanceof Error ? error.message : "Could not submit the top-up."),
+  });
+
+  const instructions = data?.paymentInstructions ?? null;
 
   return (
     <div className="wallet-page">
@@ -66,13 +86,56 @@ export default function WalletPage() {
           <small>Escrow holds are deducted immediately and released on cancel/expiry.</small>
         </article>
         <article className="wallet-note">
-          <b>Manual top-up</b>
-          <p>
-            Platform administration records wallet top-ups. Ask the superadmin to add funds
-            before reserving ports.
-          </p>
+          <b><Building2 size={15} /> Top up by bank transfer</b>
+          {instructions ? (
+            <p>Transfer to <strong>{instructions.bankName}</strong> · {instructions.accountName} · <span className="font-mono">{instructions.accountNumber}</span>, then record it below with the bank reference.</p>
+          ) : (
+            <p>Bank transfer details are not configured yet. Contact the platform superadmin.</p>
+          )}
+          <form
+            className="wallet-topup-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setNotice("");
+              setFormError("");
+              topup.mutate();
+            }}
+          >
+            <label className="field"><span>Amount (IDR)</span>
+              <input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1000000" required />
+            </label>
+            <label className="field"><span>Bank reference</span>
+              <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="TRX-123456" required />
+            </label>
+            <button className="btn btn-primary" type="submit" disabled={topup.isPending || !amount || reference.trim().length < 3}>
+              {topup.isPending ? "Submitting…" : "Submit top-up"} <Plus size={15} />
+            </button>
+          </form>
+          {notice && <p className="wallet-ok">{notice}</p>}
+          {formError && <p className="form-error">{formError}</p>}
         </article>
       </div>
+
+      {data?.topUps && data.topUps.length > 0 && (
+        <div className="panel table-panel">
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>TOP-UP</th><th>AMOUNT</th><th>REFERENCE</th><th>STATUS</th><th>DATE</th></tr></thead>
+              <tbody>
+                {data.topUps.map((t) => (
+                  <tr key={t.id}>
+                    <td><b>{typeLabel(t.status)}</b></td>
+                    <td>{money(t.amount, t.currency)}</td>
+                    <td className="font-mono">{t.bankReference}</td>
+                    <td><span className={`status status-${t.status}`}>{t.status}</span></td>
+                    <td>{dateTime(t.submittedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {isError ? (
         <div className="admin-empty admin-error">
