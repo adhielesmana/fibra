@@ -650,6 +650,32 @@ export interface BusinessProfileInput {
   asn?: string | null;
 }
 
+export interface ProviderInventoryImportRecord {
+  name: string;
+  code: string;
+  city: string;
+  demarcationId: string;
+  capacity: number;
+  latitude: number;
+  longitude: number;
+  address?: string;
+}
+
+export interface ProviderInventoryImportInput {
+  records: ProviderInventoryImportRecord[];
+}
+
+export interface ProviderInventoryImportError {
+  row: number;
+  error: string;
+}
+
+export interface ProviderInventoryImportResult {
+  imported: number;
+  rejected: number;
+  errors: ProviderInventoryImportError[];
+}
+
 /**
  * Invalid request
  */

@@ -1,10 +1,13 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   db,
+  demarcationsTable,
   fibraBusinessProfilesTable,
   fibraProviderSettingsTable,
   membershipsTable,
+  odpsTable,
+  portsTable,
   usersTable,
 } from "@workspace/db";
 import { sessionUser } from "../lib/auth";
@@ -52,6 +55,12 @@ function stringValue(value: unknown, maxLength = 200): string | null {
   if (!trimmed) return null;
   return trimmed.slice(0, maxLength);
 }
+
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 router.get("/provider/settings", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res, "provider");
@@ -223,6 +232,129 @@ router.put("/workspace/kyb", async (req, res): Promise<void> => {
     })
     .returning();
   res.json(profile);
+});
+
+router.post("/provider/inventory/import", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res, "provider");
+  if (!context) return;
+  if (!requireRole(context.workspace.role, res, ["owner", "admin"])) return;
+  const body = record(req.body);
+  const records = body?.records;
+  if (!Array.isArray(records) || records.length > 10000) {
+    fail(res, 400, "Send no more than 10,000 parsed ODP records.");
+    return;
+  }
+  interface Accepted {
+    row: number;
+    record: Record<string, unknown>;
+    demarcationId: string;
+    name: string;
+    code: string;
+    city: string;
+    capacity: number;
+    latitude: number;
+    longitude: number;
+  }
+  const errors: Array<{ row: number; error: string }> = [];
+  const accepted: Accepted[] = [];
+  const seen = new Set<string>();
+  for (const [index, value] of records.entries()) {
+    const item = record(value);
+    if (!item) {
+      errors.push({ row: index + 1, error: "Row is not an object." });
+      continue;
+    }
+    const name = stringValue(item.name ?? item.odpName ?? item.odpname, 180);
+    const code = stringValue(item.code ?? item.odpCode ?? item.odpcode, 100);
+    const city = stringValue(item.city, 120);
+    const demarcationId = stringValue(item.demarcationId ?? item.demarcation_id ?? item.demarcationid, 64);
+    const capacity = numberValue(item.capacity ?? item.portCapacity ?? item.portcapacity, 1, 512);
+    const latitude = numberValue(item.latitude, -90, 90);
+    const longitude = numberValue(item.longitude, -180, 180);
+    if (
+      !name || !code || !city || !demarcationId ||
+      capacity === null || !Number.isInteger(capacity) ||
+      latitude === null || longitude === null
+    ) {
+      errors.push({ row: index + 1, error: "Provide name, code, city, owned demarcation, whole-number capacity, and valid coordinates." });
+      continue;
+    }
+    if (!UUID_RE.test(demarcationId)) {
+      errors.push({ row: index + 1, error: "Demarcation id is not valid." });
+      continue;
+    }
+    if (seen.has(code.toLowerCase())) {
+      errors.push({ row: index + 1, error: "Duplicate ODP code in this file." });
+      continue;
+    }
+    seen.add(code.toLowerCase());
+    accepted.push({ row: index + 1, record: item, demarcationId, name, code, city, capacity, latitude, longitude });
+  }
+
+  const ownedDemarcations = accepted.length
+    ? await db
+        .select({ id: demarcationsTable.id })
+        .from(demarcationsTable)
+        .where(
+          and(
+            eq(demarcationsTable.providerOrganizationId, context.workspace.id),
+            inArray(demarcationsTable.id, [...new Set(accepted.map((i) => i.demarcationId))]),
+          ),
+        )
+    : [];
+  const demarcationIds = new Set(ownedDemarcations.map((i) => i.id));
+  const existingRows = await db
+    .select({ code: odpsTable.code })
+    .from(odpsTable)
+    .where(eq(odpsTable.providerOrganizationId, context.workspace.id));
+  const existingCodes = new Set(existingRows.map((i) => i.code.toLowerCase()));
+  const valid = accepted.filter((item) => {
+    if (!demarcationIds.has(item.demarcationId)) {
+      errors.push({ row: item.row, error: "Demarcation is not owned by this provider." });
+      return false;
+    }
+    if (existingCodes.has(item.code.toLowerCase())) {
+      errors.push({ row: item.row, error: "An ODP with this code already exists." });
+      return false;
+    }
+    existingCodes.add(item.code.toLowerCase());
+    return true;
+  });
+
+  let imported = 0;
+  await db.transaction(async (tx) => {
+    const byCode = new Map(valid.map((i) => [i.code, i]));
+    for (let offset = 0; offset < valid.length; offset += 250) {
+      const batch = valid.slice(offset, offset + 250);
+      const created = await tx
+        .insert(odpsTable)
+        .values(
+          batch.map((item) => ({
+            providerOrganizationId: context.workspace.id,
+            demarcationId: item.demarcationId,
+            name: item.name,
+            code: item.code,
+            city: item.city,
+            address: stringValue(item.record.address, 300),
+            latitude: item.latitude,
+            longitude: item.longitude,
+            capacity: item.capacity,
+          })),
+        )
+        .returning({ id: odpsTable.id, code: odpsTable.code });
+      const newPorts = created.flatMap((odp) => {
+        const source = byCode.get(odp.code);
+        return source
+          ? Array.from({ length: source.capacity }, (_, i) => ({ odpId: odp.id, portNumber: i + 1 }))
+          : [];
+      });
+      for (let po = 0; po < newPorts.length; po += 5000) {
+        await tx.insert(portsTable).values(newPorts.slice(po, po + 5000));
+      }
+      imported += created.length;
+    }
+  });
+  res.json({ imported, rejected: errors.length, errors });
 });
 
 export default router;

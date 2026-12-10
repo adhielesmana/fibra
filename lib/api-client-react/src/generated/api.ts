@@ -50,6 +50,8 @@ import type {
   PriceRule,
   PriceRuleInput,
   ProviderInventory,
+  ProviderInventoryImportInput,
+  ProviderInventoryImportResult,
   ProviderOdp,
   ProviderSettings,
   ProviderSettingsInput,
@@ -2978,5 +2980,93 @@ export const useSubmitWorkspaceKyb = <TError = ErrorType<BadRequestResponse | Un
         TContext
       > => {
       return useMutation(getSubmitWorkspaceKybMutationOptions(options), queryClient);
+    }
+
+export const getImportProviderInventoryUrl = () => {
+
+
+
+
+  return `/api/provider/inventory/import`
+}
+
+/**
+ * @summary Bulk import parsed ODP records and auto-generate ports
+ */
+export const importProviderInventory = async (providerInventoryImportInput: ProviderInventoryImportInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderInventoryImportResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProviderInventoryImportResult>(getImportProviderInventoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(providerInventoryImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportProviderInventoryMutationKey = () => ['importProviderInventory'] as const;
+
+export const getImportProviderInventoryMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext> => {
+
+const mutationKey = getImportProviderInventoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importProviderInventory>>, ImportProviderInventoryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importProviderInventory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportProviderInventoryMutationResult = NonNullable<Awaited<ReturnType<typeof importProviderInventory>>>
+    export type ImportProviderInventoryMutationBody = BodyType<ProviderInventoryImportInput>
+    export type ImportProviderInventoryMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type ImportProviderInventoryMutationVariables = {data: BodyType<ProviderInventoryImportInput>}
+
+    /**
+ * @summary Bulk import parsed ODP records and auto-generate ports
+ */
+export const useImportProviderInventory = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importProviderInventory>>,
+        TError,
+        ImportProviderInventoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportProviderInventoryMutationOptions(options), queryClient);
     }
 

@@ -826,3 +826,29 @@ export const SubmitWorkspaceKybResponse = zod.object({
 })
 
 
+/**
+ * @summary Bulk import parsed ODP records and auto-generate ports
+ */
+export const ImportProviderInventoryBody = zod.object({
+  "records": zod.array(zod.object({
+  "name": zod.string(),
+  "code": zod.string(),
+  "city": zod.string(),
+  "demarcationId": zod.uuid(),
+  "capacity": zod.int(),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "address": zod.string().optional()
+}))
+})
+
+export const ImportProviderInventoryResponse = zod.object({
+  "imported": zod.int(),
+  "rejected": zod.int(),
+  "errors": zod.array(zod.object({
+  "row": zod.int(),
+  "error": zod.string()
+}))
+})
+
+

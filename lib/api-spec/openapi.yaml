@@ -651,6 +651,30 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /provider/inventory/import:
+    post:
+      operationId: importProviderInventory
+      tags: [provider]
+      summary: Bulk import parsed ODP records and auto-generate ports
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderInventoryImportInput"
+      responses:
+        "200":
+          description: Import summary with per-row errors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderInventoryImportResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     Id:
@@ -1123,4 +1147,38 @@ components:
         telecomLicense: { type: string, nullable: true }
         asn: { type: string, nullable: true }
       required: [legalName]
+    ProviderInventoryImportRecord:
+      type: object
+      properties:
+        name: { type: string }
+        code: { type: string }
+        city: { type: string }
+        demarcationId: { type: string, format: uuid }
+        capacity: { type: integer }
+        latitude: { type: number }
+        longitude: { type: number }
+        address: { type: string }
+      required: [name, code, city, demarcationId, capacity, latitude, longitude]
+    ProviderInventoryImportInput:
+      type: object
+      properties:
+        records:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderInventoryImportRecord" }
+      required: [records]
+    ProviderInventoryImportError:
+      type: object
+      properties:
+        row: { type: integer }
+        error: { type: string }
+      required: [row, error]
+    ProviderInventoryImportResult:
+      type: object
+      properties:
+        imported: { type: integer }
+        rejected: { type: integer }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderInventoryImportError" }
+      required: [imported, rejected, errors]
 
