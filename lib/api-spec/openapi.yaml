@@ -762,6 +762,55 @@ paths:
           $ref: "#/components/responses/NotFound"
         "410":
           description: Invitation expired
+  /admin/kyb:
+    get:
+      operationId: listAdminKyb
+      tags: [admin]
+      summary: List business verification submissions
+      responses:
+        "200":
+          description: KYB submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminKybRecord"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/kyb/{organizationId}/review:
+    post:
+      operationId: reviewAdminKyb
+      tags: [admin]
+      summary: Approve or reject a business verification
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminKybReviewInput"
+      responses:
+        "200":
+          description: Reviewed business profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   parameters:
     Id:
@@ -1305,4 +1354,25 @@ components:
         organizationId: { type: string, format: uuid }
         role: { type: string }
       required: [organizationId, role]
+    AdminKybRecord:
+      type: object
+      properties:
+        organizationId: { type: string, format: uuid }
+        organizationName: { type: string }
+        legalName: { type: string, nullable: true }
+        registrationNumber: { type: string, nullable: true }
+        taxNumber: { type: string, nullable: true }
+        telecomLicense: { type: string, nullable: true }
+        asn: { type: string, nullable: true }
+        kybStatus: { type: string }
+        submittedAt: { type: string, format: date-time, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        reviewNote: { type: string, nullable: true }
+      required: [organizationId, organizationName, kybStatus]
+    AdminKybReviewInput:
+      type: object
+      properties:
+        decision: { type: string, enum: [approved, rejected] }
+        note: { type: string, nullable: true }
+      required: [decision]
 

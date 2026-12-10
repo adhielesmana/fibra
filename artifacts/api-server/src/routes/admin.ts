@@ -3,6 +3,7 @@ import { Router, type IRouter, type RequestHandler } from "express";
 import {
   db,
   demarcationsTable,
+  fibraBusinessProfilesTable,
   invoiceRemindersTable,
   invoicesTable,
   membershipsTable,
@@ -603,5 +604,60 @@ router.post("/wallets/:organizationId/topup", async (req, res): Promise<void> =>
 function isDatabaseConstraintError(error: unknown): error is { code: string } {
   return isObject(error) && typeof error.code === "string" && ["23503", "23505", "23514"].includes(error.code);
 }
+
+router.get("/kyb", async (_req, res): Promise<void> => {
+  const rows = await db
+    .select({
+      organizationId: fibraBusinessProfilesTable.organizationId,
+      organizationName: organizationsTable.name,
+      legalName: fibraBusinessProfilesTable.legalName,
+      registrationNumber: fibraBusinessProfilesTable.registrationNumber,
+      taxNumber: fibraBusinessProfilesTable.taxNumber,
+      telecomLicense: fibraBusinessProfilesTable.telecomLicense,
+      asn: fibraBusinessProfilesTable.asn,
+      kybStatus: fibraBusinessProfilesTable.kybStatus,
+      submittedAt: fibraBusinessProfilesTable.submittedAt,
+      reviewedAt: fibraBusinessProfilesTable.reviewedAt,
+      reviewNote: fibraBusinessProfilesTable.reviewNote,
+    })
+    .from(fibraBusinessProfilesTable)
+    .innerJoin(organizationsTable, eq(fibraBusinessProfilesTable.organizationId, organizationsTable.id))
+    .orderBy(desc(fibraBusinessProfilesTable.submittedAt));
+  res.json(rows);
+});
+
+router.post("/kyb/:organizationId/review", async (req, res): Promise<void> => {
+  try {
+    const organizationId = req.params.organizationId;
+    if (typeof organizationId !== "string" || !UUID_RE.test(organizationId)) {
+      throw new AdminRequestError(400, "A valid organization ID is required.");
+    }
+    const body = isObject(req.body) ? req.body : {};
+    const decision = body.decision;
+    if (decision !== "approved" && decision !== "rejected") {
+      throw new AdminRequestError(400, "decision must be approved or rejected.");
+    }
+    const note = typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 500) : null;
+    const userId = actorId(res);
+    const now = new Date();
+    const profile = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(fibraBusinessProfilesTable)
+        .set({ kybStatus: decision, reviewedAt: now, reviewedBy: userId, reviewNote: note, updatedAt: now })
+        .where(eq(fibraBusinessProfilesTable.organizationId, organizationId))
+        .returning();
+      if (!updated) throw new AdminRequestError(404, "Business profile not found.");
+      await audit(tx, userId, "update", "kyb", organizationId, { decision, note });
+      return updated;
+    });
+    res.json(profile);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+});
 
 export default router;

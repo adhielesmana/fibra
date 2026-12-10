@@ -907,3 +907,50 @@ export const AcceptWorkspaceInvitationResponse = zod.object({
 })
 
 
+/**
+ * @summary List business verification submissions
+ */
+export const ListAdminKybResponseItem = zod.object({
+  "organizationId": zod.uuid(),
+  "organizationName": zod.string(),
+  "legalName": zod.string().nullish(),
+  "registrationNumber": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "telecomLicense": zod.string().nullish(),
+  "asn": zod.string().nullish(),
+  "kybStatus": zod.string(),
+  "submittedAt": zod.coerce.date().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewNote": zod.string().nullish()
+})
+export const ListAdminKybResponse = zod.array(ListAdminKybResponseItem)
+
+
+/**
+ * @summary Approve or reject a business verification
+ */
+export const ReviewAdminKybParams = zod.object({
+  "organizationId": zod.uuid()
+})
+
+export const ReviewAdminKybBody = zod.object({
+  "decision": zod.enum(['approved', 'rejected']),
+  "note": zod.string().nullish()
+})
+
+export const ReviewAdminKybResponse = zod.object({
+  "organizationId": zod.uuid(),
+  "legalName": zod.string().nullish(),
+  "registrationNumber": zod.string().nullish(),
+  "taxNumber": zod.string().nullish(),
+  "telecomLicense": zod.string().nullish(),
+  "asn": zod.string().nullish(),
+  "kybStatus": zod.string(),
+  "submittedAt": zod.coerce.date().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "reviewNote": zod.string().nullish(),
+  "updatedAt": zod.coerce.date()
+})
+
+

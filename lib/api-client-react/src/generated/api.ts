@@ -26,6 +26,8 @@ import type {
 
 import type {
   AdminData,
+  AdminKybRecord,
+  AdminKybReviewInput,
   AdminRecord,
   AdminUpdate,
   AuthSession,
@@ -3424,5 +3426,195 @@ export const useAcceptWorkspaceInvitation = <TError = ErrorType<BadRequestRespon
         TContext
       > => {
       return useMutation(getAcceptWorkspaceInvitationMutationOptions(options), queryClient);
+    }
+
+export const getListAdminKybUrl = () => {
+
+
+
+
+  return `/api/admin/kyb`
+}
+
+/**
+ * @summary List business verification submissions
+ */
+export const listAdminKyb = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminKybRecord[]> => {
+
+  return customFetch<AdminKybRecord[]>(getListAdminKybUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminKybQueryKey = () => {
+    return [
+    `/api/admin/kyb`
+    ] as const;
+    }
+
+
+export const getListAdminKybQueryOptions = <TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminKybQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminKyb>>> = ({ signal }) => listAdminKyb({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminKybQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminKyb>>>
+export type ListAdminKybQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminKyb>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminKyb>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminKyb>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminKyb>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List business verification submissions
+ */
+
+export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminKybQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReviewAdminKybUrl = (organizationId: string,) => {
+
+
+
+
+  return `/api/admin/kyb/${organizationId}/review`
+}
+
+/**
+ * @summary Approve or reject a business verification
+ */
+export const reviewAdminKyb = async (organizationId: string,
+    adminKybReviewInput: AdminKybReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<BusinessProfile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BusinessProfile>(getReviewAdminKybUrl(organizationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminKybReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewAdminKybMutationKey = () => ['reviewAdminKyb'] as const;
+
+export const getReviewAdminKybMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAdminKyb>>, TError,ReviewAdminKybMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewAdminKyb>>, TError,ReviewAdminKybMutationVariables, TContext> => {
+
+const mutationKey = getReviewAdminKybMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewAdminKyb>>, ReviewAdminKybMutationVariables> = (props) => {
+          const {organizationId,data} = props ?? {};
+
+          return  reviewAdminKyb(organizationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewAdminKybMutationResult = NonNullable<Awaited<ReturnType<typeof reviewAdminKyb>>>
+    export type ReviewAdminKybMutationBody = BodyType<AdminKybReviewInput>
+    export type ReviewAdminKybMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type ReviewAdminKybMutationVariables = {organizationId: string;data: BodyType<AdminKybReviewInput>}
+
+    /**
+ * @summary Approve or reject a business verification
+ */
+export const useReviewAdminKyb = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAdminKyb>>, TError,ReviewAdminKybMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewAdminKyb>>,
+        TError,
+        ReviewAdminKybMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewAdminKybMutationOptions(options), queryClient);
     }
 

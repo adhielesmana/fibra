@@ -8,6 +8,9 @@
 
 export * from './activityItem';
 export * from './adminData';
+export * from './adminKybRecord';
+export * from './adminKybReviewInput';
+export * from './adminKybReviewInputDecision';
 export * from './adminRecord';
 export * from './adminUpdate';
 export * from './authSession';

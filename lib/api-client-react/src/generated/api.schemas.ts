@@ -717,6 +717,42 @@ export interface WorkspaceInvitationAcceptResult {
   role: string;
 }
 
+export interface AdminKybRecord {
+  organizationId: string;
+  organizationName: string;
+  /** @nullable */
+  legalName?: string | null;
+  /** @nullable */
+  registrationNumber?: string | null;
+  /** @nullable */
+  taxNumber?: string | null;
+  /** @nullable */
+  telecomLicense?: string | null;
+  /** @nullable */
+  asn?: string | null;
+  kybStatus: string;
+  /** @nullable */
+  submittedAt?: string | null;
+  /** @nullable */
+  reviewedAt?: string | null;
+  /** @nullable */
+  reviewNote?: string | null;
+}
+
+export type AdminKybReviewInputDecision = typeof AdminKybReviewInputDecision[keyof typeof AdminKybReviewInputDecision];
+
+
+export const AdminKybReviewInputDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface AdminKybReviewInput {
+  decision: AdminKybReviewInputDecision;
+  /** @nullable */
+  note?: string | null;
+}
+
 /**
  * Invalid request
  */
