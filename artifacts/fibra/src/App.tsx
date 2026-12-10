@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { Activity, ArrowRight, ArrowUpRight, Bell, Cable, Check, ChevronDown, CircleDollarSign, ClipboardList, Clock3, Command, CreditCard, FileText, Filter, Globe2, Layers3, LogOut, MapPin, Menu, Network, Plus, Search, ShieldCheck, Signal, SlidersHorizontal, Sparkles, Wallet, X } from 'lucide-react';
+import { Activity, ArrowRight, ArrowUpRight, Bell, Cable, Check, ChevronDown, CircleDollarSign, ClipboardList, Clock3, Command, CreditCard, FileText, Filter, Globe2, Layers3, LogOut, MapPin, Menu, Network, Plus, Search, ShieldCheck, Signal, SlidersHorizontal, Sparkles, Upload, Users, Wallet, X } from 'lucide-react';
 import { Link, Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -21,7 +21,12 @@ import { fetchOrders, reserveOrder } from '@/lib/orders';
 import NotFound from '@/pages/not-found';
 import OrdersPage from '@/pages/orders';
 import PlatformAdmin from '@/pages/platform-admin';
+import AcceptInvitationPage from '@/pages/invitations-accept';
+import ProviderImportPage from '@/pages/provider-import';
+import ProviderSettingsPage from '@/pages/provider-settings';
+import TeamPage from '@/pages/team';
 import TicketsPage from '@/pages/tickets';
+import VerificationPage from '@/pages/verification';
 import WalletPage from '@/pages/wallet';
 import '@/index.css';
 
@@ -264,6 +269,10 @@ function Shell({ children, title = 'Workspace' }: { children: ReactNode; title?:
     { href: '/tickets', label: 'Tickets', icon: Signal },
     { href: '/subscriptions', label: 'Subscriptions', icon: Cable },
     { href: '/invoices', label: 'Invoices', icon: FileText },
+    { href: '/team', label: 'Team', icon: Users },
+    { href: '/workspace/verification', label: 'Verification', icon: ShieldCheck },
+    ...(kind === 'provider' ? [{ href: '/provider/settings', label: 'Provider settings', icon: SlidersHorizontal }] : []),
+    ...(kind === 'provider' ? [{ href: '/provider/import', label: 'Import ODPs', icon: Upload }] : []),
     { href: '/wallet', label: 'Wallet', icon: Wallet },
   ];
   return <div className="app-shell">
@@ -544,6 +553,11 @@ function AppRoutes() {
     <Route path="/subscriptions" component={() => <WorkspaceGate title="Subscriptions"><Subscriptions /></WorkspaceGate>} />
     <Route path="/invoices" component={() => <WorkspaceGate title="Invoices"><Invoices /></WorkspaceGate>} />
     <Route path="/wallet" component={() => <WorkspaceGate title="Wallet"><WalletPage /></WorkspaceGate>} />
+    <Route path="/team" component={() => <WorkspaceGate title="Team"><TeamPage /></WorkspaceGate>} />
+    <Route path="/workspace/verification" component={() => <WorkspaceGate title="Verification"><VerificationPage /></WorkspaceGate>} />
+    <Route path="/provider/settings" component={() => <Guard providerOnly><Shell title="Provider settings"><ProviderSettingsPage /></Shell></Guard>} />
+    <Route path="/provider/import" component={() => <Guard providerOnly><Shell title="Import ODPs"><ProviderImportPage /></Shell></Guard>} />
+    <Route path="/invitations/accept" component={AcceptInvitationPage} />
     <Route component={NotFound} />
   </Switch>;
 }
