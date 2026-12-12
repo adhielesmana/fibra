@@ -708,6 +708,19 @@ export interface WorkspaceInvitationInput {
   role: WorkspaceInvitationInputRole;
 }
 
+export type WorkspaceMemberRoleInputRole = typeof WorkspaceMemberRoleInputRole[keyof typeof WorkspaceMemberRoleInputRole];
+
+
+export const WorkspaceMemberRoleInputRole = {
+  owner: 'owner',
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface WorkspaceMemberRoleInput {
+  role: WorkspaceMemberRoleInputRole;
+}
+
 export interface WorkspaceInvitationAcceptInput {
   token: string;
 }
@@ -806,17 +819,15 @@ export type NotFoundResponse = Error;
 export type ConflictResponse = Error;
 
 export type ListMarketplaceInventoryParams = {
-q?: string;
-city?: string;
-/**
- * @minimum 0
- */
-maxPrice?: number;
+  q?: string;
+  city?: string;
+  /** @minimum 0 */
+  maxPrice?: number;
 };
 
 export type GetCoverageParams = {
-latitude: number;
-longitude: number;
-maxDropMeters?: number;
+  latitude: number;
+  longitude: number;
+  maxDropMeters?: number;
 };
 

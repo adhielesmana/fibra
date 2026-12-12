@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { db, fibraWorkspaceInvitationsTable, membershipsTable } from "@workspace/db";
 import { sessionUser } from "../lib/auth";
@@ -121,6 +121,151 @@ router.delete("/workspace/invitations/:id", async (req, res): Promise<void> => {
     fail(res, 404, "Pending invitation not found.");
     return;
   }
+  res.status(204).end();
+});
+
+router.post("/workspace/invitations/:id/resend", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  if (!requireManager(context.workspace.role, res)) return;
+  const [invitation] = await db
+    .select()
+    .from(fibraWorkspaceInvitationsTable)
+    .where(
+      and(
+        eq(fibraWorkspaceInvitationsTable.id, req.params.id),
+        eq(fibraWorkspaceInvitationsTable.organizationId, context.workspace.id),
+        eq(fibraWorkspaceInvitationsTable.status, "pending"),
+      ),
+    )
+    .limit(1);
+  if (!invitation) {
+    fail(res, 404, "Pending invitation not found.");
+    return;
+  }
+  const token = randomBytes(24).toString("hex");
+  const expiresAt = new Date(Date.now() + INVITE_TTL_MS);
+  const [resent] = await db
+    .update(fibraWorkspaceInvitationsTable)
+    .set({ tokenHash: hashToken(token), expiresAt })
+    .where(eq(fibraWorkspaceInvitationsTable.id, invitation.id))
+    .returning({
+      id: fibraWorkspaceInvitationsTable.id,
+      email: fibraWorkspaceInvitationsTable.email,
+      role: fibraWorkspaceInvitationsTable.role,
+      status: fibraWorkspaceInvitationsTable.status,
+      expiresAt: fibraWorkspaceInvitationsTable.expiresAt,
+    });
+  res.json({ ...resent, acceptToken: token });
+});
+
+router.patch("/workspace/members/:userId", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  if (!requireManager(context.workspace.role, res)) return;
+  const userId = req.params.userId;
+  if (typeof userId !== "string" || !userId) {
+    fail(res, 400, "A valid user ID is required.");
+    return;
+  }
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const role = typeof body.role === "string" ? body.role : "";
+  if (!["owner", "admin", "member"].includes(role)) {
+    fail(res, 400, "Role must be owner, admin, or member.");
+    return;
+  }
+  const [existing] = await db
+    .select()
+    .from(membershipsTable)
+    .where(
+      and(
+        eq(membershipsTable.organizationId, context.workspace.id),
+        eq(membershipsTable.userId, userId),
+      ),
+    )
+    .limit(1);
+  if (!existing) {
+    fail(res, 404, "Member not found in this workspace.");
+    return;
+  }
+  if (existing.role === "owner" && role !== "owner") {
+    const ownerCount = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(membershipsTable)
+      .where(
+        and(
+          eq(membershipsTable.organizationId, context.workspace.id),
+          eq(membershipsTable.role, "owner"),
+        ),
+      );
+    if (Number(ownerCount[0]?.count ?? 0) <= 1) {
+      fail(res, 409, "Cannot demote the last owner. Assign another owner first.");
+      return;
+    }
+  }
+  const [updated] = await db
+    .update(membershipsTable)
+    .set({ role })
+    .where(
+      and(
+        eq(membershipsTable.organizationId, context.workspace.id),
+        eq(membershipsTable.userId, userId),
+      ),
+    )
+    .returning({ id: membershipsTable.id, userId: membershipsTable.userId, role: membershipsTable.role });
+  res.json(updated);
+});
+
+router.delete("/workspace/members/:userId", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  if (!requireManager(context.workspace.role, res)) return;
+  const userId = req.params.userId;
+  if (typeof userId !== "string" || !userId) {
+    fail(res, 400, "A valid user ID is required.");
+    return;
+  }
+  const [existing] = await db
+    .select()
+    .from(membershipsTable)
+    .where(
+      and(
+        eq(membershipsTable.organizationId, context.workspace.id),
+        eq(membershipsTable.userId, userId),
+      ),
+    )
+    .limit(1);
+  if (!existing) {
+    fail(res, 404, "Member not found in this workspace.");
+    return;
+  }
+  if (existing.role === "owner") {
+    const ownerCount = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(membershipsTable)
+      .where(
+        and(
+          eq(membershipsTable.organizationId, context.workspace.id),
+          eq(membershipsTable.role, "owner"),
+        ),
+      );
+    if (Number(ownerCount[0]?.count ?? 0) <= 1) {
+      fail(res, 409, "Cannot remove the last owner. Assign another owner first.");
+      return;
+    }
+  }
+  if (userId === context.user.id) {
+    fail(res, 409, "You cannot remove yourself from this workspace.");
+    return;
+  }
+  await db
+    .delete(membershipsTable)
+    .where(
+      and(
+        eq(membershipsTable.organizationId, context.workspace.id),
+        eq(membershipsTable.userId, userId),
+      ),
+    );
   res.status(204).end();
 });
 

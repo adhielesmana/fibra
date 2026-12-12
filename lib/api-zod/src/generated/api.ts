@@ -75,12 +75,13 @@ export const SignUpResponse = zod.object({
 /**
  * @summary Sign in with email and password
  */
+export const signInBodyPasswordMin = 1;
 
 
 
 export const SignInBody = zod.object({
   "email": zod.email(),
-  "password": zod.string().min(1)
+  "password": zod.string().min(signInBodyPasswordMin)
 })
 
 export const SignInResponse = zod.object({
@@ -343,6 +344,7 @@ export const createOdpBodyCodeMin = 2;
 
 export const createOdpBodyCityMin = 2;
 
+export const createOdpBodyCapacityMin = 1;
 export const createOdpBodyCapacityMax = 512;
 
 
@@ -355,7 +357,7 @@ export const CreateOdpBody = zod.object({
   "address": zod.string().optional(),
   "latitude": zod.number().optional(),
   "longitude": zod.number().optional(),
-  "capacity": zod.int().min(1).max(createOdpBodyCapacityMax)
+  "capacity": zod.int().min(createOdpBodyCapacityMin).max(createOdpBodyCapacityMax)
 })
 
 export const createOdpResponseLatitudeMin = -90;
@@ -401,6 +403,7 @@ export const updateOdpBodyNameMin = 2;
 
 export const updateOdpBodyCityMin = 2;
 
+export const updateOdpBodyCapacityMin = 1;
 export const updateOdpBodyCapacityMax = 512;
 
 
@@ -411,7 +414,7 @@ export const UpdateOdpBody = zod.object({
   "address": zod.string().optional(),
   "latitude": zod.number().optional(),
   "longitude": zod.number().optional(),
-  "capacity": zod.int().min(1).max(updateOdpBodyCapacityMax).optional(),
+  "capacity": zod.int().min(updateOdpBodyCapacityMin).max(updateOdpBodyCapacityMax).optional(),
   "status": zod.enum(['active', 'maintenance', 'offline']).optional()
 })
 
@@ -777,6 +780,36 @@ export const ListWorkspaceMembersResponse = zod.array(ListWorkspaceMembersRespon
 
 
 /**
+ * @summary Change a workspace member's role
+ */
+export const UpdateWorkspaceMemberRoleParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const UpdateWorkspaceMemberRoleBody = zod.object({
+  "role": zod.enum(['owner', 'admin', 'member'])
+})
+
+export const UpdateWorkspaceMemberRoleResponse = zod.object({
+  "userId": zod.string(),
+  "role": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "username": zod.string(),
+  "email": zod.string()
+})
+
+
+/**
+ * @summary Remove a member from the workspace
+ */
+export const RemoveWorkspaceMemberParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const RemoveWorkspaceMemberResponse = zod.void()
+
+
+/**
  * @summary Read the workspace business verification profile
  */
 export const GetWorkspaceKybResponse = zod.object({
@@ -892,6 +925,23 @@ export const RevokeWorkspaceInvitationParams = zod.object({
 })
 
 export const RevokeWorkspaceInvitationResponse = zod.void()
+
+
+/**
+ * @summary Resend a failed or expired invitation with a fresh token
+ */
+export const ResendWorkspaceInvitationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ResendWorkspaceInvitationResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.string(),
+  "role": zod.string(),
+  "status": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "acceptToken": zod.string()
+})
 
 
 /**

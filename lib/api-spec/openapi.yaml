@@ -614,6 +614,53 @@ paths:
                   $ref: "#/components/schemas/WorkspaceMember"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /workspace/members/{userId}:
+    patch:
+      operationId: updateWorkspaceMemberRole
+      tags: [workspace]
+      summary: Change a workspace member's role
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceMemberRoleInput"
+      responses:
+        "200":
+          description: Member role updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceMember"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: removeWorkspaceMember
+      tags: [workspace]
+      summary: Remove a member from the workspace
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "204":
+          description: Member removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /workspace/kyb:
     get:
       operationId: getWorkspaceKyb
@@ -734,6 +781,29 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+    post:
+      operationId: resendWorkspaceInvitation
+      tags: [workspace]
+      summary: Resend a failed or expired invitation with a fresh token
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Resent invitation with a fresh accept token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceInvitationCreated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /workspace/invitations/accept:
     post:
       operationId: acceptWorkspaceInvitation
@@ -874,6 +944,13 @@ components:
   parameters:
     Id:
       name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
       in: path
       required: true
       schema:
@@ -1402,6 +1479,11 @@ components:
         email: { type: string, format: email }
         role: { type: string, enum: [admin, member, viewer] }
       required: [email, role]
+    WorkspaceMemberRoleInput:
+      type: object
+      properties:
+        role: { type: string, enum: [owner, admin, member] }
+      required: [role]
     WorkspaceInvitationAcceptInput:
       type: object
       properties:

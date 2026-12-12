@@ -304,6 +304,10 @@
 .btn-outline:hover:not(:disabled) { background:#f3efe7; border-color:#bdb4a4; }
 .btn-quiet { background:transparent; color:#4f6465; }
 .btn-danger { background:#b9473e; color:white; }
+.btn-danger.btn-quiet { background:transparent; color:#b9473e; }
+.btn-danger.btn-quiet:hover:not(:disabled) { background:#f7edea; color:#b9473e; }
+.role-select { width:110px;height:42px;border:1px solid #ddd7cb;border-radius:6px;background:#fffdf9;color:#18393f;padding:0 12px;outline:none;font-size:12px;font-family:inherit;cursor:pointer; }
+.role-select:disabled { opacity:.52;cursor:not-allowed; }
 .full-btn { width:100%; margin-top:4px; }
 .field { display:flex; min-width:0; flex-direction:column; gap:7px; }
 .field > span { color:#44575a; font-size:11px; font-weight:700; }

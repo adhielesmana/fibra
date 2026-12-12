@@ -397,9 +397,21 @@ router.patch("/resources/:entity/:id", async (req, res): Promise<void> => {
         case "subscription":
           [row] = await tx.update(subscriptionsTable).set(patch as Partial<typeof subscriptionsTable.$inferInsert>).where(eq(subscriptionsTable.id, id)).returning();
           break;
-        case "invoice":
+        case "invoice": {
+          const [existingInvoice] = await tx
+            .select({ status: invoicesTable.status, amount: invoicesTable.amount, currency: invoicesTable.currency, ispOrganizationId: invoicesTable.ispOrganizationId, providerOrganizationId: invoicesTable.providerOrganizationId, subscriptionId: invoicesTable.subscriptionId })
+            .from(invoicesTable)
+            .where(eq(invoicesTable.id, id))
+            .limit(1);
+          if (!existingInvoice) break;
+          const immutableAfterPayment = ["amount", "currency", "ispOrganizationId", "providerOrganizationId", "subscriptionId"];
+          const blocked = immutableAfterPayment.filter((field) => field in patch);
+          if (existingInvoice.status === "paid" && blocked.length) {
+            throw new AdminRequestError(409, `These fields cannot be changed after payment: ${blocked.join(", ")}.`);
+          }
           [row] = await tx.update(invoicesTable).set(patch as Partial<typeof invoicesTable.$inferInsert>).where(eq(invoicesTable.id, id)).returning();
           break;
+        }
         case "reminder":
           [row] = await tx.update(invoiceRemindersTable).set(patch as Partial<typeof invoiceRemindersTable.$inferInsert>).where(eq(invoiceRemindersTable.id, id)).returning();
           break;

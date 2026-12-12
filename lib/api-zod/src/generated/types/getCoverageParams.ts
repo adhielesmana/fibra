@@ -7,7 +7,7 @@
  */
 
 export type GetCoverageParams = {
-latitude: number;
-longitude: number;
-maxDropMeters?: number;
+  latitude: number;
+  longitude: number;
+  maxDropMeters?: number;
 };

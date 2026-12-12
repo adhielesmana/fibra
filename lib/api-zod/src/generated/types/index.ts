@@ -93,3 +93,5 @@ export * from './workspaceInvitationInput';
 export * from './workspaceInvitationInputRole';
 export * from './workspaceKind';
 export * from './workspaceMember';
+export * from './workspaceMemberRoleInput';
+export * from './workspaceMemberRoleInputRole';
