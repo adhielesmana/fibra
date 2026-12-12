@@ -82,6 +82,8 @@ export * from './ticketInputSeverity';
 export * from './ticketSeverity';
 export * from './unauthorizedResponse';
 export * from './workspace';
+export * from './workspaceBillingContactVerifyInput';
+export * from './workspaceBillingContactVerifyResult';
 export * from './workspaceContext';
 export * from './workspaceInput';
 export * from './workspaceInputKind';

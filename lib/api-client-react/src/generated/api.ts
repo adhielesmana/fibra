@@ -70,6 +70,8 @@ import type {
   Ticket,
   TicketInput,
   UnauthorizedResponse,
+  WorkspaceBillingContactVerifyInput,
+  WorkspaceBillingContactVerifyResult,
   WorkspaceContext,
   WorkspaceInput,
   WorkspaceInvitation,
@@ -3380,6 +3382,78 @@ export const useAcceptWorkspaceInvitation = <TError = ErrorType<BadRequestRespon
         TContext
       > => {
       return useMutation(getAcceptWorkspaceInvitationMutationOptions(options), queryClient);
+    }
+
+export const getVerifyWorkspaceBillingContactUrl = () => {
+
+
+
+
+  return `/api/workspace/billing-contacts/verify`
+}
+
+/**
+ * @summary Verify a pending billing email change using a token (POST-only to prevent email scanners from auto-consuming verification links)
+ */
+export const verifyWorkspaceBillingContact = async (workspaceBillingContactVerifyInput: WorkspaceBillingContactVerifyInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceBillingContactVerifyResult> => {
+
+  return customFetch<WorkspaceBillingContactVerifyResult>(getVerifyWorkspaceBillingContactUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(workspaceBillingContactVerifyInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyWorkspaceBillingContactMutationKey = () => ['verifyWorkspaceBillingContact'] as const;
+
+export const getVerifyWorkspaceBillingContactMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError,VerifyWorkspaceBillingContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError,VerifyWorkspaceBillingContactMutationVariables, TContext> => {
+
+const mutationKey = getVerifyWorkspaceBillingContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, VerifyWorkspaceBillingContactMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyWorkspaceBillingContact(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyWorkspaceBillingContactMutationResult = NonNullable<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>>
+    export type VerifyWorkspaceBillingContactMutationBody = BodyType<WorkspaceBillingContactVerifyInput>
+    export type VerifyWorkspaceBillingContactMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>
+    export type VerifyWorkspaceBillingContactMutationVariables = {data: BodyType<WorkspaceBillingContactVerifyInput>}
+
+    /** @summary Verify a pending billing email change using a token (POST-only to prevent email scanners from auto-consuming verification links) */
+export const useVerifyWorkspaceBillingContact = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError,VerifyWorkspaceBillingContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>,
+        TError,
+        VerifyWorkspaceBillingContactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyWorkspaceBillingContactMutationOptions(options), queryClient);
     }
 
 export const getListAdminKybUrl = () => {

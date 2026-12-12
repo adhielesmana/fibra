@@ -958,6 +958,18 @@ export const AcceptWorkspaceInvitationResponse = zod.object({
 
 
 /**
+ * @summary Verify a pending billing email change using a token (POST-only to prevent email scanners from auto-consuming verification links)
+ */
+export const VerifyWorkspaceBillingContactBody = zod.object({
+  "token": zod.string()
+})
+
+export const VerifyWorkspaceBillingContactResponse = zod.object({
+  "verifiedEmail": zod.string()
+})
+
+
+/**
  * @summary List business verification submissions
  */
 export const ListAdminKybResponseItem = zod.object({

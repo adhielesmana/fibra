@@ -153,6 +153,14 @@ async function createSchema() {
         reviewed_at timestamptz
       );
       CREATE UNIQUE INDEX IF NOT EXISTS fibra_wallet_topup_org_reference_idx ON fibra_wallet_topups (organization_id, bank_reference);
+      CREATE TABLE IF NOT EXISTS fibra_workspace_billing_contacts (
+        organization_id uuid PRIMARY KEY REFERENCES fibra_organizations(id) ON DELETE CASCADE,
+        verified_email text,
+        pending_email text,
+        verification_token_hash text UNIQUE,
+        verification_expires_at timestamptz,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
       CREATE TABLE IF NOT EXISTS fibra_orders (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         circuit_id text NOT NULL,
@@ -208,6 +216,7 @@ export async function truncateAllTables() {
       "fibra_platform_admins",
       "fibra_wallet_transactions",
       "fibra_wallet_topups",
+      "fibra_workspace_billing_contacts",
       "fibra_order_events",
       "fibra_orders",
       "fibra_invoice_payment_claims",

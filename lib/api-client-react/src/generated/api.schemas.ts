@@ -730,6 +730,14 @@ export interface WorkspaceInvitationAcceptResult {
   role: string;
 }
 
+export interface WorkspaceBillingContactVerifyInput {
+  token: string;
+}
+
+export interface WorkspaceBillingContactVerifyResult {
+  verifiedEmail: string;
+}
+
 export interface AdminKybRecord {
   organizationId: string;
   organizationName: string;

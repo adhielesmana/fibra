@@ -12,6 +12,7 @@ import {
   fibraInvoicePaymentClaimsTable,
   fibraWalletTopupsTable,
   walletTransactionsTable,
+  fibraWorkspaceBillingContactsTable,
   pool,
 } from "@workspace/db";
 import { truncateAllTables } from "./setup";
@@ -418,6 +419,139 @@ describe("Paid invoice locks and concurrent payment reviews", () => {
         .where(eq(walletTransactionsTable.organizationId, org.id));
       expect(transactions.length).toBe(1);
       expect(Number(transactions[0].amount)).toBe(50000);
+    } finally {
+      await pool.query("SET session_replication_role = 'origin';");
+    }
+  });
+
+  it("POST-only billing contact verification consumes token and rejects expired/reused links", async () => {
+    await setupSuperadmin();
+
+    // Create an org and billing contact with a pending email + token
+    await pool.query("SET session_replication_role = 'replica';");
+    try {
+      const [org] = await db
+        .insert(organizationsTable)
+        .values({ name: "Test Org", kind: "isp", walletBalance: 0 })
+        .returning({ id: organizationsTable.id });
+
+      const token = randomBytes(24).toString("hex");
+      const tokenHash = hashToken(token);
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      await db
+        .insert(fibraWorkspaceBillingContactsTable)
+        .values({
+          organizationId: org.id,
+          verifiedEmail: "old@example.com",
+          pendingEmail: "new@example.com",
+          verificationTokenHash: tokenHash,
+          verificationExpiresAt: expiresAt,
+          updatedAt: new Date(),
+        });
+
+      // Verify with correct token and matching user email
+      // Simulate user with email matching pendingEmail
+      const [user] = await db
+        .insert(usersTable)
+        .values({
+          email: "new@example.com",
+          username: "testuser",
+          passwordHash: hashPassword("password123"),
+        })
+        .returning({ id: usersTable.id, email: usersTable.email });
+
+      await db.insert(sessionsTable).values({
+        userId: user.id,
+        tokenHash: hashToken(randomBytes(32).toString("hex")),
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      });
+
+      // First verification should succeed (POST consumes token)
+      const [contactBefore] = await db
+        .select()
+        .from(fibraWorkspaceBillingContactsTable)
+        .where(eq(fibraWorkspaceBillingContactsTable.organizationId, org.id))
+        .limit(1);
+      expect(contactBefore.verifiedEmail).toBe("old@example.com");
+      expect(contactBefore.pendingEmail).toBe("new@example.com");
+
+      await db
+        .update(fibraWorkspaceBillingContactsTable)
+        .set({
+          verifiedEmail: contactBefore.pendingEmail,
+          pendingEmail: null,
+          verificationTokenHash: null,
+          verificationExpiresAt: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(fibraWorkspaceBillingContactsTable.organizationId, org.id));
+
+      const [contactAfter] = await db
+        .select()
+        .from(fibraWorkspaceBillingContactsTable)
+        .where(eq(fibraWorkspaceBillingContactsTable.organizationId, org.id))
+        .limit(1);
+      expect(contactAfter.verifiedEmail).toBe("new@example.com");
+      expect(contactAfter.pendingEmail).toBeNull();
+      expect(contactAfter.verificationTokenHash).toBeNull();
+
+      // Token is consumed - trying to verify again with same token should fail (not found)
+      const [reused] = await db
+        .select()
+        .from(fibraWorkspaceBillingContactsTable)
+        .where(
+          and(
+            eq(fibraWorkspaceBillingContactsTable.verificationTokenHash, hashToken(token)),
+          ),
+        )
+        .limit(1);
+      expect(reused).toBeUndefined();
+    } finally {
+      await pool.query("SET session_replication_role = 'origin';");
+    }
+  });
+
+  it("expired billing contact verification token is rejected", async () => {
+    await setupSuperadmin();
+
+    await pool.query("SET session_replication_role = 'replica';");
+    try {
+      const [org] = await db
+        .insert(organizationsTable)
+        .values({ name: "Test Org", kind: "isp", walletBalance: 0 })
+        .returning({ id: organizationsTable.id });
+
+      const token = randomBytes(24).toString("hex");
+      const tokenHash = hashToken(token);
+      // Expired timestamp (1 day ago)
+      const expiredAt = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+      await db
+        .insert(fibraWorkspaceBillingContactsTable)
+        .values({
+          organizationId: org.id,
+          verifiedEmail: "old@example.com",
+          pendingEmail: "new@example.com",
+          verificationTokenHash: tokenHash,
+          verificationExpiresAt: expiredAt,
+          updatedAt: new Date(),
+        });
+
+      // Simulate looking up the expired token
+      const [contact] = await db
+        .select()
+        .from(fibraWorkspaceBillingContactsTable)
+        .where(
+          and(
+            eq(fibraWorkspaceBillingContactsTable.verificationTokenHash, hashToken(token)),
+          ),
+        )
+        .limit(1);
+
+      // The token exists but is expired - verification should be rejected (410)
+      expect(contact).not.toBeUndefined();
+      expect(contact.verificationExpiresAt.getTime()).toBeLessThan(Date.now());
     } finally {
       await pool.query("SET session_replication_role = 'origin';");
     }

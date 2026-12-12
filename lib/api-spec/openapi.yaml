@@ -832,6 +832,34 @@ paths:
           $ref: "#/components/responses/NotFound"
         "410":
           description: Invitation expired
+  /workspace/billing-contacts/verify:
+    post:
+      operationId: verifyWorkspaceBillingContact
+      tags: [workspace]
+      summary: Verify a pending billing email change using a token (POST-only to prevent email scanners from auto-consuming verification links)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceBillingContactVerifyInput"
+      responses:
+        "200":
+          description: Billing email verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceBillingContactVerifyResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          description: Verification link expired
   /admin/kyb:
     get:
       operationId: listAdminKyb
@@ -1495,6 +1523,16 @@ components:
         organizationId: { type: string, format: uuid }
         role: { type: string }
       required: [organizationId, role]
+    WorkspaceBillingContactVerifyInput:
+      type: object
+      properties:
+        token: { type: string }
+      required: [token]
+    WorkspaceBillingContactVerifyResult:
+      type: object
+      properties:
+        verifiedEmail: { type: string }
+      required: [verifiedEmail]
     AdminKybRecord:
       type: object
       properties:

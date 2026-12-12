@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { db, fibraWorkspaceInvitationsTable, membershipsTable } from "@workspace/db";
+import { db, fibraWorkspaceBillingContactsTable, fibraWorkspaceInvitationsTable, membershipsTable } from "@workspace/db";
 import { sessionUser } from "../lib/auth";
 import { getWorkspaceForUser } from "../lib/fibra-data";
 
@@ -312,6 +312,52 @@ router.post("/workspace/invitations/accept", async (req, res): Promise<void> => 
     .set({ status: "accepted", acceptedByUserId: user.id, acceptedAt: new Date() })
     .where(eq(fibraWorkspaceInvitationsTable.id, invitation.id));
   res.json({ organizationId: invitation.organizationId, role: invitation.role });
+});
+
+router.post("/workspace/billing-contacts/verify", async (req, res): Promise<void> => {
+  const user = sessionUser(res);
+  if (!user) {
+    fail(res, 401, "Sign in to verify a billing email.");
+    return;
+  }
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const token = typeof body.token === "string" ? body.token.trim() : "";
+  if (!token) {
+    fail(res, 400, "A verification token is required.");
+    return;
+  }
+  const [contact] = await db
+    .select()
+    .from(fibraWorkspaceBillingContactsTable)
+    .where(
+      and(
+        eq(fibraWorkspaceBillingContactsTable.verificationTokenHash, hashToken(token)),
+      ),
+    )
+    .limit(1);
+  if (!contact) {
+    fail(res, 404, "Verification token not found or already used.");
+    return;
+  }
+  if (!contact.verificationExpiresAt || contact.verificationExpiresAt.getTime() <= Date.now()) {
+    fail(res, 410, "This verification link has expired.");
+    return;
+  }
+  if (!contact.pendingEmail || contact.pendingEmail.toLowerCase() !== user.email.toLowerCase()) {
+    fail(res, 403, "This verification link was sent to a different email address.");
+    return;
+  }
+  await db
+    .update(fibraWorkspaceBillingContactsTable)
+    .set({
+      verifiedEmail: contact.pendingEmail,
+      pendingEmail: null,
+      verificationTokenHash: null,
+      verificationExpiresAt: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(fibraWorkspaceBillingContactsTable.organizationId, contact.organizationId));
+  res.json({ verifiedEmail: contact.pendingEmail });
 });
 
 export default router;
