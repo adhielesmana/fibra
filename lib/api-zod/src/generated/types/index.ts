@@ -27,6 +27,7 @@ export * from './dashboardSummary';
 export * from './demarcationInput';
 export * from './demarcationPoint';
 export * from './error';
+export * from './exportProviderFeesParams';
 export * from './forbiddenResponse';
 export * from './getCoverageParams';
 export * from './healthStatus';

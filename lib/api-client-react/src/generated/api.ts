@@ -41,6 +41,7 @@ import type {
   DashboardSummary,
   DemarcationInput,
   DemarcationPoint,
+  ExportProviderFeesParams,
   ForbiddenResponse,
   GetCoverageParams,
   HealthStatus,
@@ -4108,6 +4109,115 @@ export function useExportReferralRewards<TData = Awaited<ReturnType<typeof expor
   const queryOptions = getExportReferralRewardsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getExportProviderFeesUrl = (params?: ExportProviderFeesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/provider-fees/export?${stringifiedParams}` : `/api/admin/provider-fees/export`
+}
+
+/**
+ * @summary Export provider fee receivables as CSV with optional provider and date filters
+ */
+export const exportProviderFees = async (params?: ExportProviderFeesParams, options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getExportProviderFeesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportProviderFeesQueryKey = (params?: ExportProviderFeesParams,) => {
+    const queryKey = [
+    `/api/admin/provider-fees/export`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportProviderFees>>, ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>;
+    }
+
+
+export const getExportProviderFeesQueryOptions = <TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(params?: ExportProviderFeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportProviderFeesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportProviderFees>>> = ({ signal }) => exportProviderFees(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> }
+}
+
+export type ExportProviderFeesQueryResult = NonNullable<Awaited<ReturnType<typeof exportProviderFees>>>
+export type ExportProviderFeesQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+
+
+/** @summary Export provider fee receivables as CSV with optional provider and date filters */
+export function useExportProviderFees<TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: undefined |  ExportProviderFeesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportProviderFees>>,
+          TError,
+          Awaited<ReturnType<typeof exportProviderFees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> }
+/** @summary Export provider fee receivables as CSV with optional provider and date filters */
+export function useExportProviderFees<TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params?: ExportProviderFeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportProviderFees>>,
+          TError,
+          Awaited<ReturnType<typeof exportProviderFees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> }
+/** @summary Export provider fee receivables as CSV with optional provider and date filters */
+export function useExportProviderFees<TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params?: ExportProviderFeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> }
+/** @summary Export provider fee receivables as CSV with optional provider and date filters */
+export function useExportProviderFees<TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params?: ExportProviderFeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> } {
+
+  const queryOptions = getExportProviderFeesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

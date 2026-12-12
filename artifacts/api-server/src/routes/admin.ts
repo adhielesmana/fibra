@@ -6,6 +6,7 @@ import {
   demarcationsTable,
   fibraBusinessProfilesTable,
   fibraInvoicePaymentClaimsTable,
+  fibraProviderFeeReceivablesTable,
   fibraReferralsTable,
   fibraWalletTopupsTable,
   invoiceRemindersTable,
@@ -908,6 +909,87 @@ router.get("/referrals/export", async (_req, res): Promise<void> => {
 
   res.setHeader("Content-Type", "text/csv");
   res.setHeader("Content-Disposition", 'attachment; filename="referral-rewards-export.csv"');
+  res.send(csv);
+});
+
+router.get("/provider-fees/export", async (_req, res): Promise<void> => {
+  const providerId = typeof _req.query.provider === "string" ? _req.query.provider : undefined;
+  const startDate = typeof _req.query.startDate === "string" ? _req.query.startDate : undefined;
+  const endDate = typeof _req.query.endDate === "string" ? _req.query.endDate : undefined;
+
+  if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+    res.status(400).json({ error: "startDate must use YYYY-MM-DD format." });
+    return;
+  }
+  if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+    res.status(400).json({ error: "endDate must use YYYY-MM-DD format." });
+    return;
+  }
+  if (startDate && endDate && startDate > endDate) {
+    res.status(400).json({ error: "startDate must be before or equal to endDate." });
+    return;
+  }
+
+  const conditions = [];
+  if (providerId) {
+    conditions.push(eq(fibraProviderFeeReceivablesTable.providerOrganizationId, providerId));
+  }
+  if (startDate) {
+    conditions.push(
+      sql`${fibraProviderFeeReceivablesTable.createdAt}::date >= ${startDate}::date`,
+    );
+  }
+  if (endDate) {
+    conditions.push(
+      sql`${fibraProviderFeeReceivablesTable.createdAt}::date <= ${endDate}::date`,
+    );
+  }
+
+  const rows = await db
+    .select({
+      id: fibraProviderFeeReceivablesTable.id,
+      invoiceNumber: invoicesTable.invoiceNumber,
+      providerOrganizationId: fibraProviderFeeReceivablesTable.providerOrganizationId,
+      providerName: organizationsTable.name,
+      invoiceAmount: fibraProviderFeeReceivablesTable.invoiceAmount,
+      commissionBps: fibraProviderFeeReceivablesTable.commissionBps,
+      feeAmount: fibraProviderFeeReceivablesTable.feeAmount,
+      currency: fibraProviderFeeReceivablesTable.currency,
+      status: fibraProviderFeeReceivablesTable.status,
+      paidAt: fibraProviderFeeReceivablesTable.paidAt,
+      createdAt: fibraProviderFeeReceivablesTable.createdAt,
+    })
+    .from(fibraProviderFeeReceivablesTable)
+    .innerJoin(invoicesTable, eq(fibraProviderFeeReceivablesTable.invoiceId, invoicesTable.id))
+    .innerJoin(
+      organizationsTable,
+      eq(fibraProviderFeeReceivablesTable.providerOrganizationId, organizationsTable.id),
+    )
+    .where(conditions.length ? sql`${sql.join(conditions, sql` AND `)}` : undefined)
+    .orderBy(desc(fibraProviderFeeReceivablesTable.createdAt));
+
+  const csvHeader =
+    "Receivable ID,Invoice Number,Provider,Invoice Amount,Commission BPS,Fee Amount,Currency,Status,Paid At,Created At\n";
+  const csvRows = rows.map((row) =>
+    [
+      row.id,
+      row.invoiceNumber,
+      row.providerName,
+      row.invoiceAmount,
+      row.commissionBps,
+      row.feeAmount,
+      row.currency,
+      row.status,
+      row.paidAt ?? "",
+      row.createdAt,
+    ]
+      .map((v) => (v == null ? "" : String(v).includes(",") ? `"${String(v)}"` : String(v)))
+      .join(","),
+  );
+  const csv = csvHeader + csvRows.join("\n");
+
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader("Content-Disposition", 'attachment; filename="provider-fees-export.csv"');
   res.send(csv);
 });
 

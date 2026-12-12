@@ -1087,3 +1087,19 @@ export const ExportWalletTopupsResponse = zod.unknown()
 export const ExportReferralRewardsResponse = zod.unknown()
 
 
+/**
+ * @summary Export provider fee receivables as CSV with optional provider and date filters
+ */
+export const exportProviderFeesQueryStartDateRegExp = new RegExp('\\d{4}-\\d{2}-\\d{2}');
+export const exportProviderFeesQueryEndDateRegExp = new RegExp('\\d{4}-\\d{2}-\\d{2}');
+
+
+export const ExportProviderFeesQueryParams = zod.object({
+  "provider": zod.uuid().optional(),
+  "startDate": zod.coerce.string().regex(exportProviderFeesQueryStartDateRegExp).optional(),
+  "endDate": zod.coerce.string().regex(exportProviderFeesQueryEndDateRegExp).optional()
+})
+
+export const ExportProviderFeesResponse = zod.unknown()
+
+
