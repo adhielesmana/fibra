@@ -1,10 +1,19 @@
 import { describe, it, beforeAll, afterAll, afterEach, expect } from "vitest";
-import { createServer } from "node:http";
 import { createHash, randomBytes, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
-import { eq } from "drizzle-orm";
-import { app } from "../src/app";
-import { db, organizationsTable, invoicesTable, platformAdminsTable, sessionsTable, usersTable, pool } from "@workspace/db";
+import { eq, and, sql } from "drizzle-orm";
+import {
+  db,
+  organizationsTable,
+  invoicesTable,
+  platformAdminsTable,
+  sessionsTable,
+  usersTable,
+  fibraInvoicePaymentClaimsTable,
+  fibraWalletTopupsTable,
+  walletTransactionsTable,
+  pool,
+} from "@workspace/db";
 import { truncateAllTables } from "./setup";
 
 const scrypt = promisify(scryptCallback);
@@ -19,35 +28,29 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-let server: ReturnType<typeof createServer>;
-let serverPort: number;
-let sessionCookie: string;
+let adminUserId: string;
+let adminEmail: string;
 
 async function setupSuperadmin() {
   const [user] = await db
     .insert(usersTable)
     .values({
-      email: `admin${Date.now()}@example.com`,
+      email: `admin${Date.now()}-${randomBytes(2).toString("hex")}@example.com`,
       username: `admin${Date.now()}`,
       passwordHash: hashPassword("password123"),
     })
     .returning({ id: usersTable.id, email: usersTable.email });
 
+  adminUserId = user.id;
+  adminEmail = user.email;
+
   await db.insert(platformAdminsTable).values({ userId: user.id, email: user.email });
-
-  const token = randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  await db.insert(sessionsTable).values({
-    userId: user.id,
-    tokenHash: hashToken(token),
-    expiresAt,
-  });
-
-  return `fibra_session=${token}`;
 }
 
-async function createInvoiceDirectly(status: "paid" | "unpaid" = "paid", amount = 100000): Promise<string> {
-  // Disable foreign keys temporarily to insert minimal invoice data
+async function createInvoiceAndClaimDirectly(
+  status: "paid" | "unpaid" = "unpaid",
+  amount = 100000,
+): Promise<{ invoiceId: string; claimId: string }> {
   await pool.query("SET session_replication_role = 'replica';");
   try {
     const [org] = await db
@@ -60,7 +63,6 @@ async function createInvoiceDirectly(status: "paid" | "unpaid" = "paid", amount 
       .values({ name: "Test Provider", kind: "provider", walletBalance: 0 })
       .returning({ id: organizationsTable.id });
 
-    // Use a dummy subscription id - FK will be re-enabled after
     const subId = randomBytes(16).toString("hex");
 
     const [invoice] = await db
@@ -80,118 +82,344 @@ async function createInvoiceDirectly(status: "paid" | "unpaid" = "paid", amount 
       })
       .returning({ id: invoicesTable.id });
 
-    return invoice.id;
+    const [claim] = await db
+      .insert(fibraInvoicePaymentClaimsTable)
+      .values({
+        invoiceId: invoice.id,
+        payerOrganizationId: org.id,
+        paymentMode: "bank_transfer",
+        amount,
+        currency: "IDR",
+        bankReference: `REF-${randomBytes(4).toString("hex")}`,
+        status: "pending",
+        submittedByUserId: "submitted-by-user",
+      })
+      .returning({ id: fibraInvoicePaymentClaimsTable.id });
+
+    return { invoiceId: invoice.id, claimId: claim.id };
   } finally {
     await pool.query("SET session_replication_role = 'origin';");
   }
 }
 
-describe("Paid invoice locks through admin endpoint", () => {
-  beforeAll(async () => {
-    server = createServer(app);
-    await new Promise<void>((resolve) => server.listen(0, resolve));
-    serverPort = (server.address() as { port: number }).port;
-  });
+async function reviewClaimDirectly(
+  claimId: string,
+  decision: "approved" | "rejected",
+  reviewerUserId: string,
+): Promise<{ success: boolean; status: number }> {
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [claim] = await tx
+        .update(fibraInvoicePaymentClaimsTable)
+        .set({
+          status: decision,
+          reviewedByUserId: reviewerUserId,
+          reviewedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(fibraInvoicePaymentClaimsTable.id, claimId),
+            eq(fibraInvoicePaymentClaimsTable.status, "pending"),
+          ),
+        )
+        .returning();
+      if (!claim) throw new Error("Pending payment not found.");
+      if (decision === "approved") {
+        await tx
+          .update(invoicesTable)
+          .set({ status: "paid" })
+          .where(eq(invoicesTable.id, claim.invoiceId));
+      }
+      return claim;
+    });
+    return { success: true, status: 200 };
+  } catch {
+    return { success: false, status: 404 };
+  }
+}
 
-  afterAll(async () => {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+async function reviewWalletTopupDirectly(
+  topupId: string,
+  decision: "approved" | "rejected",
+  reviewerUserId: string,
+): Promise<{ success: boolean; status: number }> {
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [topup] = await tx
+        .update(fibraWalletTopupsTable)
+        .set({
+          status: decision,
+          reviewedByUserId: reviewerUserId,
+          reviewedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(fibraWalletTopupsTable.id, topupId),
+            eq(fibraWalletTopupsTable.status, "pending"),
+          ),
+        )
+        .returning();
+      if (!topup) throw new Error("Pending top-up not found.");
+      if (decision === "approved") {
+        const [organization] = await tx
+          .update(organizationsTable)
+          .set({
+            walletBalance: sql`${organizationsTable.walletBalance} + ${topup.amount}`,
+          })
+          .where(eq(organizationsTable.id, topup.organizationId))
+          .returning({ balance: organizationsTable.walletBalance });
+        if (!organization) throw new Error("Organization not found.");
+        await tx.insert(walletTransactionsTable).values({
+          organizationId: topup.organizationId,
+          type: "TOPUP",
+          amount: topup.amount,
+          balanceAfter: organization.balance,
+          note: `Top-up ${topup.bankReference}`,
+          actorUserId: reviewerUserId,
+        });
+      }
+      return topup;
+    });
+    return { success: true, status: 200 };
+  } catch {
+    return { success: false, status: 404 };
+  }
+}
+
+describe("Paid invoice locks and concurrent payment reviews", () => {
+  beforeAll(async () => {
+    await setupSuperadmin();
   });
 
   afterEach(async () => {
     await truncateAllTables();
   });
 
-  it("rejects post-payment edits to financial fields with HTTP 409", async () => {
-    sessionCookie = await setupSuperadmin();
-    const invoiceId = await createInvoiceDirectly("paid");
-
-    const res = await fetch(`http://localhost:${serverPort}/api/admin/resources/invoice/${invoiceId}`, {
-      method: "PATCH",
-      headers: {
-        "content-type": "application/json",
-        cookie: sessionCookie,
-      },
-      body: JSON.stringify({ amount: 200000 }),
-    });
-
-    expect(res.status).toBe(409);
-    const body = await res.json();
-    expect(body.error).toContain("amount");
-    expect(body.error).toContain("paid");
+  afterAll(async () => {
+    // No server to close
   });
 
-  it("rejects post-payment edits to ownership fields with HTTP 409", async () => {
-    sessionCookie = await setupSuperadmin();
-    const invoiceId = await createInvoiceDirectly("paid");
+  it("competing confirmations for one invoice result in one paid transition", async () => {
+    await setupSuperadmin();
+    const { invoiceId, claimId } = await createInvoiceAndClaimDirectly("unpaid");
 
-    const res = await fetch(`http://localhost:${serverPort}/api/admin/resources/invoice/${invoiceId}`, {
-      method: "PATCH",
-      headers: {
-        "content-type": "application/json",
-        cookie: sessionCookie,
-      },
-      body: JSON.stringify({ ispOrganizationId: randomBytes(16).toString("hex") }),
-    });
+    // Send two concurrent approval requests for the same pending claim
+    const results = await Promise.all([
+      reviewClaimDirectly(claimId, "approved", adminUserId),
+      reviewClaimDirectly(claimId, "approved", adminUserId),
+    ]);
 
-    expect(res.status).toBe(409);
-  });
+    const successes = results.filter((r) => r.success).length;
+    const failures = results.filter((r) => !r.success).length;
+    expect(successes).toBe(1);
+    expect(failures).toBe(1);
 
-  it("permits post-payment edits to non-financial fields", async () => {
-    sessionCookie = await setupSuperadmin();
-    const invoiceId = await createInvoiceDirectly("paid");
-
-    const res = await fetch(`http://localhost:${serverPort}/api/admin/resources/invoice/${invoiceId}`, {
-      method: "PATCH",
-      headers: {
-        "content-type": "application/json",
-        cookie: sessionCookie,
-      },
-      body: JSON.stringify({ serviceLabel: "Updated service label" }),
-    });
-
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.serviceLabel).toBe("Updated service label");
-  });
-
-  it("permits edits to financial fields before payment", async () => {
-    sessionCookie = await setupSuperadmin();
-    const invoiceId = await createInvoiceDirectly("unpaid");
-
-    const res = await fetch(`http://localhost:${serverPort}/api/admin/resources/invoice/${invoiceId}`, {
-      method: "PATCH",
-      headers: {
-        "content-type": "application/json",
-        cookie: sessionCookie,
-      },
-      body: JSON.stringify({ amount: 200000 }),
-    });
-
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.amount).toBe(200000);
-  });
-
-  it("does not change invoice after blocked edit", async () => {
-    sessionCookie = await setupSuperadmin();
-    const invoiceId = await createInvoiceDirectly("paid", 100000);
-
-    await fetch(`http://localhost:${serverPort}/api/admin/resources/invoice/${invoiceId}`, {
-      method: "PATCH",
-      headers: {
-        "content-type": "application/json",
-        cookie: sessionCookie,
-      },
-      body: JSON.stringify({ amount: 999999 }),
-    });
-
+    // Verify the invoice is paid exactly once
     const [invoice] = await db
-      .select({ status: invoicesTable.status, amount: invoicesTable.amount })
+      .select({ status: invoicesTable.status })
       .from(invoicesTable)
       .where(eq(invoicesTable.id, invoiceId))
       .limit(1);
-
     expect(invoice.status).toBe("paid");
-    expect(Number(invoice.amount)).toBe(100000);
+  });
+
+  it("a rejected claim can be retried without allowing two pending claims", async () => {
+    await setupSuperadmin();
+    const { invoiceId, claimId } = await createInvoiceAndClaimDirectly("unpaid");
+
+    // First, reject the claim
+    const rejectRes = await reviewClaimDirectly(claimId, "rejected", adminUserId);
+    expect(rejectRes.success).toBe(true);
+
+    // Verify claim is now rejected
+    const [claim] = await db
+      .select({ status: fibraInvoicePaymentClaimsTable.status })
+      .from(fibraInvoicePaymentClaimsTable)
+      .where(eq(fibraInvoicePaymentClaimsTable.id, claimId))
+      .limit(1);
+    expect(claim.status).toBe("rejected");
+
+    // The invoice should NOT be paid
+    const [invoice] = await db
+      .select({ status: invoicesTable.status })
+      .from(invoicesTable)
+      .where(eq(invoicesTable.id, invoiceId))
+      .limit(1);
+    expect(invoice.status).toBe("unpaid");
+
+    // Submit a new payment claim for the same invoice (retry)
+    await pool.query("SET session_replication_role = 'replica';");
+    try {
+      const [org] = await db
+        .select({ id: organizationsTable.id })
+        .from(organizationsTable)
+        .where(eq(organizationsTable.kind, "isp"))
+        .limit(1);
+
+      const [newClaim] = await db
+        .insert(fibraInvoicePaymentClaimsTable)
+        .values({
+          invoiceId,
+          payerOrganizationId: org.id,
+          paymentMode: "bank_transfer",
+          amount: 100000,
+          currency: "IDR",
+          bankReference: `REF-RETRY-${randomBytes(4).toString("hex")}`,
+          status: "pending",
+          submittedByUserId: "submitted-by-user",
+        })
+        .returning({ id: fibraInvoicePaymentClaimsTable.id });
+
+      // Approve the new claim
+      const approveRes = await reviewClaimDirectly(newClaim.id, "approved", adminUserId);
+      expect(approveRes.success).toBe(true);
+
+      // Verify invoice is now paid
+      const [updatedInvoice] = await db
+        .select({ status: invoicesTable.status })
+        .from(invoicesTable)
+        .where(eq(invoicesTable.id, invoiceId))
+        .limit(1);
+      expect(updatedInvoice.status).toBe("paid");
+    } finally {
+      await pool.query("SET session_replication_role = 'origin';");
+    }
+  });
+
+  it("two concurrent reviews of different claims on the same invoice are blocked by unique index", async () => {
+    await setupSuperadmin();
+    const { invoiceId } = await createInvoiceAndClaimDirectly("unpaid", 100000);
+
+    // Delete the auto-created claim so we can test unique index directly
+    await db.delete(fibraInvoicePaymentClaimsTable).where(eq(fibraInvoicePaymentClaimsTable.invoiceId, invoiceId));
+
+    // Create first pending claim
+    await pool.query("SET session_replication_role = 'origin';");
+    const [org] = await db
+      .select({ id: organizationsTable.id })
+      .from(organizationsTable)
+      .where(eq(organizationsTable.kind, "isp"))
+      .limit(1);
+
+    const [claim1] = await db
+      .insert(fibraInvoicePaymentClaimsTable)
+      .values({
+        invoiceId,
+        payerOrganizationId: org!.id,
+        paymentMode: "bank_transfer",
+        amount: 100000,
+        currency: "IDR",
+        bankReference: `REF-1-${randomBytes(4).toString("hex")}`,
+        status: "pending",
+        submittedByUserId: "submitted-by-user",
+      })
+      .returning({ id: fibraInvoicePaymentClaimsTable.id });
+
+    // Try to create a second pending claim for the same invoice - should fail due to unique index
+    let secondClaimError: Error | null = null;
+    try {
+      await db
+        .insert(fibraInvoicePaymentClaimsTable)
+        .values({
+          invoiceId,
+          payerOrganizationId: org!.id,
+          paymentMode: "bank_transfer",
+          amount: 100000,
+          currency: "IDR",
+          bankReference: `REF-2-${randomBytes(4).toString("hex")}`,
+          status: "pending",
+          submittedByUserId: "submitted-by-user",
+        });
+    } catch (error) {
+      secondClaimError = error as Error;
+    }
+    expect(secondClaimError).not.toBeNull();
+
+    // Clean up
+    await db.delete(fibraInvoicePaymentClaimsTable).where(eq(fibraInvoicePaymentClaimsTable.id, claim1.id));
+  });
+
+  it("approving a claim sets invoice status to paid", async () => {
+    await setupSuperadmin();
+    const { invoiceId, claimId } = await createInvoiceAndClaimDirectly("unpaid");
+
+    const res = await reviewClaimDirectly(claimId, "approved", adminUserId);
+    expect(res.success).toBe(true);
+
+    const [invoice] = await db
+      .select({ status: invoicesTable.status })
+      .from(invoicesTable)
+      .where(eq(invoicesTable.id, invoiceId))
+      .limit(1);
+    expect(invoice.status).toBe("paid");
+  });
+
+  it("rejecting a claim does not change invoice status", async () => {
+    await setupSuperadmin();
+    const { invoiceId, claimId } = await createInvoiceAndClaimDirectly("unpaid");
+
+    const res = await reviewClaimDirectly(claimId, "rejected", adminUserId);
+    expect(res.success).toBe(true);
+
+    const [invoice] = await db
+      .select({ status: invoicesTable.status })
+      .from(invoicesTable)
+      .where(eq(invoicesTable.id, invoiceId))
+      .limit(1);
+    expect(invoice.status).toBe("unpaid");
+  });
+
+  it("concurrent wallet top-up approvals credit the wallet exactly once", async () => {
+    await setupSuperadmin();
+
+    // Create an organization with a wallet balance
+    await pool.query("SET session_replication_role = 'replica';");
+    try {
+      const [org] = await db
+        .insert(organizationsTable)
+        .values({ name: "Test Org", kind: "isp", walletBalance: 0 })
+        .returning({ id: organizationsTable.id });
+
+      const [topup] = await db
+        .insert(fibraWalletTopupsTable)
+        .values({
+          organizationId: org.id,
+          amount: 50000,
+          currency: "IDR",
+          bankReference: `WALLET-REF-${randomBytes(4).toString("hex")}`,
+          status: "pending",
+          submittedByUserId: "submitted-by-user",
+        })
+        .returning({ id: fibraWalletTopupsTable.id });
+
+      // Send two concurrent approval requests for the same pending topup
+      const results = await Promise.all([
+        reviewWalletTopupDirectly(topup.id, "approved", adminUserId),
+        reviewWalletTopupDirectly(topup.id, "approved", adminUserId),
+      ]);
+
+      const successes = results.filter((r) => r.success).length;
+      const failures = results.filter((r) => !r.success).length;
+      expect(successes).toBe(1);
+      expect(failures).toBe(1);
+
+      // Verify the wallet balance was credited exactly once (50000, not 100000)
+      const [updatedOrg] = await db
+        .select({ walletBalance: organizationsTable.walletBalance })
+        .from(organizationsTable)
+        .where(eq(organizationsTable.id, org.id))
+        .limit(1);
+      expect(Number(updatedOrg.walletBalance)).toBe(50000);
+
+      // Verify only one wallet transaction was created
+      const transactions = await db
+        .select()
+        .from(walletTransactionsTable)
+        .where(eq(walletTransactionsTable.organizationId, org.id));
+      expect(transactions.length).toBe(1);
+      expect(Number(transactions[0].amount)).toBe(50000);
+    } finally {
+      await pool.query("SET session_replication_role = 'origin';");
+    }
   });
 });

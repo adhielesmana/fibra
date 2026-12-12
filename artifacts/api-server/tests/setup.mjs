@@ -122,6 +122,37 @@ async function createSchema() {
         note text,
         sent_at timestamptz NOT NULL DEFAULT now()
       );
+      CREATE TABLE IF NOT EXISTS fibra_invoice_payment_claims (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        invoice_id uuid NOT NULL REFERENCES fibra_invoices(id) ON DELETE CASCADE,
+        payer_organization_id uuid NOT NULL REFERENCES fibra_organizations(id) ON DELETE RESTRICT,
+        payment_mode text NOT NULL,
+        amount numeric(14, 2) NOT NULL,
+        currency text NOT NULL,
+        bank_reference text NOT NULL,
+        status text NOT NULL DEFAULT 'pending',
+        submitted_by_user_id text NOT NULL,
+        reviewed_by_user_id text,
+        review_note text,
+        submitted_at timestamptz NOT NULL DEFAULT now(),
+        reviewed_at timestamptz
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS fibra_invoice_payment_claim_pending_idx ON fibra_invoice_payment_claims (invoice_id) WHERE status = 'pending';
+      CREATE TABLE IF NOT EXISTS fibra_wallet_topups (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        organization_id uuid NOT NULL REFERENCES fibra_organizations(id) ON DELETE RESTRICT,
+        amount numeric(14, 2) NOT NULL,
+        currency text NOT NULL DEFAULT 'IDR',
+        bank_reference text NOT NULL,
+        status text NOT NULL DEFAULT 'pending',
+        submitted_by_user_id text NOT NULL,
+        reviewed_by_user_id text,
+        review_note text,
+        ledger_transaction_id uuid,
+        submitted_at timestamptz NOT NULL DEFAULT now(),
+        reviewed_at timestamptz
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS fibra_wallet_topup_org_reference_idx ON fibra_wallet_topups (organization_id, bank_reference);
       CREATE TABLE IF NOT EXISTS fibra_orders (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         circuit_id text NOT NULL,
@@ -176,8 +207,10 @@ export async function truncateAllTables() {
       "fibra_platform_admin_audit",
       "fibra_platform_admins",
       "fibra_wallet_transactions",
+      "fibra_wallet_topups",
       "fibra_order_events",
       "fibra_orders",
+      "fibra_invoice_payment_claims",
       "fibra_invoice_reminders",
       "fibra_invoices",
       "fibra_subscriptions",
