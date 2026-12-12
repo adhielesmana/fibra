@@ -1065,3 +1065,13 @@ export const BulkCoverageResponseItem = zod.object({
 export const BulkCoverageResponse = zod.array(BulkCoverageResponseItem)
 
 
+/**
+ * @summary Download provider settlement report as CSV
+ */
+export const ExportProviderSettlementParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ExportProviderSettlementResponse = zod.unknown()
+
+

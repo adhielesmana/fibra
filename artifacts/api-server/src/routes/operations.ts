@@ -4,7 +4,10 @@ import {
   db,
   demarcationsTable,
   fibraBusinessProfilesTable,
+  fibraInvoicePaymentClaimsTable,
   fibraProviderSettingsTable,
+  fibraSettlementsTable,
+  invoicesTable,
   membershipsTable,
   odpsTable,
   organizationsTable,
@@ -483,6 +486,77 @@ router.post("/coverage/bulk", async (req, res): Promise<void> => {
     return { id, coverage: findCoverage(listings, lat, lng, maxDrop) };
   });
   res.json(results);
+});
+
+router.get("/settlements/:id/export", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res, "provider");
+  if (!context) return;
+  const settlementId = req.params.id;
+  if (typeof settlementId !== "string") {
+    fail(res, 400, "A valid settlement ID is required.");
+    return;
+  }
+  const [settlement] = await db
+    .select({
+      id: fibraSettlementsTable.id,
+      providerOrganizationId: fibraSettlementsTable.providerOrganizationId,
+      periodStart: fibraSettlementsTable.periodStart,
+      periodEnd: fibraSettlementsTable.periodEnd,
+      grossAmount: fibraSettlementsTable.grossAmount,
+      platformFee: fibraSettlementsTable.platformFee,
+      slaPenalty: fibraSettlementsTable.slaPenalty,
+      netAmount: fibraSettlementsTable.netAmount,
+      currency: fibraSettlementsTable.currency,
+      status: fibraSettlementsTable.status,
+      bankReference: fibraSettlementsTable.bankReference,
+      releasedAt: fibraSettlementsTable.releasedAt,
+      createdAt: fibraSettlementsTable.createdAt,
+    })
+    .from(fibraSettlementsTable)
+    .where(
+      and(
+        eq(fibraSettlementsTable.id, settlementId),
+        eq(fibraSettlementsTable.providerOrganizationId, context.workspace.id),
+      ),
+    )
+    .limit(1);
+  if (!settlement) {
+    fail(res, 404, "Settlement not found in this workspace.");
+    return;
+  }
+  const [provider] = await db
+    .select({ name: organizationsTable.name })
+    .from(organizationsTable)
+    .where(eq(organizationsTable.id, context.workspace.id))
+    .limit(1);
+
+  const csvHeader =
+    "Settlement ID,Provider,Period Start,Period End,Gross Amount,Platform Fee,SLA Penalty,Net Amount,Currency,Status,Bank Reference,Released At,Created At\n";
+  const csvRow = [
+    settlement.id,
+    provider?.name ?? "",
+    settlement.periodStart,
+    settlement.periodEnd,
+    settlement.grossAmount,
+    settlement.platformFee,
+    settlement.slaPenalty,
+    settlement.netAmount,
+    settlement.currency,
+    settlement.status,
+    settlement.bankReference ?? "",
+    settlement.releasedAt ?? "",
+    settlement.createdAt,
+  ]
+    .map((v) => (v == null ? "" : String(v).includes(",") ? `"${String(v)}"` : String(v)))
+    .join(",");
+  const csv = csvHeader + csvRow;
+
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="settlement-${settlementId.slice(0, 8)}.csv"`,
+  );
+  res.send(csv);
 });
 
 export default router;

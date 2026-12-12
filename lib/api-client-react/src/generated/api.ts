@@ -3812,3 +3812,105 @@ export const useBulkCoverage = <TError = ErrorType<BadRequestResponse | Unauthor
       return useMutation(getBulkCoverageMutationOptions(options), queryClient);
     }
 
+export const getExportProviderSettlementUrl = (id: string,) => {
+
+
+
+
+  return `/api/operations/settlements/${id}/export`
+}
+
+/**
+ * @summary Download provider settlement report as CSV
+ */
+export const exportProviderSettlement = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getExportProviderSettlementUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportProviderSettlementQueryKey = (id: string,) => {
+    const queryKey = [
+    `/api/operations/settlements/${id}/export`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>;
+    }
+
+
+export const getExportProviderSettlementQueryOptions = <TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportProviderSettlementQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportProviderSettlement>>> = ({ signal }) => exportProviderSettlement(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> }
+}
+
+export type ExportProviderSettlementQueryResult = NonNullable<Awaited<ReturnType<typeof exportProviderSettlement>>>
+export type ExportProviderSettlementQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+/** @summary Download provider settlement report as CSV */
+export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportProviderSettlement>>,
+          TError,
+          Awaited<ReturnType<typeof exportProviderSettlement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> }
+/** @summary Download provider settlement report as CSV */
+export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportProviderSettlement>>,
+          TError,
+          Awaited<ReturnType<typeof exportProviderSettlement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> }
+/** @summary Download provider settlement report as CSV */
+export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> }
+/** @summary Download provider settlement report as CSV */
+export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> } {
+
+  const queryOptions = getExportProviderSettlementQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
