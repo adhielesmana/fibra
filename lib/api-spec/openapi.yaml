@@ -991,6 +991,38 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /admin/wallet/export:
+    get:
+      operationId: exportWalletTopups
+      tags: [admin]
+      summary: Export wallet top-up requests and review decisions as CSV
+      responses:
+        "200":
+          description: Wallet top-ups CSV export
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/referrals/export:
+    get:
+      operationId: exportReferralRewards
+      tags: [admin]
+      summary: Export referral rewards as CSV
+      responses:
+        "200":
+          description: Referral rewards CSV export
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     Id:

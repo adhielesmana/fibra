@@ -1075,3 +1075,15 @@ export const ExportProviderSettlementParams = zod.object({
 export const ExportProviderSettlementResponse = zod.unknown()
 
 
+/**
+ * @summary Export wallet top-up requests and review decisions as CSV
+ */
+export const ExportWalletTopupsResponse = zod.unknown()
+
+
+/**
+ * @summary Export referral rewards as CSV
+ */
+export const ExportReferralRewardsResponse = zod.unknown()
+
+

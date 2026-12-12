@@ -3914,3 +3914,207 @@ export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof ex
 
 
 
+export const getExportWalletTopupsUrl = () => {
+
+
+
+
+  return `/api/admin/wallet/export`
+}
+
+/**
+ * @summary Export wallet top-up requests and review decisions as CSV
+ */
+export const exportWalletTopups = async ( options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getExportWalletTopupsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportWalletTopupsQueryKey = () => {
+    const queryKey = [
+    `/api/admin/wallet/export`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportWalletTopups>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
+    }
+
+
+export const getExportWalletTopupsQueryOptions = <TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportWalletTopupsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportWalletTopups>>> = ({ signal }) => exportWalletTopups({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> }
+}
+
+export type ExportWalletTopupsQueryResult = NonNullable<Awaited<ReturnType<typeof exportWalletTopups>>>
+export type ExportWalletTopupsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+/** @summary Export wallet top-up requests and review decisions as CSV */
+export function useExportWalletTopups<TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportWalletTopups>>,
+          TError,
+          Awaited<ReturnType<typeof exportWalletTopups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> }
+/** @summary Export wallet top-up requests and review decisions as CSV */
+export function useExportWalletTopups<TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportWalletTopups>>,
+          TError,
+          Awaited<ReturnType<typeof exportWalletTopups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> }
+/** @summary Export wallet top-up requests and review decisions as CSV */
+export function useExportWalletTopups<TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> }
+/** @summary Export wallet top-up requests and review decisions as CSV */
+export function useExportWalletTopups<TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> } {
+
+  const queryOptions = getExportWalletTopupsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getExportReferralRewardsUrl = () => {
+
+
+
+
+  return `/api/admin/referrals/export`
+}
+
+/**
+ * @summary Export referral rewards as CSV
+ */
+export const exportReferralRewards = async ( options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getExportReferralRewardsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportReferralRewardsQueryKey = () => {
+    const queryKey = [
+    `/api/admin/referrals/export`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportReferralRewards>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
+    }
+
+
+export const getExportReferralRewardsQueryOptions = <TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportReferralRewardsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportReferralRewards>>> = ({ signal }) => exportReferralRewards({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> }
+}
+
+export type ExportReferralRewardsQueryResult = NonNullable<Awaited<ReturnType<typeof exportReferralRewards>>>
+export type ExportReferralRewardsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+/** @summary Export referral rewards as CSV */
+export function useExportReferralRewards<TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportReferralRewards>>,
+          TError,
+          Awaited<ReturnType<typeof exportReferralRewards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> }
+/** @summary Export referral rewards as CSV */
+export function useExportReferralRewards<TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportReferralRewards>>,
+          TError,
+          Awaited<ReturnType<typeof exportReferralRewards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> }
+/** @summary Export referral rewards as CSV */
+export function useExportReferralRewards<TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> }
+/** @summary Export referral rewards as CSV */
+export function useExportReferralRewards<TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> } {
+
+  const queryOptions = getExportReferralRewardsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+

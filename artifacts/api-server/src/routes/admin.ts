@@ -1,10 +1,12 @@
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Router, type IRouter, type RequestHandler } from "express";
 import {
   db,
   demarcationsTable,
   fibraBusinessProfilesTable,
   fibraInvoicePaymentClaimsTable,
+  fibraReferralsTable,
   fibraWalletTopupsTable,
   invoiceRemindersTable,
   invoicesTable,
@@ -806,6 +808,107 @@ router.post("/invoice-payments/:id/review", async (req, res): Promise<void> => {
     }
     throw error;
   }
+});
+
+router.get("/wallet/export", async (_req, res): Promise<void> => {
+  const rows = await db
+    .select({
+      id: fibraWalletTopupsTable.id,
+      organizationId: fibraWalletTopupsTable.organizationId,
+      organizationName: organizationsTable.name,
+      amount: fibraWalletTopupsTable.amount,
+      currency: fibraWalletTopupsTable.currency,
+      bankReference: fibraWalletTopupsTable.bankReference,
+      status: fibraWalletTopupsTable.status,
+      submittedByUserId: fibraWalletTopupsTable.submittedByUserId,
+      reviewedByUserId: fibraWalletTopupsTable.reviewedByUserId,
+      reviewNote: fibraWalletTopupsTable.reviewNote,
+      submittedAt: fibraWalletTopupsTable.submittedAt,
+      reviewedAt: fibraWalletTopupsTable.reviewedAt,
+    })
+    .from(fibraWalletTopupsTable)
+    .innerJoin(organizationsTable, eq(fibraWalletTopupsTable.organizationId, organizationsTable.id))
+    .orderBy(desc(fibraWalletTopupsTable.submittedAt));
+
+  const csvHeader =
+    "Top-up ID,Workspace,Amount,Currency,Bank Reference,Status,Submitted By,Reviewed By,Review Note,Submitted At,Reviewed At\n";
+  const csvRows = rows.map((row) =>
+    [
+      row.id,
+      row.organizationName,
+      row.amount,
+      row.currency,
+      row.bankReference,
+      row.status,
+      row.submittedByUserId,
+      row.reviewedByUserId ?? "",
+      row.reviewNote ?? "",
+      row.submittedAt,
+      row.reviewedAt ?? "",
+    ]
+      .map((v) => (v == null ? "" : String(v).includes(",") ? `"${String(v)}"` : String(v)))
+      .join(","),
+  );
+  const csv = csvHeader + csvRows.join("\n");
+
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader("Content-Disposition", 'attachment; filename="wallet-topups-export.csv"');
+  res.send(csv);
+});
+
+router.get("/referrals/export", async (_req, res): Promise<void> => {
+  const referredOrgs = alias(organizationsTable, "referred_organizations");
+  const rows = await db
+    .select({
+      id: fibraReferralsTable.id,
+      referrerOrganizationId: fibraReferralsTable.referrerOrganizationId,
+      referrerName: organizationsTable.name,
+      referredOrganizationId: fibraReferralsTable.referredOrganizationId,
+      referredName: referredOrgs.name,
+      referralCode: fibraReferralsTable.referralCode,
+      rewardAmount: fibraReferralsTable.rewardAmount,
+      currency: fibraReferralsTable.currency,
+      status: fibraReferralsTable.status,
+      firstPaymentReference: fibraReferralsTable.firstPaymentReference,
+      rewardLedgerTransactionId: fibraReferralsTable.rewardLedgerTransactionId,
+      createdAt: fibraReferralsTable.createdAt,
+      firstPaymentAt: fibraReferralsTable.firstPaymentAt,
+    })
+    .from(fibraReferralsTable)
+    .innerJoin(
+      organizationsTable,
+      eq(fibraReferralsTable.referrerOrganizationId, organizationsTable.id),
+    )
+    .innerJoin(
+      referredOrgs,
+      eq(fibraReferralsTable.referredOrganizationId, referredOrgs.id),
+    )
+    .orderBy(desc(fibraReferralsTable.createdAt));
+
+  const csvHeader =
+    "Referral ID,Referrer Workspace,Referred Workspace,Referral Code,Reward Amount,Currency,Status,First Payment Reference,Reward Ledger Transaction ID,Created At,First Payment At\n";
+  const csvRows = rows.map((row) =>
+    [
+      row.id,
+      row.referrerName,
+      row.referredName,
+      row.referralCode,
+      row.rewardAmount,
+      row.currency,
+      row.status,
+      row.firstPaymentReference ?? "",
+      row.rewardLedgerTransactionId ?? "",
+      row.createdAt,
+      row.firstPaymentAt ?? "",
+    ]
+      .map((v) => (v == null ? "" : String(v).includes(",") ? `"${String(v)}"` : String(v)))
+      .join(","),
+  );
+  const csv = csvHeader + csvRows.join("\n");
+
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader("Content-Disposition", 'attachment; filename="referral-rewards-export.csv"');
+  res.send(csv);
 });
 
 export default router;
