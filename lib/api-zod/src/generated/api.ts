@@ -1276,3 +1276,32 @@ export const DeleteProviderFeeExportPresetParams = zod.object({
 export const DeleteProviderFeeExportPresetResponse = zod.void()
 
 
+/**
+ * @summary Resolve a provider fee dispute (uphold or dismiss)
+ */
+export const ResolveProviderFeeDisputeParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const resolveProviderFeeDisputeBodyNoteMax = 500;
+
+
+
+export const ResolveProviderFeeDisputeBody = zod.object({
+  "resolution": zod.enum(['upheld', 'dismissed']),
+  "note": zod.string().max(resolveProviderFeeDisputeBodyNoteMax).nullish()
+})
+
+export const ResolveProviderFeeDisputeResponse = zod.object({
+  "id": zod.uuid(),
+  "receivableId": zod.uuid(),
+  "reason": zod.string(),
+  "status": zod.string(),
+  "resolution": zod.string(),
+  "resolutionNote": zod.string().nullish(),
+  "resolvedByUserId": zod.string(),
+  "resolvedAt": zod.coerce.date(),
+  "feePayable": zod.boolean()
+})
+
+

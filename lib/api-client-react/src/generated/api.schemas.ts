@@ -887,6 +887,36 @@ export interface ReminderScheduleInput {
   isEnabled?: boolean;
 }
 
+export type ProviderFeeDisputeResolveInputResolution = typeof ProviderFeeDisputeResolveInputResolution[keyof typeof ProviderFeeDisputeResolveInputResolution];
+
+
+export const ProviderFeeDisputeResolveInputResolution = {
+  upheld: 'upheld',
+  dismissed: 'dismissed',
+} as const;
+
+export interface ProviderFeeDisputeResolveInput {
+  resolution: ProviderFeeDisputeResolveInputResolution;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface ProviderFeeDisputeResolveResult {
+  id: string;
+  receivableId: string;
+  reason: string;
+  status: string;
+  resolution: string;
+  /** @nullable */
+  resolutionNote?: string | null;
+  resolvedByUserId: string;
+  resolvedAt: string;
+  feePayable: boolean;
+}
+
 /**
  * Invalid request
  */

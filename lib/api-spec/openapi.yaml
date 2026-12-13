@@ -1228,6 +1228,36 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /admin/provider-fees/disputes/{id}/resolve:
+    post:
+      operationId: resolveProviderFeeDispute
+      tags: [admin]
+      summary: Resolve a provider fee dispute (uphold or dismiss)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderFeeDisputeResolveInput"
+      responses:
+        "200":
+          description: Dispute resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFeeDisputeResolveResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   parameters:
     Id:
@@ -1908,4 +1938,23 @@ components:
         daysOffset: { type: integer }
         isEnabled: { type: boolean }
       required: [checkpointName, daysOffset]
+    ProviderFeeDisputeResolveInput:
+      type: object
+      properties:
+        resolution: { type: string, enum: [upheld, dismissed] }
+        note: { type: string, maxLength: 500, nullable: true }
+      required: [resolution]
+    ProviderFeeDisputeResolveResult:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        receivableId: { type: string, format: uuid }
+        reason: { type: string }
+        status: { type: string }
+        resolution: { type: string }
+        resolutionNote: { type: string, nullable: true }
+        resolvedByUserId: { type: string }
+        resolvedAt: { type: string, format: date-time }
+        feePayable: { type: boolean }
+      required: [id, receivableId, reason, status, resolution, resolvedByUserId, resolvedAt, feePayable]
 

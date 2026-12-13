@@ -7,6 +7,7 @@ import {
   fibraBusinessProfilesTable,
   fibraInvoicePaymentClaimsTable,
   fibraInvoiceRefundsTable,
+  fibraProviderFeeDisputesTable,
   fibraProviderFeeExportPresetsTable,
   fibraProviderFeeReceivablesTable,
   fibraReferralsTable,
@@ -1147,6 +1148,67 @@ router.delete("/provider-fees/presets/:id", async (req, res): Promise<void> => {
       .returning();
     if (!deleted) throw new AdminRequestError(404, "Preset not found.");
     res.sendStatus(204);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.post("/provider-fees/disputes/:id/resolve", async (req, res): Promise<void> => {
+  try {
+    const id = req.params.id;
+    if (!UUID_RE.test(id)) throw new AdminRequestError(400, "A valid dispute ID is required.");
+    const body = isObject(req.body) ? req.body : {};
+    const resolution = body.resolution;
+    if (resolution !== "upheld" && resolution !== "dismissed") {
+      throw new AdminRequestError(400, "resolution must be upheld or dismissed.");
+    }
+    const resolutionNote = typeof body.note === "string" ? body.note.trim().slice(0, 500) : null;
+    const userId = actorId(res);
+    const now = new Date();
+    const result = await db.transaction(async (tx) => {
+      const [dispute] = await tx
+        .select()
+        .from(fibraProviderFeeDisputesTable)
+        .where(eq(fibraProviderFeeDisputesTable.id, id))
+        .limit(1);
+      if (!dispute) throw new AdminRequestError(404, "Dispute not found.");
+      if (dispute.status !== "pending") {
+        throw new AdminRequestError(409, "Dispute is already resolved.");
+      }
+      const [receivable] = await tx
+        .select()
+        .from(fibraProviderFeeReceivablesTable)
+        .where(eq(fibraProviderFeeReceivablesTable.id, dispute.receivableId))
+        .limit(1);
+      if (!receivable) throw new AdminRequestError(404, "Receivable not found.");
+      const feePayable = resolution === "upheld" ? receivable.status === "outstanding" : false;
+      const [updated] = await tx
+        .update(fibraProviderFeeDisputesTable)
+        .set({
+          status: "resolved",
+          resolution,
+          resolutionNote,
+          resolvedByUserId: userId,
+          resolvedAt: now,
+        })
+        .where(eq(fibraProviderFeeDisputesTable.id, id))
+        .returning();
+      await tx.update(fibraProviderFeeReceivablesTable)
+        .set({ status: feePayable ? "outstanding" : "disputed" })
+        .where(eq(fibraProviderFeeReceivablesTable.id, dispute.receivableId));
+      await audit(tx, userId, "update", "fee_dispute", id, {
+        resolution,
+        resolutionNote,
+        receivableId: receivable.id,
+        invoiceId: receivable.invoiceId,
+      });
+      return { ...updated, feePayable, receivable };
+    });
+    res.json(result);
   } catch (error) {
     if (error instanceof AdminRequestError) {
       res.status(error.status).json({ error: error.message });

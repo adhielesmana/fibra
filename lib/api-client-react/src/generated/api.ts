@@ -58,6 +58,8 @@ import type {
   OdpUpdate,
   PriceRule,
   PriceRuleInput,
+  ProviderFeeDisputeResolveInput,
+  ProviderFeeDisputeResolveResult,
   ProviderFeeExportPreset,
   ProviderFeeExportPresetInput,
   ProviderInventory,
@@ -4870,5 +4872,78 @@ export const useDeleteProviderFeeExportPreset = <TError = ErrorType<Unauthorized
         TContext
       > => {
       return useMutation(getDeleteProviderFeeExportPresetMutationOptions(options), queryClient);
+    }
+
+export const getResolveProviderFeeDisputeUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/provider-fees/disputes/${id}/resolve`
+}
+
+/**
+ * @summary Resolve a provider fee dispute (uphold or dismiss)
+ */
+export const resolveProviderFeeDispute = async (id: string,
+    providerFeeDisputeResolveInput: ProviderFeeDisputeResolveInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeDisputeResolveResult> => {
+
+  return customFetch<ProviderFeeDisputeResolveResult>(getResolveProviderFeeDisputeUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(providerFeeDisputeResolveInput)
+  }
+);}
+
+
+
+
+
+export const getResolveProviderFeeDisputeMutationKey = () => ['resolveProviderFeeDispute'] as const;
+
+export const getResolveProviderFeeDisputeMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveProviderFeeDispute>>, TError,ResolveProviderFeeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveProviderFeeDispute>>, TError,ResolveProviderFeeDisputeMutationVariables, TContext> => {
+
+const mutationKey = getResolveProviderFeeDisputeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveProviderFeeDispute>>, ResolveProviderFeeDisputeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resolveProviderFeeDispute(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveProviderFeeDisputeMutationResult = NonNullable<Awaited<ReturnType<typeof resolveProviderFeeDispute>>>
+    export type ResolveProviderFeeDisputeMutationBody = BodyType<ProviderFeeDisputeResolveInput>
+    export type ResolveProviderFeeDisputeMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type ResolveProviderFeeDisputeMutationVariables = {id: string;data: BodyType<ProviderFeeDisputeResolveInput>}
+
+    /** @summary Resolve a provider fee dispute (uphold or dismiss) */
+export const useResolveProviderFeeDispute = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveProviderFeeDispute>>, TError,ResolveProviderFeeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveProviderFeeDispute>>,
+        TError,
+        ResolveProviderFeeDisputeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveProviderFeeDisputeMutationOptions(options), queryClient);
     }
 
