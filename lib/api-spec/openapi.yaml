@@ -1054,6 +1054,36 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /admin/invoice-payments/{id}/refund:
+    post:
+      operationId: recordInvoiceRefund
+      tags: [admin]
+      summary: Record a manual invoice refund without erasing payment history
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceRefundInput"
+      responses:
+        "200":
+          description: Refund recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceRefundResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   parameters:
     Id:
@@ -1675,4 +1705,24 @@ components:
           type: array
           items: { $ref: "#/components/schemas/CoverageListing" }
       required: [id, coverage]
+    InvoiceRefundInput:
+      type: object
+      properties:
+        amount: { type: number, minimum: 0 }
+        currency: { type: string, enum: [IDR] }
+        bankReference: { type: string, minLength: 3, maxLength: 180 }
+        note: { type: string, maxLength: 500, nullable: true }
+      required: [amount, bankReference]
+    InvoiceRefundResult:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        invoicePaymentClaimId: { type: string, format: uuid }
+        amount: { type: number }
+        currency: { type: string }
+        bankReference: { type: string }
+        note: { type: string, nullable: true }
+        refundedByUserId: { type: string }
+        refundedAt: { type: string, format: date-time }
+      required: [id, invoicePaymentClaimId, amount, currency, bankReference, refundedByUserId, refundedAt]
 

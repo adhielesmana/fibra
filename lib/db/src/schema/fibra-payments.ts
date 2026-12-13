@@ -138,3 +138,22 @@ export const fibraProviderFeeDisputesTable = pgTable(
     index("fibra_provider_fee_dispute_status_idx").on(table.status, table.submittedAt),
   ],
 );
+
+export const fibraInvoiceRefundsTable = pgTable(
+  "fibra_invoice_refunds",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    invoicePaymentClaimId: uuid("invoice_payment_claim_id")
+      .notNull()
+      .references(() => fibraInvoicePaymentClaimsTable.id, { onDelete: "restrict" }),
+    amount: numeric("amount", { precision: 14, scale: 2, mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("IDR"),
+    bankReference: text("bank_reference").notNull(),
+    note: text("note"),
+    refundedByUserId: text("refunded_by_user_id").notNull(),
+    refundedAt: timestamp("refunded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("fibra_invoice_refunds_claim_idx").on(table.invoicePaymentClaimId),
+  ],
+);

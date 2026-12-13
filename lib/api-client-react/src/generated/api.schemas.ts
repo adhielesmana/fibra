@@ -801,6 +801,41 @@ export interface CoverageBulkResult {
   coverage: CoverageListing[];
 }
 
+export type InvoiceRefundInputCurrency = typeof InvoiceRefundInputCurrency[keyof typeof InvoiceRefundInputCurrency];
+
+
+export const InvoiceRefundInputCurrency = {
+  IDR: 'IDR',
+} as const;
+
+export interface InvoiceRefundInput {
+  /** @minimum 0 */
+  amount: number;
+  currency?: InvoiceRefundInputCurrency;
+  /**
+     * @minLength 3
+     * @maxLength 180
+     */
+  bankReference: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface InvoiceRefundResult {
+  id: string;
+  invoicePaymentClaimId: string;
+  amount: number;
+  currency: string;
+  bankReference: string;
+  /** @nullable */
+  note?: string | null;
+  refundedByUserId: string;
+  refundedAt: string;
+}
+
 /**
  * Invalid request
  */

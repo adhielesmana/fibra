@@ -6,6 +6,7 @@ import {
   demarcationsTable,
   fibraBusinessProfilesTable,
   fibraInvoicePaymentClaimsTable,
+  fibraInvoiceRefundsTable,
   fibraProviderFeeReceivablesTable,
   fibraReferralsTable,
   fibraWalletTopupsTable,
@@ -991,6 +992,60 @@ router.get("/provider-fees/export", async (_req, res): Promise<void> => {
   res.setHeader("Content-Type", "text/csv");
   res.setHeader("Content-Disposition", 'attachment; filename="provider-fees-export.csv"');
   res.send(csv);
+});
+
+router.post("/invoice-payments/:id/refund", async (req, res): Promise<void> => {
+  try {
+    const id = req.params.id;
+    if (!UUID_RE.test(id)) throw new AdminRequestError(400, "A valid payment ID is required.");
+    const body = isObject(req.body) ? req.body : {};
+    const amount = typeof body.amount === "number" ? body.amount : Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new AdminRequestError(400, "amount must be a positive number.");
+    }
+    const bankReference = typeof body.bankReference === "string" ? body.bankReference.trim().slice(0, 180) : "";
+    if (bankReference.length < 3) {
+      throw new AdminRequestError(400, "Enter the bank transfer reference (at least 3 characters).");
+    }
+    const note = typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 500) : null;
+    const userId = actorId(res);
+    const result = await db.transaction(async (tx) => {
+      const [claim] = await tx
+        .select()
+        .from(fibraInvoicePaymentClaimsTable)
+        .where(eq(fibraInvoicePaymentClaimsTable.id, id))
+        .limit(1);
+      if (!claim) throw new AdminRequestError(404, "Payment claim not found.");
+      if (claim.status !== "approved") {
+        throw new AdminRequestError(409, "Only approved payments can be refunded.");
+      }
+      const [refund] = await tx
+        .insert(fibraInvoiceRefundsTable)
+        .values({
+          invoicePaymentClaimId: claim.id,
+          amount,
+          currency: claim.currency,
+          bankReference,
+          note,
+          refundedByUserId: userId,
+        })
+        .returning();
+      await audit(tx, userId, "update", "invoice_refund", id, {
+        claimId: claim.id,
+        invoiceId: claim.invoiceId,
+        amount,
+        bankReference,
+      });
+      return refund;
+    });
+    res.json(result);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
 });
 
 export default router;

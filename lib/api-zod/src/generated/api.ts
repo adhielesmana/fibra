@@ -1103,3 +1103,38 @@ export const ExportProviderFeesQueryParams = zod.object({
 export const ExportProviderFeesResponse = zod.unknown()
 
 
+/**
+ * @summary Record a manual invoice refund without erasing payment history
+ */
+export const RecordInvoiceRefundParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const recordInvoiceRefundBodyAmountMin = 0;
+
+export const recordInvoiceRefundBodyBankReferenceMin = 3;
+export const recordInvoiceRefundBodyBankReferenceMax = 180;
+
+export const recordInvoiceRefundBodyNoteMax = 500;
+
+
+
+export const RecordInvoiceRefundBody = zod.object({
+  "amount": zod.number().min(recordInvoiceRefundBodyAmountMin),
+  "currency": zod.enum(['IDR']).optional(),
+  "bankReference": zod.string().min(recordInvoiceRefundBodyBankReferenceMin).max(recordInvoiceRefundBodyBankReferenceMax),
+  "note": zod.string().max(recordInvoiceRefundBodyNoteMax).nullish()
+})
+
+export const RecordInvoiceRefundResponse = zod.object({
+  "id": zod.uuid(),
+  "invoicePaymentClaimId": zod.uuid(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "bankReference": zod.string(),
+  "note": zod.string().nullish(),
+  "refundedByUserId": zod.string(),
+  "refundedAt": zod.coerce.date()
+})
+
+
