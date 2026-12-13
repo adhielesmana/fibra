@@ -1138,3 +1138,93 @@ export const RecordInvoiceRefundResponse = zod.object({
 })
 
 
+/**
+ * @summary List saved provider fee export filter presets
+ */
+export const ListProviderFeeExportPresetsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "organizationId": zod.uuid().nullable(),
+  "organizationName": zod.string(),
+  "name": zod.string(),
+  "providerOrganizationId": zod.uuid().nullish(),
+  "providerName": zod.string().nullish(),
+  "startDate": zod.coerce.date().nullish(),
+  "endDate": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListProviderFeeExportPresetsResponse = zod.array(ListProviderFeeExportPresetsResponseItem)
+
+
+/**
+ * @summary Create a saved provider fee export filter preset
+ */
+export const createProviderFeeExportPresetBodyNameMin = 1;
+export const createProviderFeeExportPresetBodyNameMax = 200;
+
+
+
+export const CreateProviderFeeExportPresetBody = zod.object({
+  "name": zod.string().min(createProviderFeeExportPresetBodyNameMin).max(createProviderFeeExportPresetBodyNameMax),
+  "providerOrganizationId": zod.uuid().nullish(),
+  "startDate": zod.coerce.date().nullish(),
+  "endDate": zod.coerce.date().nullish()
+})
+
+export const CreateProviderFeeExportPresetResponse = zod.object({
+  "id": zod.uuid(),
+  "organizationId": zod.uuid().nullable(),
+  "organizationName": zod.string(),
+  "name": zod.string(),
+  "providerOrganizationId": zod.uuid().nullish(),
+  "providerName": zod.string().nullish(),
+  "startDate": zod.coerce.date().nullish(),
+  "endDate": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Rename a saved provider fee export filter preset
+ */
+export const UpdateProviderFeeExportPresetParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const updateProviderFeeExportPresetBodyNameMin = 1;
+export const updateProviderFeeExportPresetBodyNameMax = 200;
+
+
+
+export const UpdateProviderFeeExportPresetBody = zod.object({
+  "name": zod.string().min(updateProviderFeeExportPresetBodyNameMin).max(updateProviderFeeExportPresetBodyNameMax),
+  "providerOrganizationId": zod.uuid().nullish(),
+  "startDate": zod.coerce.date().nullish(),
+  "endDate": zod.coerce.date().nullish()
+})
+
+export const UpdateProviderFeeExportPresetResponse = zod.object({
+  "id": zod.uuid(),
+  "organizationId": zod.uuid().nullable(),
+  "organizationName": zod.string(),
+  "name": zod.string(),
+  "providerOrganizationId": zod.uuid().nullish(),
+  "providerName": zod.string().nullish(),
+  "startDate": zod.coerce.date().nullish(),
+  "endDate": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove a saved provider fee export filter preset
+ */
+export const DeleteProviderFeeExportPresetParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const DeleteProviderFeeExportPresetResponse = zod.void()
+
+

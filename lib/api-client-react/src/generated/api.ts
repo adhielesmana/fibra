@@ -58,6 +58,8 @@ import type {
   OdpUpdate,
   PriceRule,
   PriceRuleInput,
+  ProviderFeeExportPreset,
+  ProviderFeeExportPresetInput,
   ProviderInventory,
   ProviderInventoryImportInput,
   ProviderInventoryImportResult,
@@ -4301,5 +4303,324 @@ export const useRecordInvoiceRefund = <TError = ErrorType<BadRequestResponse | U
         TContext
       > => {
       return useMutation(getRecordInvoiceRefundMutationOptions(options), queryClient);
+    }
+
+export const getListProviderFeeExportPresetsUrl = () => {
+
+
+
+
+  return `/api/admin/provider-fees/presets`
+}
+
+/**
+ * @summary List saved provider fee export filter presets
+ */
+export const listProviderFeeExportPresets = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset[]> => {
+
+  return customFetch<ProviderFeeExportPreset[]>(getListProviderFeeExportPresetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProviderFeeExportPresetsQueryKey = () => {
+    const queryKey = [
+    `/api/admin/provider-fees/presets`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
+    }
+
+
+export const getListProviderFeeExportPresetsQueryOptions = <TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProviderFeeExportPresetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProviderFeeExportPresets>>> = ({ signal }) => listProviderFeeExportPresets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> }
+}
+
+export type ListProviderFeeExportPresetsQueryResult = NonNullable<Awaited<ReturnType<typeof listProviderFeeExportPresets>>>
+export type ListProviderFeeExportPresetsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+/** @summary List saved provider fee export filter presets */
+export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProviderFeeExportPresets>>,
+          TError,
+          Awaited<ReturnType<typeof listProviderFeeExportPresets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> }
+/** @summary List saved provider fee export filter presets */
+export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProviderFeeExportPresets>>,
+          TError,
+          Awaited<ReturnType<typeof listProviderFeeExportPresets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> }
+/** @summary List saved provider fee export filter presets */
+export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> }
+/** @summary List saved provider fee export filter presets */
+export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> } {
+
+  const queryOptions = getListProviderFeeExportPresetsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateProviderFeeExportPresetUrl = () => {
+
+
+
+
+  return `/api/admin/provider-fees/presets`
+}
+
+/**
+ * @summary Create a saved provider fee export filter preset
+ */
+export const createProviderFeeExportPreset = async (providerFeeExportPresetInput: ProviderFeeExportPresetInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset> => {
+
+  return customFetch<ProviderFeeExportPreset>(getCreateProviderFeeExportPresetUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(providerFeeExportPresetInput)
+  }
+);}
+
+
+
+
+
+export const getCreateProviderFeeExportPresetMutationKey = () => ['createProviderFeeExportPreset'] as const;
+
+export const getCreateProviderFeeExportPresetMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext> => {
+
+const mutationKey = getCreateProviderFeeExportPresetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, CreateProviderFeeExportPresetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createProviderFeeExportPreset(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof createProviderFeeExportPreset>>>
+    export type CreateProviderFeeExportPresetMutationBody = BodyType<ProviderFeeExportPresetInput>
+    export type CreateProviderFeeExportPresetMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type CreateProviderFeeExportPresetMutationVariables = {data: BodyType<ProviderFeeExportPresetInput>}
+
+    /** @summary Create a saved provider fee export filter preset */
+export const useCreateProviderFeeExportPreset = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createProviderFeeExportPreset>>,
+        TError,
+        CreateProviderFeeExportPresetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateProviderFeeExportPresetMutationOptions(options), queryClient);
+    }
+
+export const getUpdateProviderFeeExportPresetUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/provider-fees/presets/${id}`
+}
+
+/**
+ * @summary Rename a saved provider fee export filter preset
+ */
+export const updateProviderFeeExportPreset = async (id: string,
+    providerFeeExportPresetInput: ProviderFeeExportPresetInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset> => {
+
+  return customFetch<ProviderFeeExportPreset>(getUpdateProviderFeeExportPresetUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(providerFeeExportPresetInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateProviderFeeExportPresetMutationKey = () => ['updateProviderFeeExportPreset'] as const;
+
+export const getUpdateProviderFeeExportPresetMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProviderFeeExportPresetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, UpdateProviderFeeExportPresetMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateProviderFeeExportPreset(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>>
+    export type UpdateProviderFeeExportPresetMutationBody = BodyType<ProviderFeeExportPresetInput>
+    export type UpdateProviderFeeExportPresetMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateProviderFeeExportPresetMutationVariables = {id: string;data: BodyType<ProviderFeeExportPresetInput>}
+
+    /** @summary Rename a saved provider fee export filter preset */
+export const useUpdateProviderFeeExportPreset = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProviderFeeExportPreset>>,
+        TError,
+        UpdateProviderFeeExportPresetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProviderFeeExportPresetMutationOptions(options), queryClient);
+    }
+
+export const getDeleteProviderFeeExportPresetUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/provider-fees/presets/${id}`
+}
+
+/**
+ * @summary Remove a saved provider fee export filter preset
+ */
+export const deleteProviderFeeExportPreset = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteProviderFeeExportPresetUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteProviderFeeExportPresetMutationKey = () => ['deleteProviderFeeExportPreset'] as const;
+
+export const getDeleteProviderFeeExportPresetMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext> => {
+
+const mutationKey = getDeleteProviderFeeExportPresetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, DeleteProviderFeeExportPresetMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteProviderFeeExportPreset(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>>
+
+    export type DeleteProviderFeeExportPresetMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type DeleteProviderFeeExportPresetMutationVariables = {id: string}
+
+    /** @summary Remove a saved provider fee export filter preset */
+export const useDeleteProviderFeeExportPreset = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>,
+        TError,
+        DeleteProviderFeeExportPresetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteProviderFeeExportPresetMutationOptions(options), queryClient);
     }
 

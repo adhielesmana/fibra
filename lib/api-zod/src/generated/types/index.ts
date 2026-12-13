@@ -57,6 +57,8 @@ export * from './priceRuleInput';
 export * from './priceRuleInputCurrency';
 export * from './priceRuleInputScope';
 export * from './priceRuleScope';
+export * from './providerFeeExportPreset';
+export * from './providerFeeExportPresetInput';
 export * from './providerInventory';
 export * from './providerInventoryImportError';
 export * from './providerInventoryImportInput';

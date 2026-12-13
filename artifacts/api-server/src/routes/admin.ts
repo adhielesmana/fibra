@@ -7,6 +7,7 @@ import {
   fibraBusinessProfilesTable,
   fibraInvoicePaymentClaimsTable,
   fibraInvoiceRefundsTable,
+  fibraProviderFeeExportPresetsTable,
   fibraProviderFeeReceivablesTable,
   fibraReferralsTable,
   fibraWalletTopupsTable,
@@ -1039,6 +1040,113 @@ router.post("/invoice-payments/:id/refund", async (req, res): Promise<void> => {
       return refund;
     });
     res.json(result);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.get("/provider-fees/presets", async (_req, res): Promise<void> => {
+  // Superadmin context already enforced by router.use(requireSuperadmin)
+  const rows = await db
+    .select({
+      id: fibraProviderFeeExportPresetsTable.id,
+      organizationId: fibraProviderFeeExportPresetsTable.organizationId,
+      organizationName: organizationsTable.name,
+      name: fibraProviderFeeExportPresetsTable.name,
+      providerOrganizationId: fibraProviderFeeExportPresetsTable.providerOrganizationId,
+      providerName: organizationsTable.name,
+      startDate: fibraProviderFeeExportPresetsTable.startDate,
+      endDate: fibraProviderFeeExportPresetsTable.endDate,
+      createdAt: fibraProviderFeeExportPresetsTable.createdAt,
+      updatedAt: fibraProviderFeeExportPresetsTable.updatedAt,
+    })
+    .from(fibraProviderFeeExportPresetsTable)
+    .innerJoin(
+      organizationsTable,
+      eq(fibraProviderFeeExportPresetsTable.organizationId, organizationsTable.id),
+    )
+    .orderBy(desc(fibraProviderFeeExportPresetsTable.createdAt));
+  res.json(rows);
+});
+
+router.post("/provider-fees/presets", async (req, res): Promise<void> => {
+  try {
+    const body = isObject(req.body) ? req.body : {};
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name) throw new AdminRequestError(400, "Preset name is required.");
+    const providerOrganizationId =
+      typeof body.providerOrganizationId === "string" &&
+      UUID_RE.test(body.providerOrganizationId)
+        ? body.providerOrganizationId
+        : null;
+    const startDate =
+      typeof body.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate)
+        ? body.startDate
+        : null;
+    const endDate =
+      typeof body.endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.endDate)
+        ? body.endDate
+        : null;
+    if (startDate && endDate && startDate > endDate) {
+      throw new AdminRequestError(400, "startDate must be before or equal to endDate.");
+    }
+    const userId = actorId(res);
+    const [preset] = await db
+      .insert(fibraProviderFeeExportPresetsTable)
+      .values({
+        name,
+        providerOrganizationId,
+        startDate,
+        endDate,
+      })
+      .returning();
+    res.status(201).json(preset);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.patch("/provider-fees/presets/:id", async (req, res): Promise<void> => {
+  try {
+    const id = req.params.id;
+    if (!UUID_RE.test(id)) throw new AdminRequestError(400, "A valid preset ID is required.");
+    const body = isObject(req.body) ? req.body : {};
+    const name = typeof body.name === "string" ? body.name.trim() : null;
+    if (!name) throw new AdminRequestError(400, "Preset name is required.");
+    const [updated] = await db
+      .update(fibraProviderFeeExportPresetsTable)
+      .set({ name, updatedAt: new Date() })
+      .where(eq(fibraProviderFeeExportPresetsTable.id, id))
+      .returning();
+    if (!updated) throw new AdminRequestError(404, "Preset not found.");
+    res.json(updated);
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.delete("/provider-fees/presets/:id", async (req, res): Promise<void> => {
+  try {
+    const id = req.params.id;
+    if (!UUID_RE.test(id)) throw new AdminRequestError(400, "A valid preset ID is required.");
+    const [deleted] = await db
+      .delete(fibraProviderFeeExportPresetsTable)
+      .where(eq(fibraProviderFeeExportPresetsTable.id, id))
+      .returning();
+    if (!deleted) throw new AdminRequestError(404, "Preset not found.");
+    res.sendStatus(204);
   } catch (error) {
     if (error instanceof AdminRequestError) {
       res.status(error.status).json({ error: error.message });

@@ -1084,6 +1084,90 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+  /admin/provider-fees/presets:
+    get:
+      operationId: listProviderFeeExportPresets
+      tags: [admin]
+      summary: List saved provider fee export filter presets
+      responses:
+        "200":
+          description: List of export presets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProviderFeeExportPreset"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createProviderFeeExportPreset
+      tags: [admin]
+      summary: Create a saved provider fee export filter preset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderFeeExportPresetInput"
+      responses:
+        "201":
+          description: Preset created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFeeExportPreset"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/provider-fees/presets/{id}:
+    patch:
+      operationId: updateProviderFeeExportPreset
+      tags: [admin]
+      summary: Rename a saved provider fee export filter preset
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderFeeExportPresetInput"
+      responses:
+        "200":
+          description: Preset updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFeeExportPreset"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteProviderFeeExportPreset
+      tags: [admin]
+      summary: Remove a saved provider fee export filter preset
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Preset deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   parameters:
     Id:
@@ -1725,4 +1809,26 @@ components:
         refundedByUserId: { type: string }
         refundedAt: { type: string, format: date-time }
       required: [id, invoicePaymentClaimId, amount, currency, bankReference, refundedByUserId, refundedAt]
+    ProviderFeeExportPreset:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid, nullable: true }
+        organizationName: { type: string }
+        name: { type: string }
+        providerOrganizationId: { type: string, format: uuid, nullable: true }
+        providerName: { type: string, nullable: true }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, organizationId, organizationName, name, createdAt, updatedAt]
+    ProviderFeeExportPresetInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        providerOrganizationId: { type: string, format: uuid, nullable: true }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+      required: [name]
 

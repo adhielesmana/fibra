@@ -836,6 +836,38 @@ export interface InvoiceRefundResult {
   refundedAt: string;
 }
 
+export interface ProviderFeeExportPreset {
+  id: string;
+  /** @nullable */
+  organizationId: string | null;
+  organizationName: string;
+  name: string;
+  /** @nullable */
+  providerOrganizationId?: string | null;
+  /** @nullable */
+  providerName?: string | null;
+  /** @nullable */
+  startDate?: string | null;
+  /** @nullable */
+  endDate?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProviderFeeExportPresetInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /** @nullable */
+  providerOrganizationId?: string | null;
+  /** @nullable */
+  startDate?: string | null;
+  /** @nullable */
+  endDate?: string | null;
+}
+
 /**
  * Invalid request
  */

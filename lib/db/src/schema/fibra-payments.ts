@@ -1,4 +1,4 @@
-import { boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { invoicesTable, organizationsTable } from "./fibra";
 
@@ -155,5 +155,31 @@ export const fibraInvoiceRefundsTable = pgTable(
   },
   (table) => [
     index("fibra_invoice_refunds_claim_idx").on(table.invoicePaymentClaimId),
+  ],
+);
+
+export const fibraProviderFeeExportPresetsTable = pgTable(
+  "fibra_provider_fee_export_presets",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id").references(
+      () => organizationsTable.id,
+      { onDelete: "cascade" },
+    ),
+    name: text("name").notNull(),
+    providerOrganizationId: uuid("provider_organization_id").references(
+      () => organizationsTable.id,
+      { onDelete: "set null" },
+    ),
+    startDate: date("start_date", { mode: "string" }),
+    endDate: date("end_date", { mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("fibra_provider_fee_export_presets_org_idx").on(
+      table.organizationId,
+      table.createdAt,
+    ),
   ],
 );
