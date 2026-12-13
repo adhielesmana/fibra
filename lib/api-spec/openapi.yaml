@@ -860,6 +860,66 @@ paths:
           $ref: "#/components/responses/NotFound"
         "410":
           description: Verification link expired
+  /workspace/reminder-schedules:
+    get:
+      operationId: listReminderSchedules
+      tags: [workspace]
+      summary: List invoice reminder schedules for the workspace
+      responses:
+        "200":
+          description: Reminder schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReminderSchedule"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createReminderSchedule
+      tags: [workspace]
+      summary: Create or update an invoice reminder schedule checkpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReminderScheduleInput"
+      responses:
+        "201":
+          description: Reminder schedule created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReminderSchedule"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /workspace/reminder-schedules/{checkpointName}:
+    delete:
+      operationId: deleteReminderSchedule
+      tags: [workspace]
+      summary: Delete an invoice reminder schedule checkpoint
+      parameters:
+        - name: checkpointName
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Reminder schedule deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /admin/kyb:
     get:
       operationId: listAdminKyb
@@ -1831,4 +1891,21 @@ components:
         startDate: { type: string, format: date, nullable: true }
         endDate: { type: string, format: date, nullable: true }
       required: [name]
+    ReminderSchedule:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        checkpointName: { type: string }
+        daysOffset: { type: integer }
+        isEnabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, checkpointName, daysOffset, isEnabled, createdAt, updatedAt]
+    ReminderScheduleInput:
+      type: object
+      properties:
+        checkpointName: { type: string, minLength: 1, maxLength: 100 }
+        daysOffset: { type: integer }
+        isEnabled: { type: boolean }
+      required: [checkpointName, daysOffset]
 

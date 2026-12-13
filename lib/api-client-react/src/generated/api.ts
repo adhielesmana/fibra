@@ -67,6 +67,8 @@ import type {
   ProviderSettings,
   ProviderSettingsInput,
   ReminderInput,
+  ReminderSchedule,
+  ReminderScheduleInput,
   SignInInput,
   SignUpInput,
   Subscription,
@@ -3459,6 +3461,252 @@ export const useVerifyWorkspaceBillingContact = <TError = ErrorType<BadRequestRe
         TContext
       > => {
       return useMutation(getVerifyWorkspaceBillingContactMutationOptions(options), queryClient);
+    }
+
+export const getListReminderSchedulesUrl = () => {
+
+
+
+
+  return `/api/workspace/reminder-schedules`
+}
+
+/**
+ * @summary List invoice reminder schedules for the workspace
+ */
+export const listReminderSchedules = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReminderSchedule[]> => {
+
+  return customFetch<ReminderSchedule[]>(getListReminderSchedulesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReminderSchedulesQueryKey = () => {
+    const queryKey = [
+    `/api/workspace/reminder-schedules`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listReminderSchedules>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
+    }
+
+
+export const getListReminderSchedulesQueryOptions = <TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReminderSchedulesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReminderSchedules>>> = ({ signal }) => listReminderSchedules({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> }
+}
+
+export type ListReminderSchedulesQueryResult = NonNullable<Awaited<ReturnType<typeof listReminderSchedules>>>
+export type ListReminderSchedulesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+/** @summary List invoice reminder schedules for the workspace */
+export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReminderSchedules>>,
+          TError,
+          Awaited<ReturnType<typeof listReminderSchedules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> }
+/** @summary List invoice reminder schedules for the workspace */
+export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReminderSchedules>>,
+          TError,
+          Awaited<ReturnType<typeof listReminderSchedules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> }
+/** @summary List invoice reminder schedules for the workspace */
+export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> }
+/** @summary List invoice reminder schedules for the workspace */
+export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> } {
+
+  const queryOptions = getListReminderSchedulesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateReminderScheduleUrl = () => {
+
+
+
+
+  return `/api/workspace/reminder-schedules`
+}
+
+/**
+ * @summary Create or update an invoice reminder schedule checkpoint
+ */
+export const createReminderSchedule = async (reminderScheduleInput: ReminderScheduleInput, options?: Parameters<typeof customFetch>[1]): Promise<ReminderSchedule> => {
+
+  return customFetch<ReminderSchedule>(getCreateReminderScheduleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reminderScheduleInput)
+  }
+);}
+
+
+
+
+
+export const getCreateReminderScheduleMutationKey = () => ['createReminderSchedule'] as const;
+
+export const getCreateReminderScheduleMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReminderSchedule>>, TError,CreateReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createReminderSchedule>>, TError,CreateReminderScheduleMutationVariables, TContext> => {
+
+const mutationKey = getCreateReminderScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createReminderSchedule>>, CreateReminderScheduleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createReminderSchedule(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateReminderScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof createReminderSchedule>>>
+    export type CreateReminderScheduleMutationBody = BodyType<ReminderScheduleInput>
+    export type CreateReminderScheduleMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type CreateReminderScheduleMutationVariables = {data: BodyType<ReminderScheduleInput>}
+
+    /** @summary Create or update an invoice reminder schedule checkpoint */
+export const useCreateReminderSchedule = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReminderSchedule>>, TError,CreateReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createReminderSchedule>>,
+        TError,
+        CreateReminderScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateReminderScheduleMutationOptions(options), queryClient);
+    }
+
+export const getDeleteReminderScheduleUrl = (checkpointName: string,) => {
+
+
+
+
+  return `/api/workspace/reminder-schedules/${checkpointName}`
+}
+
+/**
+ * @summary Delete an invoice reminder schedule checkpoint
+ */
+export const deleteReminderSchedule = async (checkpointName: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteReminderScheduleUrl(checkpointName),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteReminderScheduleMutationKey = () => ['deleteReminderSchedule'] as const;
+
+export const getDeleteReminderScheduleMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteReminderSchedule>>, TError,DeleteReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteReminderSchedule>>, TError,DeleteReminderScheduleMutationVariables, TContext> => {
+
+const mutationKey = getDeleteReminderScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteReminderSchedule>>, DeleteReminderScheduleMutationVariables> = (props) => {
+          const {checkpointName} = props ?? {};
+
+          return  deleteReminderSchedule(checkpointName,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteReminderScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteReminderSchedule>>>
+
+    export type DeleteReminderScheduleMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type DeleteReminderScheduleMutationVariables = {checkpointName: string}
+
+    /** @summary Delete an invoice reminder schedule checkpoint */
+export const useDeleteReminderSchedule = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteReminderSchedule>>, TError,DeleteReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteReminderSchedule>>,
+        TError,
+        DeleteReminderScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteReminderScheduleMutationOptions(options), queryClient);
     }
 
 export const getListAdminKybUrl = () => {

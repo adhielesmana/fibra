@@ -868,6 +868,25 @@ export interface ProviderFeeExportPresetInput {
   endDate?: string | null;
 }
 
+export interface ReminderSchedule {
+  id: string;
+  checkpointName: string;
+  daysOffset: number;
+  isEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReminderScheduleInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  checkpointName: string;
+  daysOffset: number;
+  isEnabled?: boolean;
+}
+
 /**
  * Invalid request
  */

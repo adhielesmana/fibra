@@ -1,4 +1,5 @@
 import {
+  boolean,
   customType,
   date,
   index,
@@ -252,7 +253,28 @@ export const invoiceRemindersTable = pgTable(
     note: text("note"),
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("fibra_invoice_reminders_invoice_idx").on(table.invoiceId)],
+  (table) => [index("fibra_invoice_reminders_invoice_idx").on(table.invoiceId)  ],
+);
+
+export const fibraInvoiceReminderSchedulesTable = pgTable(
+  "fibra_invoice_reminder_schedules",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizationsTable.id, { onDelete: "cascade" }),
+    checkpointName: text("checkpoint_name").notNull(),
+    daysOffset: integer("days_offset").notNull(),
+    isEnabled: boolean("is_enabled").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("fibra_invoice_reminder_schedules_org_checkpoint_idx").on(
+      table.organizationId,
+      table.checkpointName,
+    ),
+  ],
 );
 
 export const ordersTable = pgTable(

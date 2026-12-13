@@ -75,6 +75,8 @@ export * from './providerSettingsInputPaymentMode';
 export * from './providerSettingsInputProvisioningMode';
 export * from './providerSettingsProvisioningMode';
 export * from './reminderInput';
+export * from './reminderSchedule';
+export * from './reminderScheduleInput';
 export * from './signInInput';
 export * from './signUpInput';
 export * from './subscription';

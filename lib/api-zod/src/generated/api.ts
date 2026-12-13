@@ -970,6 +970,54 @@ export const VerifyWorkspaceBillingContactResponse = zod.object({
 
 
 /**
+ * @summary List invoice reminder schedules for the workspace
+ */
+export const ListReminderSchedulesResponseItem = zod.object({
+  "id": zod.uuid(),
+  "checkpointName": zod.string(),
+  "daysOffset": zod.int(),
+  "isEnabled": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListReminderSchedulesResponse = zod.array(ListReminderSchedulesResponseItem)
+
+
+/**
+ * @summary Create or update an invoice reminder schedule checkpoint
+ */
+export const createReminderScheduleBodyCheckpointNameMin = 1;
+export const createReminderScheduleBodyCheckpointNameMax = 100;
+
+
+
+export const CreateReminderScheduleBody = zod.object({
+  "checkpointName": zod.string().min(createReminderScheduleBodyCheckpointNameMin).max(createReminderScheduleBodyCheckpointNameMax),
+  "daysOffset": zod.int(),
+  "isEnabled": zod.boolean().optional()
+})
+
+export const CreateReminderScheduleResponse = zod.object({
+  "id": zod.uuid(),
+  "checkpointName": zod.string(),
+  "daysOffset": zod.int(),
+  "isEnabled": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete an invoice reminder schedule checkpoint
+ */
+export const DeleteReminderScheduleParams = zod.object({
+  "checkpointName": zod.coerce.string()
+})
+
+export const DeleteReminderScheduleResponse = zod.void()
+
+
+/**
  * @summary List business verification submissions
  */
 export const ListAdminKybResponseItem = zod.object({

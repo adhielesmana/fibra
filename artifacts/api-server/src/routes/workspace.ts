@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { db, fibraWorkspaceBillingContactsTable, fibraWorkspaceInvitationsTable, membershipsTable } from "@workspace/db";
+import { db, fibraInvoiceReminderSchedulesTable, fibraWorkspaceBillingContactsTable, fibraWorkspaceInvitationsTable, membershipsTable, organizationsTable } from "@workspace/db";
 import { sessionUser } from "../lib/auth";
 import { getWorkspaceForUser } from "../lib/fibra-data";
 
@@ -358,6 +358,86 @@ router.post("/workspace/billing-contacts/verify", async (req, res): Promise<void
     })
     .where(eq(fibraWorkspaceBillingContactsTable.organizationId, contact.organizationId));
   res.json({ verifiedEmail: contact.pendingEmail });
+});
+
+router.get("/workspace/reminder-schedules", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  const rows = await db
+    .select({
+      id: fibraInvoiceReminderSchedulesTable.id,
+      checkpointName: fibraInvoiceReminderSchedulesTable.checkpointName,
+      daysOffset: fibraInvoiceReminderSchedulesTable.daysOffset,
+      isEnabled: fibraInvoiceReminderSchedulesTable.isEnabled,
+      createdAt: fibraInvoiceReminderSchedulesTable.createdAt,
+      updatedAt: fibraInvoiceReminderSchedulesTable.updatedAt,
+    })
+    .from(fibraInvoiceReminderSchedulesTable)
+    .where(eq(fibraInvoiceReminderSchedulesTable.organizationId, context.workspace.id))
+    .orderBy(fibraInvoiceReminderSchedulesTable.daysOffset);
+  res.json(rows);
+});
+
+router.post("/workspace/reminder-schedules", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const checkpointName = typeof body.checkpointName === "string" ? body.checkpointName.trim() : "";
+  const daysOffset = typeof body.daysOffset === "number" ? body.daysOffset : Number(body.daysOffset);
+  const isEnabled = typeof body.isEnabled === "boolean" ? body.isEnabled : true;
+  if (!checkpointName) {
+    fail(res, 400, "Checkpoint name is required.");
+    return;
+  }
+  if (!Number.isFinite(daysOffset)) {
+    fail(res, 400, "Days offset must be a number.");
+    return;
+  }
+  const [schedule] = await db
+    .insert(fibraInvoiceReminderSchedulesTable)
+    .values({
+      organizationId: context.workspace.id,
+      checkpointName,
+      daysOffset,
+      isEnabled,
+    })
+    .onConflictDoUpdate({
+      target: [
+        fibraInvoiceReminderSchedulesTable.organizationId,
+        fibraInvoiceReminderSchedulesTable.checkpointName,
+      ],
+      set: {
+        daysOffset,
+        isEnabled,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+  res.status(201).json(schedule);
+});
+
+router.delete("/workspace/reminder-schedules/:checkpointName", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  const checkpointName = req.params.checkpointName;
+  if (typeof checkpointName !== "string" || !checkpointName) {
+    fail(res, 400, "A valid checkpoint name is required.");
+    return;
+  }
+  const [deleted] = await db
+    .delete(fibraInvoiceReminderSchedulesTable)
+    .where(
+      and(
+        eq(fibraInvoiceReminderSchedulesTable.organizationId, context.workspace.id),
+        eq(fibraInvoiceReminderSchedulesTable.checkpointName, checkpointName),
+      ),
+    )
+    .returning();
+  if (!deleted) {
+    fail(res, 404, "Reminder schedule not found.");
+    return;
+  }
+  res.sendStatus(204);
 });
 
 export default router;
