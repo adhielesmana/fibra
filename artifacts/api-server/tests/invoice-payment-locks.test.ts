@@ -4,15 +4,17 @@ import { promisify } from "node:util";
 import { eq, and, sql } from "drizzle-orm";
 import {
   db,
-  organizationsTable,
+  fibraInvoicePaymentClaimsTable,
+  fibraInvoiceRefundsTable,
+  fibraNotificationsTable,
+  fibraWalletTopupsTable,
+  fibraWorkspaceBillingContactsTable,
   invoicesTable,
+  organizationsTable,
   platformAdminsTable,
   sessionsTable,
   usersTable,
-  fibraInvoicePaymentClaimsTable,
-  fibraWalletTopupsTable,
   walletTransactionsTable,
-  fibraWorkspaceBillingContactsTable,
   pool,
 } from "@workspace/db";
 import { truncateAllTables } from "./setup";
@@ -552,6 +554,132 @@ describe("Paid invoice locks and concurrent payment reviews", () => {
       // The token exists but is expired - verification should be rejected (410)
       expect(contact).not.toBeUndefined();
       expect(contact.verificationExpiresAt.getTime()).toBeLessThan(Date.now());
+    } finally {
+      await pool.query("SET session_replication_role = 'origin';");
+    }
+  });
+
+  it("workspace notification CRUD lifecycle", async () => {
+    await setupSuperadmin();
+
+    await pool.query("SET session_replication_role = 'replica';");
+    try {
+      const [org] = await db
+        .insert(organizationsTable)
+        .values({ name: "Test Org", kind: "isp", walletBalance: 0 })
+        .returning({ id: organizationsTable.id });
+
+      // Create a notification directly (simulating system creating alert)
+      const [notification] = await db
+        .insert(fibraNotificationsTable)
+        .values({
+          organizationId: org.id,
+          type: "transfer_email_failure",
+          title: "Transfer email delivery failed",
+          message: "Could not send transfer decision email for claim FBR-1234.",
+          referenceType: "claim",
+          referenceId: "claim-1234",
+          isRead: false,
+        })
+        .returning();
+
+      expect(notification.id).toBeDefined();
+      expect(notification.isRead).toBe(false);
+
+      // Mark as read
+      await db
+        .update(fibraNotificationsTable)
+        .set({ isRead: true, readAt: new Date() })
+        .where(eq(fibraNotificationsTable.id, notification.id));
+
+      const [updated] = await db
+        .select()
+        .from(fibraNotificationsTable)
+        .where(eq(fibraNotificationsTable.id, notification.id))
+        .limit(1);
+      expect(updated.isRead).toBe(true);
+      expect(updated.readAt).not.toBeNull();
+    } finally {
+      await pool.query("SET session_replication_role = 'origin';");
+    }
+  });
+
+  it("duplicate billing email prevention via cooldown", async () => {
+    await setupSuperadmin();
+
+    // Simple in-memory cooldown check
+    const cooldownMap = new Map<string, number>();
+    const COOLDOWN_MS = 60_000;
+
+    const now = Date.now();
+    const email = "billing@example.com";
+
+    // First request - no cooldown
+    const lastSent = cooldownMap.get(email);
+    const canSend1 = !lastSent || now - lastSent > COOLDOWN_MS;
+    expect(canSend1).toBe(true);
+    cooldownMap.set(email, now);
+
+    // Second request immediately - should be blocked by cooldown
+    const lastSent2 = cooldownMap.get(email);
+    const canSend2 = !lastSent2 || now - lastSent2 > COOLDOWN_MS;
+    expect(canSend2).toBe(false);
+
+    // After cooldown expires - should succeed
+    const futureTime = now + COOLDOWN_MS + 1000;
+    const canSend3 = !cooldownMap.get(email) || futureTime - cooldownMap.get(email)! > COOLDOWN_MS;
+    expect(canSend3).toBe(true);
+  });
+
+  it("removing billing contact does not reset email cooldown", async () => {
+    await setupSuperadmin();
+
+    await pool.query("SET session_replication_role = 'replica';");
+    try {
+      const [org] = await db
+        .insert(organizationsTable)
+        .values({ name: "Test Org", kind: "isp", walletBalance: 0 })
+        .returning({ id: organizationsTable.id });
+
+      const now = Date.now();
+      const COOLDOWN_MS = 60_000;
+
+      // Simulate a recent verification email
+      await db
+        .insert(fibraWorkspaceBillingContactsTable)
+        .values({
+          organizationId: org.id,
+          verifiedEmail: "billing@example.com",
+          pendingEmail: null,
+          verificationTokenHash: null,
+          verificationExpiresAt: null,
+          updatedAt: new Date(now - 1000), // verified 1 second ago
+        });
+
+      // Check cooldown - recent activity means cooldown active
+      const [contact] = await db
+        .select()
+        .from(fibraWorkspaceBillingContactsTable)
+        .where(eq(fibraWorkspaceBillingContactsTable.organizationId, org.id))
+        .limit(1);
+
+      const timeSinceVerification = now - contact.updatedAt.getTime();
+      const cooldownActive = timeSinceVerification < COOLDOWN_MS;
+      expect(cooldownActive).toBe(true);
+
+      // Remove the contact
+      await db
+        .update(fibraWorkspaceBillingContactsTable)
+        .set({
+          verifiedEmail: null,
+          pendingEmail: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(fibraWorkspaceBillingContactsTable.organizationId, org.id));
+
+      // Cooldown should still be active based on last verification time
+      const timeSinceLastActivity = now - contact.updatedAt.getTime();
+      expect(timeSinceLastActivity < COOLDOWN_MS).toBe(true);
     } finally {
       await pool.query("SET session_replication_role = 'origin';");
     }

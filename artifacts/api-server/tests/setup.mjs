@@ -199,6 +199,20 @@ async function createSchema() {
         actor_user_id text,
         created_at timestamptz NOT NULL DEFAULT now()
       );
+      CREATE TABLE IF NOT EXISTS fibra_notifications (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        organization_id uuid NOT NULL REFERENCES fibra_organizations(id) ON DELETE CASCADE,
+        type text NOT NULL,
+        title text NOT NULL,
+        message text NOT NULL,
+        reference_type text,
+        reference_id text,
+        is_read boolean NOT NULL DEFAULT false,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        read_at timestamptz
+      );
+      CREATE INDEX IF NOT EXISTS fibra_notifications_org_idx ON fibra_notifications (organization_id, created_at);
+      CREATE INDEX IF NOT EXISTS fibra_notifications_org_unread_idx ON fibra_notifications (organization_id, is_read);
     `);
   } finally {
     client.release();
@@ -230,6 +244,7 @@ export async function truncateAllTables() {
       "fibra_organizations",
       "fibra_sessions",
       "fibra_users",
+      "fibra_notifications",
     ];
     for (const table of tables) {
       try {
