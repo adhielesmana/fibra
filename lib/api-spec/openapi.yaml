@@ -1957,4 +1957,75 @@ components:
         resolvedAt: { type: string, format: date-time }
         feePayable: { type: boolean }
       required: [id, receivableId, reason, status, resolution, resolvedByUserId, resolvedAt, feePayable]
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        organizationName: { type: string }
+        type: { type: string }
+        title: { type: string }
+        message: { type: string }
+        referenceType: { type: string, nullable: true }
+        referenceId: { type: string, nullable: true }
+        isRead: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, nullable: true }
+      required: [id, organizationId, organizationName, type, title, message, isRead, createdAt]
+  /operations/notifications:
+    get:
+      operationId: listWorkspaceNotifications
+      tags: [operations]
+      summary: List workspace notifications
+      responses:
+        "200":
+          description: Workspace notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /operations/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [operations]
+      summary: Mark a notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Notification marked as read
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/notifications:
+    get:
+      operationId: listAdminNotifications
+      tags: [admin]
+      summary: List all platform notifications
+      responses:
+        "200":
+          description: Platform notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
 

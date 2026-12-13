@@ -1,13 +1,13 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   db,
   demarcationsTable,
   fibraBusinessProfilesTable,
   fibraInvoicePaymentClaimsTable,
+  fibraNotificationsTable,
   fibraProviderSettingsTable,
   fibraSettlementsTable,
-  invoicesTable,
   membershipsTable,
   odpsTable,
   organizationsTable,
@@ -556,7 +556,80 @@ router.get("/settlements/:id/export", async (req, res): Promise<void> => {
     "Content-Disposition",
     `attachment; filename="settlement-${settlementId.slice(0, 8)}.csv"`,
   );
-  res.send(csv);
+    res.send(csv);
+});
+
+router.get("/operations/notifications", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  const rows = await db
+    .select({
+      id: fibraNotificationsTable.id,
+      type: fibraNotificationsTable.type,
+      title: fibraNotificationsTable.title,
+      message: fibraNotificationsTable.message,
+      referenceType: fibraNotificationsTable.referenceType,
+      referenceId: fibraNotificationsTable.referenceId,
+      isRead: fibraNotificationsTable.isRead,
+      createdAt: fibraNotificationsTable.createdAt,
+      readAt: fibraNotificationsTable.readAt,
+    })
+    .from(fibraNotificationsTable)
+    .where(eq(fibraNotificationsTable.organizationId, context.workspace.id))
+    .orderBy(desc(fibraNotificationsTable.createdAt))
+    .limit(100);
+  res.json(rows);
+});
+
+router.post("/operations/notifications/:id/read", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  const id = req.params.id;
+  if (typeof id !== "string") {
+    fail(res, 400, "A valid notification ID is required.");
+    return;
+  }
+  const [updated] = await db
+    .update(fibraNotificationsTable)
+    .set({ isRead: true, readAt: new Date() })
+    .where(
+      and(
+        eq(fibraNotificationsTable.id, id),
+        eq(fibraNotificationsTable.organizationId, context.workspace.id),
+        eq(fibraNotificationsTable.isRead, false),
+      ),
+    )
+    .returning({ id: fibraNotificationsTable.id });
+  if (!updated) {
+    fail(res, 404, "Notification not found or already read.");
+    return;
+  }
+  res.sendStatus(204);
+});
+
+router.get("/admin/notifications", async (_req, res): Promise<void> => {
+  const rows = await db
+    .select({
+      id: fibraNotificationsTable.id,
+      organizationId: fibraNotificationsTable.organizationId,
+      organizationName: organizationsTable.name,
+      type: fibraNotificationsTable.type,
+      title: fibraNotificationsTable.title,
+      message: fibraNotificationsTable.message,
+      referenceType: fibraNotificationsTable.referenceType,
+      referenceId: fibraNotificationsTable.referenceId,
+      isRead: fibraNotificationsTable.isRead,
+      createdAt: fibraNotificationsTable.createdAt,
+      readAt: fibraNotificationsTable.readAt,
+    })
+    .from(fibraNotificationsTable)
+    .innerJoin(
+      organizationsTable,
+      eq(fibraNotificationsTable.organizationId, organizationsTable.id),
+    )
+    .orderBy(desc(fibraNotificationsTable.createdAt))
+    .limit(100);
+  res.json(rows);
 });
 
 export default router;

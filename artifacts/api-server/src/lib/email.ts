@@ -1,4 +1,5 @@
-import { createTransport, type MailOptions } from "nodemailer";
+import { createTransport } from "nodemailer";
+import { randomBytes } from "node:crypto";
 import { db } from "@workspace/db";
 import { fibraWorkspaceBillingContactsTable } from "@workspace/db";
 import { fibraWorkspaceInvitationsTable } from "@workspace/db";
@@ -27,7 +28,7 @@ export async function sendBillingVerificationEmail(
   pendingEmail: string,
   userEmail: string
 ): Promise<void> {
-  const verificationToken = await randomBytes(32).toString("hex");
+  const verificationToken = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h TTL
 
   await db
@@ -77,7 +78,7 @@ export async function sendTopupReviewEmail(
   topupAmount: number,
   decision: "approved" | "rejected",
   note?: string
-): Promise<void) {
+): Promise<void> {
   const status = decision === "approved" ? "approved" : "rejected";
   const action = decision === "approved" ? "credited" : "rejected";
 
@@ -106,5 +107,3 @@ export async function sendInvoicePaymentEmail(
     html: `<p>Your invoice payment of <strong>${currency} ${amount}</strong> has been <strong>received</strong>.</p><p>Invoice ID: <strong>${invoiceId}</strong></p><p>Thank you for your payment.</p>`,
   });
 }
-
-export type { MailOptions } from "nodemailer";

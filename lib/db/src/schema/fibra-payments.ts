@@ -183,3 +183,25 @@ export const fibraProviderFeeExportPresetsTable = pgTable(
     ),
   ],
 );
+
+export const fibraNotificationsTable = pgTable(
+  "fibra_notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizationsTable.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    referenceType: text("reference_type"),
+    referenceId: text("reference_id"),
+    isRead: boolean("is_read").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("fibra_notifications_org_idx").on(table.organizationId, table.createdAt),
+    index("fibra_notifications_org_unread_idx").on(table.organizationId, table.isRead),
+  ],
+);
