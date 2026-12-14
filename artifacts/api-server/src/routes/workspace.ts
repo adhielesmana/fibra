@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { db, fibraInvoiceReminderSchedulesTable, fibraWorkspaceBillingContactsTable, fibraWorkspaceInvitationsTable, membershipsTable, organizationsTable } from "@workspace/db";
 import { sessionUser } from "../lib/auth";
 import { getWorkspaceForUser } from "../lib/fibra-data";
+import { sendBillingVerificationEmail } from "../lib/email";
 
 const router: IRouter = Router();
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -438,6 +439,49 @@ router.delete("/workspace/reminder-schedules/:checkpointName", async (req, res):
     return;
   }
   res.sendStatus(204);
+});
+
+/** GET /workspace/members - List all workspace members with their roles */
+router.get("/workspace/members", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res);
+  if (!context) return;
+  const [members] = await db
+    .select({
+      userId: membershipsTable.userId,
+      role: membershipsTable.role,
+      joinedAt: membershipsTable.createdAt,
+    })
+    .from(membershipsTable)
+    .where(eq(membershipsTable.organizationId, context.workspace.id))
+    .orderBy(asc(membershipsTable.createdAt));
+  res.json(members);
+});
+
+/** POST /workspace/billing-contact - Create a billing contact and send verification email */
+router.post("/workspace/billing-contact", async (req, res): Promise<void> => {
+  const user = sessionUser(res);
+  if (!user) {
+    fail(res, 401, "Sign in to send a billing verification email.");
+    return;
+  }
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const organizationId = typeof body.organizationId === "string" ? body.organizationId : "";
+  if (!email || !EMAIL_RE.test(email)) {
+    fail(res, 400, "Enter a valid email address.");
+    return;
+  }
+  if (!organizationId) {
+    fail(res, 400, "Organization ID is required.");
+    return;
+  }
+  const workspace = await getWorkspaceForUser(user.id);
+  if (!workspace || workspace.id !== organizationId) {
+    fail(res, 403, "Organization not found or access denied.");
+    return;
+  }
+  await sendBillingVerificationEmail(organizationId, email, user.email);
+  res.json({ status: "email_sent", email });
 });
 
 export default router;

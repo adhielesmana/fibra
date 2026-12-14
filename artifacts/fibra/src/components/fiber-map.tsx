@@ -14,14 +14,14 @@ const INDONESIA_CENTER: [number, number] = [-2.5, 118];
 const DEFAULT_PICKER_CENTER: [number, number] = [-6.2, 106.816];
 
 const PALETTE = [
-  "#e99b3c",
-  "#2f8f83",
-  "#4f6fb3",
-  "#b5563f",
-  "#7a5ea8",
-  "#3f8f4f",
-  "#b3902f",
-  "#5c7a8a",
+  "map-pin-provider-0",
+  "map-pin-provider-1",
+  "map-pin-provider-2",
+  "map-pin-provider-3",
+  "map-pin-provider-4",
+  "map-pin-provider-5",
+  "map-pin-provider-6",
+  "map-pin-provider-7",
 ];
 
 export function providerColor(name?: string): string {
@@ -61,9 +61,9 @@ type FiberMapProps = {
 
 function availabilityColor(point: MapPoint): string {
   const available = point.availablePorts ?? 0;
-  if (available > 3) return "#2f8f83";
-  if (available > 0) return "#d99a2b";
-  return "#b5563f";
+  if (available > 3) return "map-availability-high";
+  if (available > 0) return "map-availability-medium";
+  return "map-availability-low";
 }
 
 function escapeHtml(value: string): string {
@@ -75,11 +75,11 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function pinIcon(color: string, selected = false): L.DivIcon {
+function pinIcon(colorClass: string, selected = false): L.DivIcon {
   const size = selected ? 24 : 18;
   return L.divIcon({
-    className: "odp-pin-wrap",
-    html: `<span class="odp-pin${selected ? " odp-pin-selected" : ""}" style="--pin:${escapeHtml(color)}"></span>`,
+    className: `odp-pin-wrap ${colorClass}`,
+    html: `<span class="odp-pin${selected ? " odp-pin-selected" : ""}"></span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2 - 4],
@@ -188,12 +188,12 @@ export function FiberMap({
                 <div className="map-popup">
                   <strong>{point.title}</strong>
                   {point.subtitle && <span>{point.subtitle}</span>}
-                  {point.providerName && (
-                    <span className="map-popup-provider">
-                      <i style={{ background: providerColor(point.providerName) }} />
-                      {point.providerName}
-                    </span>
-                  )}
+                    {point.providerName && (
+                      <span className="map-popup-provider">
+                        <i className={providerColor(point.providerName)} />
+                        {point.providerName}
+                      </span>
+                    )}
                   {point.availablePorts != null && (
                     <span>
                       {point.availablePorts} of {point.totalPorts ?? point.availablePorts} ports available
@@ -260,7 +260,7 @@ export function LocationPicker({
           <Marker
             draggable
             position={[value.lat, value.lng]}
-            icon={pinIcon("#e99b3c", true)}
+            icon={pinIcon("map-pin-provider-0", true)}
             eventHandlers={{
               dragend(event) {
                 const latlng = event.target.getLatLng();
@@ -287,7 +287,7 @@ export function MapLegend({ providers }: { providers: string[] }) {
     <div className="map-legend">
       {unique.map((provider) => (
         <span key={provider}>
-          <i style={{ background: providerColor(provider) }} />
+          <i className={providerColor(provider)} />
           {provider}
         </span>
       ))}
@@ -298,9 +298,9 @@ export function MapLegend({ providers }: { providers: string[] }) {
 export function CapacityLegend() {
   return (
     <div className="map-legend">
-      <span><i style={{ background: "#2f8f83" }} />4+ ports free</span>
-      <span><i style={{ background: "#d99a2b" }} />1–3 ports free</span>
-      <span><i style={{ background: "#b5563f" }} />Full / unavailable</span>
+      <span><i className="map-availability-high" />4+ ports free</span>
+      <span><i className="map-availability-medium" />1–3 ports free</span>
+      <span><i className="map-availability-low" />Full / unavailable</span>
     </div>
   );
 }

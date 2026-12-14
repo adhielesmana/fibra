@@ -108,6 +108,10 @@
   --destructive-foreground: 0 0% 100%;
   --input: 38 18% 83%;
   --ring: 31 95% 54%;
+  --brand-orange: 31 95% 54%;
+  --brand-teal: 186 33% 71%;
+  --brand-dark: 197 33% 15%;
+  --brand-light: 42 26% 96%;
   --chart-1: 31 95% 54%;
   --chart-2: 184 43% 41%;
   --chart-3: 197 35% 23%;
@@ -229,6 +233,10 @@
   --destructive-foreground: 0 0% 100%;
   --input: 197 18% 27%;
   --ring: 31 95% 58%;
+  --brand-orange: 31 95% 58%;
+  --brand-teal: 186 33% 71%;
+  --brand-dark: 197 38% 8%;
+  --brand-light: 197 28% 15%;
   --chart-1: 31 95% 58%;
   --chart-2: 184 43% 56%;
   --chart-3: 197 35% 68%;
@@ -290,6 +298,19 @@
 .brand-mark { width:27px; height:27px; display:grid; grid-template-columns:1fr 1fr; gap:3px; transform:rotate(-12deg); }
 .brand-mark i { display:block; border:2px solid #e99b3c; border-radius:2px 6px 2px 6px; }
 .brand-mark i:nth-child(2),.brand-mark i:nth-child(3) { border-color:#71c7bb; }
+/* Map pin colors from design system brand palette */
+.map-pin-provider-0 { background: hsl(var(--brand-orange)); }
+.map-pin-provider-1 { background: hsl(var(--brand-teal)); }
+.map-pin-provider-2 { background: hsl(216 45% 60%); }
+.map-pin-provider-3 { background: hsl(20 85% 50%); }
+.map-pin-provider-4 { background: hsl(260 40% 60%); }
+.map-pin-provider-5 { background: hsl(130 40% 50%); }
+.map-pin-provider-6 { background: hsl(40 80% 50%); }
+.map-pin-provider-7 { background: hsl(210 30% 50%); }
+/* Availability colors */
+.map-availability-high { background: hsl(var(--brand-teal)); }
+.map-availability-medium { background: hsl(40 80% 50%); }
+.map-availability-low { background: hsl(20 85% 50%); }
 .logo-link,.auth-brand,.sidebar-brand { display:inline-flex; text-decoration:none; }
 .font-mono { font-family:var(--app-font-mono); }
 .eyebrow,.micro-label { font-family:var(--app-font-mono); font-size:10px; font-weight:500; letter-spacing:1.05px; color:#718083; }

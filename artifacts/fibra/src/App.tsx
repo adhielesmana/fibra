@@ -147,7 +147,7 @@ function LandingMap() {
         id: 'illustrative-fiber-lines',
         type: 'line',
         source: 'illustrative-fiber',
-        paint: { 'line-color': '#c77b35', 'line-width': 2, 'line-opacity': 0.72, 'line-dasharray': [2, 2] },
+        paint: { 'line-color': 'hsl(var(--brand-orange))', 'line-width': 2, 'line-opacity': 0.72, 'line-dasharray': [2, 2] },
       });
     });
     return () => map.remove();

@@ -59,3 +59,4 @@ Thumbs.db
 .local/
 .pnpm-store/
 .config/
+AGENTS.md
