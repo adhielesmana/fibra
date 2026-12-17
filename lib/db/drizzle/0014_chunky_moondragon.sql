@@ -1,0 +1,1 @@
+ALTER TABLE "fibra_workspace_billing_contacts" ADD COLUMN "last_verification_request_at" timestamp with time zone;

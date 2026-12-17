@@ -18,13 +18,18 @@ const router: IRouter = Router();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,64}$/;
 const PASSWORD_MIN_LENGTH = 8;
-
+const PASSWORD_MAX_LENGTH = 1024;
 const ATTEMPT_WINDOW_MS = 10 * 60 * 1000;
 const ATTEMPT_LIMIT = 20;
 const attempts = new Map<string, { count: number; resetAt: number }>();
 
 function tooManyAttempts(req: Request, res: Response): boolean {
   const now = Date.now();
+  if (attempts.size > 5_000) {
+    for (const [key, entry] of attempts) {
+      if (entry.resetAt <= now) attempts.delete(key);
+    }
+  }
   const key = req.ip || "unknown";
   const entry = attempts.get(key);
   if (!entry || entry.resetAt <= now) {
@@ -48,7 +53,7 @@ router.post("/auth/sign-up", async (req, res): Promise<void> => {
   const username = typeof body.username === "string" ? body.username.trim() : "";
   const password = typeof body.password === "string" ? body.password : "";
 
-  if (!EMAIL_RE.test(email)) {
+  if (email.length > 254 || !EMAIL_RE.test(email)) {
     badRequest(res, "Enter a valid email address.");
     return;
   }
@@ -56,8 +61,8 @@ router.post("/auth/sign-up", async (req, res): Promise<void> => {
     badRequest(res, "Username must be 3-64 letters, numbers, underscores, or hyphens.");
     return;
   }
-  if (password.length < PASSWORD_MIN_LENGTH) {
-    badRequest(res, `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`);
+  if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+    badRequest(res, `Password must be between ${PASSWORD_MIN_LENGTH} and ${PASSWORD_MAX_LENGTH} characters.`);
     return;
   }
 
@@ -84,7 +89,7 @@ router.post("/auth/sign-in", async (req, res): Promise<void> => {
   const email = typeof body.email === "string" ? normalizeEmail(body.email) : "";
   const password = typeof body.password === "string" ? body.password : "";
 
-  if (!EMAIL_RE.test(email) || !password) {
+  if (email.length > 254 || !EMAIL_RE.test(email) || !password || password.length > PASSWORD_MAX_LENGTH) {
     badRequest(res, "Enter your email and password.");
     return;
   }

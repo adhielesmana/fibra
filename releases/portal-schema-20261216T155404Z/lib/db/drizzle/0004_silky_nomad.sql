@@ -1,0 +1,1 @@
+ALTER TABLE "fibra_provider_settings" ALTER COLUMN "max_drop_meters" SET DEFAULT 250;

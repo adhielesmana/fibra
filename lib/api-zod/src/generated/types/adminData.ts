@@ -19,5 +19,21 @@ export interface AdminData {
   subscriptions: AdminRecord[];
   invoices: AdminRecord[];
   reminders: AdminRecord[];
+  invoicePayments: AdminRecord[];
+  providerFeeReceivables: AdminRecord[];
+  providerFeePayments: AdminRecord[];
+  providerFeeDisputes: AdminRecord[];
+  businessProfiles: AdminRecord[];
+  reservations: AdminRecord[];
+  orders: AdminRecord[];
+  orderEvents: AdminRecord[];
+  workOrders: AdminRecord[];
+  installationProofs: AdminRecord[];
+  walletAccounts: AdminRecord[];
+  ledgerTransactions: AdminRecord[];
+  tickets: AdminRecord[];
+  ticketMessages: AdminRecord[];
+  providerSettings: AdminRecord[];
+  settlements: AdminRecord[];
   auditLogs: AdminRecord[];
 }

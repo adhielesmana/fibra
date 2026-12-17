@@ -12,5 +12,4 @@ export type WorkspaceInvitationInputRole = typeof WorkspaceInvitationInputRole[k
 export const WorkspaceInvitationInputRole = {
   admin: 'admin',
   member: 'member',
-  viewer: 'viewer',
 } as const;

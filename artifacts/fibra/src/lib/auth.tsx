@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -30,7 +31,9 @@ const AuthContext = createContext<AuthState | null>(null);
 
 async function authRequest(path: string, init?: RequestInit): Promise<AuthSession | null> {
   const headers = new Headers(init?.headers);
-  if (!headers.has("content-type")) headers.set("content-type", "application/json");
+  if (init?.body && !headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
   const response = await fetch(`/api/auth${path}`, {
     credentials: "include",
     ...init,
@@ -50,13 +53,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const previousUserId = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
     authRequest("/me")
       .then((session) => {
-        if (!active) return;
-        setUser(session?.user ?? null);
+        if (active) setUser(session?.user ?? null);
       })
       .catch(() => {
         if (active) setUser(null);
@@ -69,6 +72,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    const userId = user?.id ?? null;
+    if (previousUserId.current !== undefined && previousUserId.current !== userId) {
+      queryClient.clear();
+      try {
+        window.localStorage.removeItem("fibra-active-workspace-id");
+      } catch {
+        // Storage may be disabled.
+      }
+    }
+    previousUserId.current = userId;
+  }, [queryClient, user?.id]);
+
   const signIn = useCallback(async (email: string, password: string) => {
     const session = await authRequest("/sign-in", {
       method: "POST",
@@ -76,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     queryClient.clear();
     setUser(session?.user ?? null);
+    setIsLoaded(true);
   }, [queryClient]);
 
   const signUp = useCallback(async (email: string, username: string, password: string) => {
@@ -85,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     queryClient.clear();
     setUser(session?.user ?? null);
+    setIsLoaded(true);
   }, [queryClient]);
 
   const signOut = useCallback(async () => {

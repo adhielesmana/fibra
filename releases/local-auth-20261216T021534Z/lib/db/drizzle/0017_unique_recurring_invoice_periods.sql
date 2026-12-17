@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "fibra_invoices_subscription_billing_start_idx" ON "fibra_invoices" USING btree ("subscription_id","billing_start");

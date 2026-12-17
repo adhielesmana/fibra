@@ -5,11 +5,12 @@
  * Fibra FTTH marketplace API
  * OpenAPI spec version: 0.1.0
  */
+import type { WorkspaceMemberRoleProperty } from './workspaceMemberRoleProperty';
 
 export interface WorkspaceMember {
   userId: string;
-  role: string;
-  createdAt: Date;
-  username: string;
-  email: string;
+  /** @nullable */
+  email: string | null;
+  role: WorkspaceMemberRoleProperty;
+  joinedAt: Date;
 }

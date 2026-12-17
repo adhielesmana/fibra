@@ -1,5 +1,5 @@
+import { getAuth, sessionUser } from "../lib/auth";
 import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   CreateDemarcationBody,
@@ -11,25 +11,24 @@ import {
   CreateOdpGroupBody,
   CreateOdpGroupResponse,
   CreateOdpResponse,
-  CreateSubscriptionBody,
-  CreateSubscriptionResponse,
   CreateWorkspaceBody,
   CreateWorkspaceResponse,
   GetDashboardResponse,
   GetProviderInventoryResponse,
   GetWorkspaceContextResponse,
   ListInvoicesResponse,
-  ListMarketplaceInventoryQueryParams,
-  ListMarketplaceInventoryResponse,
   ListSubscriptionsResponse,
+  ReviewInvoicePaymentBody,
+  ReviewInvoicePaymentParams,
+  ReviewInvoicePaymentResponse,
   SetPriceRuleBody,
   SetPriceRuleResponse,
+  SubmitInvoicePaymentBody,
+  SubmitInvoicePaymentParams,
+  SubmitInvoicePaymentResponse,
   UpdateOdpBody,
   UpdateOdpParams,
   UpdateOdpResponse,
-  UpdateInvoiceBody,
-  UpdateInvoiceParams,
-  UpdateInvoiceResponse,
   UpdateSubscriptionBody,
   UpdateSubscriptionParams,
   UpdateSubscriptionResponse,
@@ -37,6 +36,10 @@ import {
 import {
   db,
   demarcationsTable,
+  fibraInvoicePaymentClaimsTable,
+  fibraInvoicePaymentNotificationsTable,
+  fibraPlatformPaymentSettingsTable,
+  fibraProviderSettingsTable,
   invoiceRemindersTable,
   invoicesTable,
   membershipsTable,
@@ -48,27 +51,31 @@ import {
   portsTable,
   priceRulesTable,
   subscriptionsTable,
+  fibraReferralCodesTable,
+  fibraReferralSettingsTable,
+  fibraReferralsTable,
 } from "@workspace/db";
 import {
   getProviderOrganizationForTarget,
   getProviderPriceContext,
   getWorkspaceForUser,
+  getWorkspacesForUser,
   isPlatformSuperadmin,
   priceFor,
+  type WorkspaceContext,
 } from "../lib/fibra-data";
-import { sessionUser, type AuthUser } from "../lib/auth";
+import { referralRewardForWorkspaceKind } from "../lib/referral-policy";
 
 const router: IRouter = Router();
 const DEFAULT_CURRENCY = "IDR";
-const ispOrganizations = alias(organizationsTable, "isp_organizations");
 
 function currentUserId(req: Request, res: Response): string | null {
-  const user = sessionUser(res);
-  if (!user) {
+  const userId = getAuth(req).userId;
+  if (!userId) {
     res.status(401).json({ error: "Sign in to continue." });
     return null;
   }
-  return user.id;
+  return userId;
 }
 
 async function currentWorkspace(
@@ -78,7 +85,7 @@ async function currentWorkspace(
 ) {
   const userId = currentUserId(req, res);
   if (!userId) return null;
-  const workspace = await getWorkspaceForUser(userId);
+  const workspace = await getWorkspaceForUser(userId, req.header("x-fibra-workspace-id"));
   if (!workspace) {
     res.status(403).json({ error: "Create a Fibra workspace before continuing." });
     return null;
@@ -88,6 +95,16 @@ async function currentWorkspace(
     return null;
   }
   return { userId, workspace };
+}
+
+function requireWorkspaceRole(
+  workspace: WorkspaceContext,
+  res: Response,
+  allowed: Array<"owner" | "admin" | "member"> = ["owner", "admin"],
+): boolean {
+  if (allowed.includes(workspace.role as "owner" | "admin" | "member")) return true;
+  res.status(403).json({ error: "Your workspace role cannot perform this action." });
+  return false;
 }
 
 function dayString(date: Date): string {
@@ -100,18 +117,25 @@ function addDays(date: Date, days: number): Date {
   return copy;
 }
 
-async function workspaceResponse(user: AuthUser) {
-  const userId = user.id;
-  const [workspace, isSuperadmin] = await Promise.all([
-    getWorkspaceForUser(userId),
+async function workspaceResponse(
+  userId: string,
+  email: string | null,
+  requestedWorkspaceId?: string | null,
+) {
+  const [workspaces, isSuperadmin] = await Promise.all([
+    getWorkspacesForUser(userId),
     isPlatformSuperadmin(userId),
   ]);
+  const workspace = (requestedWorkspaceId
+    ? workspaces.find((item) => item.id === requestedWorkspaceId)
+    : undefined) ?? workspaces[0] ?? null;
   return GetWorkspaceContextResponse.parse({
     userId,
-    email: user.email,
+    email,
     workspace: workspace
       ? { id: workspace.id, name: workspace.name, kind: workspace.kind }
       : null,
+    workspaces,
     role: workspace?.role ?? null,
     needsOnboarding: !workspace && !isSuperadmin,
     isSuperadmin,
@@ -175,7 +199,7 @@ async function providerInventory(providerId: string) {
       return {
         id: port.id,
         portNumber: port.portNumber,
-        status: port.status,
+        status: port.status === "offline" ? "offline" : port.status === "subscribed" ? "subscribed" : "available",
         effectivePrice: effective?.amount ?? null,
         effectivePriceScope: effective?.scope ?? null,
         currency: effective?.currency ?? null,
@@ -191,7 +215,7 @@ async function providerInventory(providerId: string) {
       latitude: odp.latitude,
       longitude: odp.longitude,
       capacity: odp.capacity,
-      availablePorts: ports.filter((port) => port.status === "IDLE").length,
+      availablePorts: ports.filter((port) => port.status === "available").length,
       status: odp.status,
       groupNames: (groupsByOdp.get(odp.id) ?? [])
         .map((groupId) => groupRows.find((group) => group.id === groupId)?.name)
@@ -223,22 +247,194 @@ async function providerInventory(providerId: string) {
   });
 }
 
-router.get("/workspace/me", async (_req, res): Promise<void> => {
-  const user = sessionUser(res);
-  if (!user) {
-    res.status(401).json({ error: "Sign in to continue." });
-    return;
+async function invoicePayloads(rows: Array<typeof invoicesTable.$inferSelect>) {
+  if (!rows.length) return [];
+  const ids = rows.map((invoice) => invoice.id);
+  const providerIds = [...new Set(rows.map((invoice) => invoice.providerOrganizationId))];
+  const [reminders, claims, providers, platformRows] = await Promise.all([
+    db.select().from(invoiceRemindersTable)
+      .where(inArray(invoiceRemindersTable.invoiceId, ids))
+      .orderBy(desc(invoiceRemindersTable.createdAt)),
+    db.select().from(fibraInvoicePaymentClaimsTable)
+      .where(inArray(fibraInvoicePaymentClaimsTable.invoiceId, ids))
+      .orderBy(desc(fibraInvoicePaymentClaimsTable.submittedAt)),
+    db.select().from(fibraProviderSettingsTable)
+      .where(inArray(fibraProviderSettingsTable.organizationId, providerIds)),
+    db.select().from(fibraPlatformPaymentSettingsTable)
+      .where(eq(fibraPlatformPaymentSettingsTable.id, "global")).limit(1),
+  ]);
+  const claimIds = claims.map((claim) => claim.id);
+  const notifications = claimIds.length
+    ? await db.select().from(fibraInvoicePaymentNotificationsTable)
+      .where(inArray(fibraInvoicePaymentNotificationsTable.claimId, claimIds))
+    : [];
+  const remindersByInvoice = new Map<string, typeof reminders>();
+  for (const reminder of reminders) {
+    const list = remindersByInvoice.get(reminder.invoiceId) ?? [];
+    list.push(reminder);
+    remindersByInvoice.set(reminder.invoiceId, list);
   }
-  res.json(await workspaceResponse(user));
+  const claimsByInvoice = new Map<string, typeof claims>();
+  for (const claim of claims) {
+    const list = claimsByInvoice.get(claim.invoiceId) ?? [];
+    list.push(claim);
+    claimsByInvoice.set(claim.invoiceId, list);
+  }
+  const notificationByClaim = new Map(notifications.map((notification) => [notification.claimId, notification]));
+  const providerById = new Map(providers.map((settings) => [settings.organizationId, settings]));
+  const platform = platformRows[0];
+  const today = dayString(new Date());
+  return rows.map((invoice) => {
+    const invoiceClaims = claimsByInvoice.get(invoice.id) ?? [];
+    const pendingClaim = invoiceClaims.some((claim) => claim.status === "pending");
+    const providerSettings = providerById.get(invoice.providerOrganizationId);
+    const account = invoice.paymentMode === "direct_to_provider"
+      ? {
+          bankName: invoice.paymentBankName ?? providerSettings?.bankName ?? null,
+          accountName: invoice.paymentAccountName ?? providerSettings?.bankAccountName ?? null,
+          accountNumber: invoice.paymentAccountNumber ?? providerSettings?.bankAccountNumber ?? null,
+        }
+      : {
+          bankName: invoice.paymentBankName ?? platform?.bankName ?? null,
+          accountName: invoice.paymentAccountName ?? platform?.bankAccountName ?? null,
+          accountNumber: invoice.paymentAccountNumber ?? platform?.bankAccountNumber ?? null,
+        };
+    const paymentInstructions = account.accountName && account.accountNumber ? account : null;
+    return {
+      id: invoice.id,
+      invoiceNumber: invoice.invoiceNumber,
+      subscriptionId: invoice.subscriptionId,
+      serviceLabel: invoice.serviceLabel,
+      amount: invoice.amount,
+      currency: invoice.currency,
+      billingStart: invoice.billingStart,
+      billingEnd: invoice.billingEnd,
+      dueDate: invoice.dueDate,
+      status: pendingClaim
+        ? "payment_pending"
+        : invoice.status === "unpaid" && invoice.dueDate < today
+          ? "overdue"
+          : invoice.status,
+      paymentMode: invoice.paymentMode,
+      paymentInstructions,
+      reminders: (remindersByInvoice.get(invoice.id) ?? []).map((reminder) => ({
+        id: reminder.id,
+        sentAt: reminder.sentAt,
+        channel: reminder.channel,
+        deliveryStatus: reminder.deliveryStatus,
+        note: reminder.note,
+      })),
+      paymentClaims: invoiceClaims.map((claim) => ({
+        id: claim.id,
+        invoiceId: claim.invoiceId,
+        payerOrganizationId: claim.payerOrganizationId,
+        paymentMode: claim.paymentMode,
+        amount: claim.amount,
+        currency: claim.currency,
+        bankReference: claim.bankReference,
+        status: claim.status,
+        submittedAt: claim.submittedAt,
+        reviewedAt: claim.reviewedAt,
+        reviewNote: claim.reviewNote,
+        notification: notificationByClaim.get(claim.id) ?? null,
+      })),
+    };
+  });
+}
+
+async function ensureSampleInventory(): Promise<void> {
+  const [existing] = await db
+    .select({ id: organizationsTable.id })
+    .from(organizationsTable)
+    .where(eq(organizationsTable.name, "Nusantara Fiber"))
+    .limit(1);
+  if (existing) return;
+
+  await db.transaction(async (tx) => {
+    const [provider] = await tx
+      .insert(organizationsTable)
+      .values({ name: "Nusantara Fiber", kind: "provider" })
+      .returning();
+    const [demarcation] = await tx
+      .insert(demarcationsTable)
+      .values({
+        providerOrganizationId: provider.id,
+        name: "Kemang Central POP",
+        code: "POP-KMG-01",
+        city: "Jakarta Selatan",
+        address: "Kemang Raya, Jakarta",
+        latitude: -6.2608,
+        longitude: 106.8132,
+      })
+      .returning();
+    const [groupA, groupB] = await tx
+      .insert(odpGroupsTable)
+      .values([
+        { providerOrganizationId: provider.id, name: "South Metro — Core" },
+        { providerOrganizationId: provider.id, name: "South Metro — Residential" },
+      ])
+      .returning();
+    const [odpA, odpB] = await tx
+      .insert(odpsTable)
+      .values([
+        {
+          providerOrganizationId: provider.id,
+          demarcationId: demarcation.id,
+          name: "Kemang 08",
+          code: "ODP-KMG-008",
+          city: "Jakarta Selatan",
+          address: "Jl. Kemang Timur No. 8",
+          latitude: -6.2611,
+          longitude: 106.8144,
+          capacity: 16,
+        },
+        {
+          providerOrganizationId: provider.id,
+          demarcationId: demarcation.id,
+          name: "Bangka 14",
+          code: "ODP-BNG-014",
+          city: "Jakarta Selatan",
+          address: "Jl. Bangka Raya No. 14",
+          latitude: -6.2559,
+          longitude: 106.8171,
+          capacity: 8,
+        },
+      ])
+      .returning();
+    await tx.insert(odpGroupDemarcationsTable).values([
+      { groupId: groupA.id, demarcationId: demarcation.id },
+      { groupId: groupB.id, demarcationId: demarcation.id },
+    ]);
+    await tx.insert(odpGroupOdpsTable).values([
+      { groupId: groupA.id, odpId: odpA.id },
+      { groupId: groupB.id, odpId: odpA.id },
+      { groupId: groupB.id, odpId: odpB.id },
+    ]);
+    const ports = await tx
+      .insert(portsTable)
+      .values([
+        ...Array.from({ length: 16 }, (_, index) => ({ odpId: odpA.id, portNumber: index + 1 })),
+        ...Array.from({ length: 8 }, (_, index) => ({ odpId: odpB.id, portNumber: index + 1 })),
+      ])
+      .returning();
+    await tx.insert(priceRulesTable).values([
+      { providerOrganizationId: provider.id, scope: "group", targetId: groupA.id, monthlyPrice: 275000, currency: DEFAULT_CURRENCY },
+      { providerOrganizationId: provider.id, scope: "group", targetId: groupB.id, monthlyPrice: 260000, currency: DEFAULT_CURRENCY },
+      { providerOrganizationId: provider.id, scope: "odp", targetId: odpA.id, monthlyPrice: 330000, currency: DEFAULT_CURRENCY },
+      { providerOrganizationId: provider.id, scope: "port", targetId: ports[0]!.id, monthlyPrice: 425000, currency: DEFAULT_CURRENCY },
+    ]);
+  });
+}
+
+router.get("/workspace/me", async (req, res): Promise<void> => {
+  const userId = currentUserId(req, res);
+  if (!userId) return;
+  res.json(await workspaceResponse(userId, sessionUser(res)?.email ?? null, req.header("x-fibra-workspace-id")));
 });
 
 router.post("/workspace", async (req, res): Promise<void> => {
-  const user = sessionUser(res);
-  if (!user) {
-    res.status(401).json({ error: "Sign in to continue." });
-    return;
-  }
-  const userId = user.id;
+  const userId = currentUserId(req, res);
+  if (!userId) return;
   const parsed = CreateWorkspaceBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -248,6 +444,36 @@ router.post("/workspace", async (req, res): Promise<void> => {
   if (existing) {
     res.status(409).json({ error: "This account already belongs to a workspace." });
     return;
+  }
+  const referralCode = parsed.data.referralCode?.trim().toUpperCase();
+  let referral: { organizationId: string; code: string } | undefined;
+  let referralRewardAmount = 0;
+  if (referralCode) {
+    [referral] = await db.select({
+      organizationId: fibraReferralCodesTable.organizationId,
+      code: fibraReferralCodesTable.code,
+    }).from(fibraReferralCodesTable)
+      .where(eq(fibraReferralCodesTable.code, referralCode))
+      .limit(1);
+    if (!referral) {
+      res.status(400).json({ error: "This referral code is invalid." });
+      return;
+    }
+    const [selfReferralMembership] = await db.select({ id: membershipsTable.id })
+      .from(membershipsTable)
+      .where(and(
+        eq(membershipsTable.organizationId, referral.organizationId),
+        eq(membershipsTable.userId, userId),
+      ))
+      .limit(1);
+    if (selfReferralMembership) {
+      res.status(400).json({ error: "You cannot use a referral code from a workspace you already belong to." });
+      return;
+    }
+    const [settings] = await db.select().from(fibraReferralSettingsTable)
+      .where(eq(fibraReferralSettingsTable.id, "global"))
+      .limit(1);
+    referralRewardAmount = referralRewardForWorkspaceKind(parsed.data.kind, settings);
   }
   await db.transaction(async (tx) => {
     const [organization] = await tx
@@ -259,92 +485,25 @@ router.post("/workspace", async (req, res): Promise<void> => {
       userId,
       role: "owner",
     });
+    if (referral) {
+      await tx.insert(fibraReferralsTable).values({
+        referrerOrganizationId: referral.organizationId,
+        referredOrganizationId: organization.id,
+        referralCode: referral.code,
+        rewardAmount: referralRewardAmount,
+      });
+    }
   });
-  res.status(201).json(CreateWorkspaceResponse.parse(await workspaceResponse(user)));
+  res.status(201).json(CreateWorkspaceResponse.parse(await workspaceResponse(
+    userId,
+    sessionUser(res)?.email ?? null,
+  )));
 });
 
 router.get("/marketplace", async (req, res): Promise<void> => {
-  const parsed = ListMarketplaceInventoryQueryParams.safeParse(req.query);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
-  }
-  const [providerRows, odpRows, groupRows, groupLinks, allPorts] = await Promise.all([
-    db.select().from(organizationsTable).where(eq(organizationsTable.kind, "provider")),
-    db.select().from(odpsTable).where(eq(odpsTable.status, "active")).orderBy(asc(odpsTable.name)),
-    db.select().from(odpGroupsTable),
-    db.select({ groupId: odpGroupOdpsTable.groupId, odpId: odpGroupOdpsTable.odpId }).from(odpGroupOdpsTable),
-    db.select().from(portsTable).where(eq(portsTable.status, "IDLE")),
-  ]);
-  const providerMap = new Map(providerRows.map((provider) => [provider.id, provider]));
-  const groupMap = new Map(groupRows.map((group) => [group.id, group]));
-  const groupsByOdp = new Map<string, string[]>();
-  for (const link of groupLinks) {
-    const groupIds = groupsByOdp.get(link.odpId) ?? [];
-    groupIds.push(link.groupId);
-    groupsByOdp.set(link.odpId, groupIds);
-  }
-  const portsByOdp = new Map<string, typeof allPorts>();
-  for (const port of allPorts) {
-    const list = portsByOdp.get(port.odpId) ?? [];
-    list.push(port);
-    portsByOdp.set(port.odpId, list);
-  }
-
-  const rows = [];
-  for (const odp of odpRows) {
-    const provider = providerMap.get(odp.providerOrganizationId);
-    if (!provider) continue;
-    const priceContext = await getProviderPriceContext(provider.id);
-    const groupIds = groupsByOdp.get(odp.id) ?? [];
-    const groupNames = groupIds.map((id) => groupMap.get(id)?.name).filter((name): name is string => Boolean(name));
-    const ports = (portsByOdp.get(odp.id) ?? []).map((port) => {
-      const effective = priceFor(port.id, odp.id, priceContext);
-      return {
-        id: port.id,
-        portNumber: port.portNumber,
-        effectivePrice: effective?.amount ?? null,
-        effectivePriceScope: effective?.scope ?? null,
-        currency: effective?.currency ?? DEFAULT_CURRENCY,
-      };
-    });
-    const pricedPorts = ports.filter((port) => port.effectivePrice !== null);
-    const cheapestPort = [...pricedPorts].sort((a, b) => (a.effectivePrice ?? 0) - (b.effectivePrice ?? 0))[0];
-    rows.push({
-      id: odp.id,
-      name: odp.name,
-      code: odp.code,
-      demarcationId: odp.demarcationId,
-      city: odp.city,
-      address: odp.address,
-      latitude: odp.latitude,
-      longitude: odp.longitude,
-      capacity: odp.capacity,
-      availablePorts: ports.length,
-      status: odp.status,
-      groupNames,
-      ports,
-      providerName: provider.name,
-      effectivePrice: cheapestPort?.effectivePrice ?? null,
-      effectivePriceScope: cheapestPort?.effectivePriceScope ?? null,
-      currency: cheapestPort?.currency ?? DEFAULT_CURRENCY,
-    });
-  }
-
-  const query = parsed.data.q?.trim().toLowerCase();
-  const city = parsed.data.city?.trim().toLowerCase();
-  const filtered = rows.filter((odp) => {
-    const matchesQuery =
-      !query ||
-      [odp.name, odp.code, odp.city, odp.providerName, ...odp.groupNames]
-        .some((value) => value.toLowerCase().includes(query));
-    const matchesCity = !city || odp.city.toLowerCase().includes(city);
-    const matchesPrice =
-      parsed.data.maxPrice === undefined ||
-      odp.ports.some((port) => port.effectivePrice !== null && port.effectivePrice <= parsed.data.maxPrice!);
-    return matchesQuery && matchesCity && matchesPrice && odp.availablePorts > 0;
+  res.status(410).json({
+    error: "This unmasked marketplace endpoint is retired. Complete business verification and use /coverage.",
   });
-  res.json(ListMarketplaceInventoryResponse.parse(filtered));
 });
 
 router.get("/provider/inventory", async (req, res): Promise<void> => {
@@ -356,6 +515,7 @@ router.get("/provider/inventory", async (req, res): Promise<void> => {
 router.post("/provider/demarcations", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res, "provider");
   if (!context) return;
+  if (!requireWorkspaceRole(context.workspace, res)) return;
   const parsed = CreateDemarcationBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -389,6 +549,7 @@ router.post("/provider/demarcations", async (req, res): Promise<void> => {
 router.post("/provider/odps", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res, "provider");
   if (!context) return;
+  if (!requireWorkspaceRole(context.workspace, res)) return;
   const parsed = CreateOdpBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -434,6 +595,7 @@ router.post("/provider/odps", async (req, res): Promise<void> => {
 router.patch("/provider/odps/:id", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res, "provider");
   if (!context) return;
+  if (!requireWorkspaceRole(context.workspace, res)) return;
   const params = UpdateOdpParams.safeParse(req.params);
   const parsed = UpdateOdpBody.safeParse(req.body);
   if (!params.success) {
@@ -457,8 +619,8 @@ router.patch("/provider/odps/:id", async (req, res): Promise<void> => {
     const ports = await db.select().from(portsTable).where(eq(portsTable.odpId, existing.id));
     if (parsed.data.capacity < existing.capacity) {
       const beyondCapacity = ports.filter((port) => port.portNumber > parsed.data.capacity!);
-      if (beyondCapacity.some((port) => port.status !== "IDLE")) {
-        res.status(409).json({ error: "Capacity cannot be reduced while higher-numbered ports are reserved, active, or offline." });
+      if (beyondCapacity.some((port) => port.status !== "available")) {
+        res.status(409).json({ error: "Capacity cannot be reduced while higher-numbered ports are subscribed or offline." });
         return;
       }
       if (beyondCapacity.length > 0) {
@@ -493,6 +655,7 @@ router.patch("/provider/odps/:id", async (req, res): Promise<void> => {
 router.post("/provider/groups", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res, "provider");
   if (!context) return;
+  if (!requireWorkspaceRole(context.workspace, res)) return;
   const parsed = CreateOdpGroupBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -553,6 +716,7 @@ router.post("/provider/groups", async (req, res): Promise<void> => {
 router.post("/provider/prices", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res, "provider");
   if (!context) return;
+  if (!requireWorkspaceRole(context.workspace, res)) return;
   const parsed = SetPriceRuleBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -593,27 +757,22 @@ router.get("/subscriptions", async (req, res): Promise<void> => {
       odpId: odpsTable.id,
       odpName: odpsTable.name,
       providerName: organizationsTable.name,
-      ispName: ispOrganizations.name,
-      createdAt: subscriptionsTable.createdAt,
     })
     .from(subscriptionsTable)
     .innerJoin(portsTable, eq(subscriptionsTable.portId, portsTable.id))
     .innerJoin(odpsTable, eq(portsTable.odpId, odpsTable.id))
     .innerJoin(organizationsTable, eq(subscriptionsTable.providerOrganizationId, organizationsTable.id))
-    .innerJoin(ispOrganizations, eq(subscriptionsTable.ispOrganizationId, ispOrganizations.id))
     .where(or(eq(subscriptionsTable.ispOrganizationId, context.workspace.id), eq(subscriptionsTable.providerOrganizationId, context.workspace.id)))
     .orderBy(desc(subscriptionsTable.createdAt));
   res.json(
     ListSubscriptionsResponse.parse(
-      rows.map(({ subscription, portNumber, odpId, odpName, providerName, ispName, createdAt }) => ({
+      rows.map(({ subscription, portNumber, odpId, odpName, providerName }) => ({
         id: subscription.id,
         portId: subscription.portId,
         portNumber,
         odpId,
         odpName,
         providerName,
-        ispName,
-        createdAt,
         monthlyPrice: subscription.monthlyPrice,
         currency: subscription.currency,
         status: subscription.status,
@@ -624,15 +783,16 @@ router.get("/subscriptions", async (req, res): Promise<void> => {
   );
 });
 
-router.post("/subscriptions", async (_req, res): Promise<void> => {
+router.post("/subscriptions", async (req, res): Promise<void> => {
   res.status(410).json({
-    error: "Direct subscriptions are retired. Reserve a port through /api/orders.",
+    error: "Direct activation is retired. Use a verified coverage reservation, field installation, and provider handover.",
   });
 });
 
 router.patch("/subscriptions/:id", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res);
   if (!context) return;
+  if (!requireWorkspaceRole(context.workspace, res)) return;
   const params = UpdateSubscriptionParams.safeParse(req.params);
   const parsed = UpdateSubscriptionBody.safeParse(req.body);
   if (!params.success) {
@@ -659,7 +819,7 @@ router.patch("/subscriptions/:id", async (req, res): Promise<void> => {
   if (parsed.data.status === "cancelled") {
     await db.transaction(async (tx) => {
       await tx.update(subscriptionsTable).set({ status: "cancelled" }).where(eq(subscriptionsTable.id, existing.id));
-      await tx.update(portsTable).set({ status: "IDLE" }).where(and(eq(portsTable.id, existing.portId), eq(portsTable.status, "ACTIVE")));
+      await tx.update(portsTable).set({ status: "available" }).where(and(eq(portsTable.id, existing.portId), eq(portsTable.status, "subscribed")));
     });
   } else {
     res.status(400).json({ error: "Cancelled subscriptions cannot be reactivated; create a new subscription instead." });
@@ -704,45 +864,13 @@ router.get("/invoices", async (req, res): Promise<void> => {
     .from(invoicesTable)
     .where(or(eq(invoicesTable.ispOrganizationId, context.workspace.id), eq(invoicesTable.providerOrganizationId, context.workspace.id)))
     .orderBy(desc(invoicesTable.dueDate));
-  const invoiceIds = rows.map((invoice) => invoice.id);
-  const reminders =
-    invoiceIds.length > 0
-      ? await db.select().from(invoiceRemindersTable).where(inArray(invoiceRemindersTable.invoiceId, invoiceIds)).orderBy(desc(invoiceRemindersTable.sentAt))
-      : [];
-  const remindersByInvoice = new Map<string, typeof reminders>();
-  for (const reminder of reminders) {
-    const list = remindersByInvoice.get(reminder.invoiceId) ?? [];
-    list.push(reminder);
-    remindersByInvoice.set(reminder.invoiceId, list);
-  }
-  const today = dayString(new Date());
-  res.json(
-    ListInvoicesResponse.parse(
-      rows.map((invoice) => ({
-        id: invoice.id,
-        invoiceNumber: invoice.invoiceNumber,
-        subscriptionId: invoice.subscriptionId,
-        serviceLabel: invoice.serviceLabel,
-        amount: invoice.amount,
-        currency: invoice.currency,
-        billingStart: invoice.billingStart,
-        billingEnd: invoice.billingEnd,
-        dueDate: invoice.dueDate,
-        status: invoice.status === "unpaid" && invoice.dueDate < today ? "overdue" : invoice.status,
-        reminders: (remindersByInvoice.get(invoice.id) ?? []).map((reminder) => ({
-          id: reminder.id,
-          sentAt: reminder.sentAt,
-          channel: "manual",
-          note: reminder.note,
-        })),
-      })),
-    ),
-  );
+  res.json(ListInvoicesResponse.parse(await invoicePayloads(rows)));
 });
 
 router.post("/invoices/:id/reminders", async (req, res): Promise<void> => {
   const context = await currentWorkspace(req, res);
   if (!context) return;
+  if (!requireWorkspaceRole(context.workspace, res)) return;
   const params = CreateInvoiceReminderParams.safeParse(req.params);
   const parsed = CreateInvoiceReminderBody.safeParse(req.body ?? {});
   if (!params.success) {
@@ -775,39 +903,20 @@ router.post("/invoices/:id/reminders", async (req, res): Promise<void> => {
     invoiceId: invoice.id,
     actorUserId: context.userId,
     channel: "manual",
+    deliveryStatus: "recorded",
     note: parsed.data.note?.trim() || null,
   });
-  const [reminders, refreshed] = await Promise.all([
-    db.select().from(invoiceRemindersTable).where(eq(invoiceRemindersTable.invoiceId, invoice.id)).orderBy(desc(invoiceRemindersTable.sentAt)),
-    db.select().from(invoicesTable).where(eq(invoicesTable.id, invoice.id)).limit(1),
-  ]);
   res.status(201).json(
-    CreateInvoiceReminderResponse.parse({
-      id: refreshed[0]!.id,
-      invoiceNumber: refreshed[0]!.invoiceNumber,
-      subscriptionId: refreshed[0]!.subscriptionId,
-      serviceLabel: refreshed[0]!.serviceLabel,
-      amount: refreshed[0]!.amount,
-      currency: refreshed[0]!.currency,
-      billingStart: refreshed[0]!.billingStart,
-      billingEnd: refreshed[0]!.billingEnd,
-      dueDate: refreshed[0]!.dueDate,
-      status: refreshed[0]!.status === "unpaid" && refreshed[0]!.dueDate < dayString(new Date()) ? "overdue" : refreshed[0]!.status,
-      reminders: reminders.map((reminder) => ({
-        id: reminder.id,
-        sentAt: reminder.sentAt,
-        channel: "manual",
-        note: reminder.note,
-      })),
-    }),
+    CreateInvoiceReminderResponse.parse((await invoicePayloads([invoice]))[0]),
   );
 });
 
-router.patch("/invoices/:id", async (req, res): Promise<void> => {
-  const context = await currentWorkspace(req, res, "provider");
+router.post("/invoices/:id/payments", async (req, res): Promise<void> => {
+  const context = await currentWorkspace(req, res, "isp");
   if (!context) return;
-  const params = UpdateInvoiceParams.safeParse(req.params);
-  const parsed = UpdateInvoiceBody.safeParse(req.body);
+  if (!requireWorkspaceRole(context.workspace, res, ["owner", "admin", "member"])) return;
+  const params = SubmitInvoicePaymentParams.safeParse(req.params);
+  const parsed = SubmitInvoicePaymentBody.safeParse(req.body);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
@@ -816,41 +925,62 @@ router.patch("/invoices/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [invoice] = await db
-    .select()
-    .from(invoicesTable)
-    .where(and(eq(invoicesTable.id, params.data.id), eq(invoicesTable.providerOrganizationId, context.workspace.id)))
-    .limit(1);
-  if (!invoice) {
-    res.status(404).json({ error: "Invoice not found in this provider workspace." });
+  const bankReference = parsed.data.bankReference.trim();
+  if (bankReference.length < 3) {
+    res.status(400).json({ error: "Enter a bank transfer reference with at least three characters." });
     return;
   }
-  await db.update(invoicesTable).set({ status: parsed.data.status }).where(eq(invoicesTable.id, invoice.id));
-  const reminders = await db
-    .select()
-    .from(invoiceRemindersTable)
-    .where(eq(invoiceRemindersTable.invoiceId, invoice.id))
-    .orderBy(desc(invoiceRemindersTable.sentAt));
-  res.json(
-    UpdateInvoiceResponse.parse({
-      id: invoice.id,
-      invoiceNumber: invoice.invoiceNumber,
-      subscriptionId: invoice.subscriptionId,
-      serviceLabel: invoice.serviceLabel,
+  const [invoice] = await db.select().from(invoicesTable)
+    .where(and(
+      eq(invoicesTable.id, params.data.id),
+      eq(invoicesTable.ispOrganizationId, context.workspace.id),
+    )).limit(1);
+  if (!invoice) {
+    res.status(404).json({ error: "Invoice not found in this ISP workspace." });
+    return;
+  }
+  if (invoice.status === "paid") {
+    res.status(409).json({ error: "This invoice has already been paid." });
+    return;
+  }
+  const payload = (await invoicePayloads([invoice]))[0];
+  if (!payload?.paymentInstructions) {
+    res.status(409).json({ error: "The receiving bank account is not configured for this invoice." });
+    return;
+  }
+  const [pendingClaim] = await db.select({ id: fibraInvoicePaymentClaimsTable.id })
+    .from(fibraInvoicePaymentClaimsTable)
+    .where(and(
+      eq(fibraInvoicePaymentClaimsTable.invoiceId, invoice.id),
+      eq(fibraInvoicePaymentClaimsTable.status, "pending"),
+    )).limit(1);
+  if (pendingClaim) {
+    res.status(409).json({ error: "A bank transfer is already awaiting review." });
+    return;
+  }
+  try {
+    const [claim] = await db.insert(fibraInvoicePaymentClaimsTable).values({
+      invoiceId: invoice.id,
+      payerOrganizationId: context.workspace.id,
+      paymentMode: invoice.paymentMode,
       amount: invoice.amount,
       currency: invoice.currency,
-      billingStart: invoice.billingStart,
-      billingEnd: invoice.billingEnd,
-      dueDate: invoice.dueDate,
-      status: parsed.data.status,
-      reminders: reminders.map((reminder) => ({
-        id: reminder.id,
-        sentAt: reminder.sentAt,
-        channel: "manual",
-        note: reminder.note,
-      })),
-    }),
-  );
+      bankReference,
+      submittedByUserId: context.userId,
+    }).returning();
+    res.status(201).json(SubmitInvoicePaymentResponse.parse({
+      ...claim,
+      reviewNote: claim!.reviewNote,
+    }));
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : null;
+    if (code !== "23505") throw error;
+    res.status(409).json({ error: "A bank transfer is already awaiting review." });
+  }
+});
+
+router.patch("/invoices/:id", async (_req, res): Promise<void> => {
+  res.status(410).json({ error: "Invoice status can only be changed after a bank-transfer claim is reviewed." });
 });
 
 router.get("/dashboard", async (req, res): Promise<void> => {
@@ -858,6 +988,7 @@ router.get("/dashboard", async (req, res): Promise<void> => {
   if (!context) return;
   const orgId = context.workspace.id;
   const isProvider = context.workspace.kind === "provider";
+  if (!isProvider) await ensureSampleInventory();
   const odpRows: Array<typeof odpsTable.$inferSelect> = isProvider
     ? await db.select().from(odpsTable).where(eq(odpsTable.providerOrganizationId, orgId))
     : await db.select().from(odpsTable).where(eq(odpsTable.status, "active"));
@@ -922,7 +1053,7 @@ router.get("/dashboard", async (req, res): Promise<void> => {
       },
       totalOdps: odpRows.length,
       totalPorts: portRows.length,
-      availablePorts: portRows.filter(({ port }) => port.status === "IDLE").length,
+      availablePorts: portRows.filter(({ port }) => port.status === "available").length,
       activeSubscriptions: subRows.length,
       monthlyRevenue: subRows.reduce((sum, subscription) => sum + subscription.monthlyPrice, 0),
       unpaidInvoices,

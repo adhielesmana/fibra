@@ -1,118 +1,82 @@
-import { and, eq, gte, lte, sql } from "drizzle-orm";
-import {
-  db,
-  fibraInvoiceReminderSchedulesTable,
-  invoicesTable,
-  subscriptionsTable,
-} from "@workspace/db";
+export function addDays(value: string, days: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
-export type ReminderCheckpoint = {
-  checkpointName: string;
-  daysOffset: number;
-  isEnabled: boolean;
+function nextMonthStart(value: string): string {
+  const [year, month] = value.split("-").map(Number);
+  return new Date(Date.UTC(year!, month!, 1)).toISOString().slice(0, 10);
+}
+
+function monthEnd(value: string): string {
+  const [year, month] = value.split("-").map(Number);
+  return new Date(Date.UTC(year!, month!, 0)).toISOString().slice(0, 10);
+}
+
+export type RecurringBillingPeriod = {
+  billingStart: string;
+  billingEnd: string;
+  dueDate: string;
+  nextBillingDate: string;
 };
 
-export async function getReminderSchedules(
-  organizationId: string,
-): Promise<ReminderCheckpoint[]> {
-  const rows = await db
-    .select({
-      checkpointName: fibraInvoiceReminderSchedulesTable.checkpointName,
-      daysOffset: fibraInvoiceReminderSchedulesTable.daysOffset,
-      isEnabled: fibraInvoiceReminderSchedulesTable.isEnabled,
-    })
-    .from(fibraInvoiceReminderSchedulesTable)
-    .where(eq(fibraInvoiceReminderSchedulesTable.organizationId, organizationId));
-  return rows;
-}
+export const DEFAULT_REMINDER_CHECKPOINTS = [-3, 0, 7, 14];
+export const MIN_REMINDER_CHECKPOINT = -30;
+export const MAX_REMINDER_CHECKPOINT = 365;
+export const MAX_REMINDER_CHECKPOINTS = 20;
 
-export async function setReminderSchedule(
-  organizationId: string,
-  checkpointName: string,
-  daysOffset: number,
-  isEnabled: boolean,
-): Promise<void> {
-  await db
-    .insert(fibraInvoiceReminderSchedulesTable)
-    .values({
-      organizationId,
-      checkpointName,
-      daysOffset,
-      isEnabled,
-    })
-    .onConflictDoUpdate({
-      target: [
-        fibraInvoiceReminderSchedulesTable.organizationId,
-        fibraInvoiceReminderSchedulesTable.checkpointName,
-      ],
-      set: {
-        daysOffset,
-        isEnabled,
-        updatedAt: new Date(),
-      },
+export function dueRecurringBillingPeriods(
+  nextBillingDate: string,
+  today: string,
+  limit = 120,
+): RecurringBillingPeriod[] {
+  const periods: RecurringBillingPeriod[] = [];
+  let billingStart = nextBillingDate;
+  while (billingStart <= today && periods.length < limit) {
+    const nextDate = nextMonthStart(billingStart);
+    periods.push({
+      billingStart,
+      billingEnd: monthEnd(billingStart),
+      dueDate: addDays(billingStart, 7),
+      nextBillingDate: nextDate,
     });
+    billingStart = nextDate;
+  }
+  return periods;
 }
 
-export async function removeReminderSchedule(
-  organizationId: string,
-  checkpointName: string,
-): Promise<void> {
-  await db
-    .delete(fibraInvoiceReminderSchedulesTable)
-    .where(
-      and(
-        eq(fibraInvoiceReminderSchedulesTable.organizationId, organizationId),
-        eq(fibraInvoiceReminderSchedulesTable.checkpointName, checkpointName),
-      ),
-    );
+export async function processDueRecurringBillingPeriods(
+  nextBillingDate: string,
+  today: string,
+  hasInvoiceForPeriod: (billingStart: string) => Promise<boolean>,
+  createInvoiceForPeriod: (period: RecurringBillingPeriod) => Promise<void>,
+): Promise<string | null> {
+  const periods = dueRecurringBillingPeriods(nextBillingDate, today);
+  for (const period of periods) {
+    if (!(await hasInvoiceForPeriod(period.billingStart))) {
+      await createInvoiceForPeriod(period);
+    }
+  }
+  return periods.at(-1)?.nextBillingDate ?? null;
 }
 
-export async function invoiceExistsForPeriod(
-  subscriptionId: string,
-  billingStart: string,
-  billingEnd: string,
-): Promise<boolean> {
-  const [existing] = await db
-    .select({ id: invoicesTable.id })
-    .from(invoicesTable)
-    .where(
-      and(
-        eq(invoicesTable.subscriptionId, subscriptionId),
-        eq(invoicesTable.billingStart, billingStart),
-        eq(invoicesTable.billingEnd, billingEnd),
-      ),
-    )
-    .limit(1);
-  return Boolean(existing);
-}
-
-export async function getSubscriptionsDueForBilling(
-  asOfDate: string,
-): Promise<Array<typeof subscriptionsTable.$inferSelect>> {
-  const rows = await db
-    .select()
-    .from(subscriptionsTable)
-    .where(
-      and(
-        eq(subscriptionsTable.status, "active"),
-        lte(subscriptionsTable.nextBillingDate, asOfDate),
-      ),
-    );
-  return rows;
-}
-
-export const DEFAULT_REMINDER_CHECKPOINTS: ReminderCheckpoint[] = [
-  { checkpointName: "3_days_before_due", daysOffset: -3, isEnabled: true },
-  { checkpointName: "on_due_date", daysOffset: 0, isEnabled: true },
-  { checkpointName: "7_days_overdue", daysOffset: 7, isEnabled: true },
-  { checkpointName: "14_days_overdue", daysOffset: 14, isEnabled: true },
-];
-
-export function getReminderDate(
+export function reminderOccurrence(
   dueDate: string,
-  daysOffset: number,
-): string {
-  const due = new Date(dueDate);
-  due.setUTCDate(due.getUTCDate() + daysOffset);
-  return due.toISOString().slice(0, 10);
+  today: string,
+  checkpoints: readonly number[] = DEFAULT_REMINDER_CHECKPOINTS,
+): string | null {
+  const difference = Math.round(
+    (new Date(`${today}T00:00:00.000Z`).getTime() - new Date(`${dueDate}T00:00:00.000Z`).getTime()) / 86_400_000,
+  );
+  if (!checkpoints.includes(difference)) return null;
+  if (difference === -3) return "before_due";
+  if (difference === 0) return "due";
+  if (difference === 7) return "overdue_7d";
+  if (difference === 14) return "overdue_14d";
+  return `day_${difference}`;
+}
+
+export function reminderIdempotencyKey(invoiceId: string, occurrence: string): string {
+  return `${invoiceId}:${occurrence}`;
 }

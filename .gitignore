@@ -20,6 +20,8 @@ node_modules
 .env.*
 !.env.example
 fibra-*.sql
+/var/fibra/uploads/
+**/uploads/
 
 # IDEs and editors
 /.idea
@@ -54,9 +56,6 @@ Thumbs.db
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
 
-# Local caches
+# Replit
 .cache/
 .local/
-.pnpm-store/
-.config/
-AGENTS.md

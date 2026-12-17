@@ -1,7 +1,7 @@
 kind = "web"
 previewPath = "/"
 title = "Fibra"
-description = "Web app boundary for the Fibra marketplace. This initial scaffold prepares the workspace; marketplace features will be built in the follow-up task."
+description = "A multi-tenant FTTH open-access marketplace for network providers and ISPs, with inventory, coverage, subscriptions, team access, invoices, bank transfers, and settlements."
 version = "1.0.0"
 id = "artifacts/fibra"
 router = "path"

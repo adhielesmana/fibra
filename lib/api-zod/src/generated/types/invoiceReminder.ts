@@ -6,11 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { InvoiceReminderChannel } from './invoiceReminderChannel';
+import type { InvoiceReminderDeliveryStatus } from './invoiceReminderDeliveryStatus';
 
 export interface InvoiceReminder {
   id: string;
-  sentAt: Date;
+  /** @nullable */
+  sentAt: Date | null;
   channel: InvoiceReminderChannel;
+  deliveryStatus: InvoiceReminderDeliveryStatus;
   /** @nullable */
   note: string | null;
 }

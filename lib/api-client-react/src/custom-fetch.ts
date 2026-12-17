@@ -336,6 +336,14 @@ export async function customFetch<T = unknown>(
   }
 
   const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
+  if (typeof window !== "undefined" && !headers.has("x-fibra-workspace-id")) {
+    try {
+      const workspaceId = window.localStorage.getItem("fibra-active-workspace-id");
+      if (workspaceId) headers.set("x-fibra-workspace-id", workspaceId);
+    } catch {
+      // The API falls back to the user's first workspace when storage is unavailable.
+    }
+  }
 
   if (
     typeof init.body === "string" &&

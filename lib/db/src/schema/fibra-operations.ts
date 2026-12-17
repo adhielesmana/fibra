@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { ordersTable, organizationsTable, portsTable } from "./fibra";
+import { organizationsTable, portsTable, subscriptionsTable } from "./fibra";
 
 export const fibraBusinessProfilesTable = pgTable("fibra_business_profiles", {
   organizationId: uuid("organization_id").primaryKey().references(() => organizationsTable.id, { onDelete: "cascade" }),
@@ -53,11 +53,53 @@ export const fibraReservationsTable = pgTable(
   ],
 );
 
+export const fibraOrdersTable = pgTable(
+  "fibra_orders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    circuitId: text("circuit_id").notNull().unique(),
+    reservationId: uuid("reservation_id").notNull().references(() => fibraReservationsTable.id, { onDelete: "restrict" }),
+    subscriptionId: uuid("subscription_id").references(() => subscriptionsTable.id, { onDelete: "set null" }),
+    state: text("state").notNull().default("PORT_RESERVED"),
+    customerAddress: text("customer_address"),
+    ontSerial: text("ont_serial"),
+    ontMac: text("ont_mac"),
+    accessMode: text("access_mode"),
+    handoverPop: text("handover_pop"),
+    svlan: integer("svlan"),
+    cvlan: integer("cvlan"),
+    activatedAt: timestamp("activated_at", { withTimezone: true }),
+    terminatedAt: timestamp("terminated_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("fibra_orders_reservation_idx").on(table.reservationId),
+    index("fibra_orders_state_idx").on(table.state, table.updatedAt),
+  ],
+);
+
+export const fibraOrderEventsTable = pgTable(
+  "fibra_order_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id").notNull().references(() => fibraOrdersTable.id, { onDelete: "restrict" }),
+    actorUserId: text("actor_user_id").notNull(),
+    actorOrganizationId: uuid("actor_organization_id").references(() => organizationsTable.id, { onDelete: "set null" }),
+    fromState: text("from_state"),
+    toState: text("to_state").notNull(),
+    note: text("note"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("fibra_order_events_order_idx").on(table.orderId, table.createdAt)],
+);
+
 export const fibraWorkOrdersTable = pgTable(
   "fibra_work_orders",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    orderId: uuid("order_id").notNull().references(() => ordersTable.id, { onDelete: "restrict" }),
+    orderId: uuid("order_id").notNull().references(() => fibraOrdersTable.id, { onDelete: "restrict" }),
     technicianUserId: text("technician_user_id"),
     status: text("status").notNull().default("unassigned"),
     priority: text("priority").notNull().default("P2"),
@@ -71,6 +113,24 @@ export const fibraWorkOrdersTable = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("fibra_work_orders_assignee_idx").on(table.technicianUserId, table.status)],
+);
+
+export const fibraInstallationProofsTable = pgTable(
+  "fibra_installation_proofs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workOrderId: uuid("work_order_id").notNull().references(() => fibraWorkOrdersTable.id, { onDelete: "restrict" }),
+    technicianUserId: text("technician_user_id").notNull(),
+    photoType: text("photo_type").notNull(),
+    storageKey: text("storage_key").notNull(),
+    capturedLatitude: numeric("captured_latitude", { precision: 10, scale: 7, mode: "number" }),
+    capturedLongitude: numeric("captured_longitude", { precision: 10, scale: 7, mode: "number" }),
+    opmDbmValue: numeric("opm_dbm_value", { precision: 5, scale: 2, mode: "number" }),
+    ontSerial: text("ont_serial"),
+    capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("fibra_installation_proofs_work_order_idx").on(table.workOrderId)],
 );
 
 export const fibraWalletAccountsTable = pgTable(
@@ -91,7 +151,7 @@ export const fibraLedgerTransactionsTable = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     organizationId: uuid("organization_id").notNull().references(() => organizationsTable.id, { onDelete: "restrict" }),
-    orderId: uuid("order_id").references(() => ordersTable.id, { onDelete: "set null" }),
+    orderId: uuid("order_id").references(() => fibraOrdersTable.id, { onDelete: "set null" }),
     type: text("type").notNull(),
     amount: numeric("amount", { precision: 14, scale: 2, mode: "number" }).notNull(),
     balanceAfter: numeric("balance_after", { precision: 14, scale: 2, mode: "number" }).notNull(),
@@ -112,7 +172,7 @@ export const fibraTicketsTable = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     ticketNumber: text("ticket_number").notNull().unique(),
-    orderId: uuid("order_id").notNull().references(() => ordersTable.id, { onDelete: "restrict" }),
+    orderId: uuid("order_id").notNull().references(() => fibraOrdersTable.id, { onDelete: "restrict" }),
     openedByOrganizationId: uuid("opened_by_organization_id").notNull().references(() => organizationsTable.id, { onDelete: "restrict" }),
     providerOrganizationId: uuid("provider_organization_id").notNull().references(() => organizationsTable.id, { onDelete: "restrict" }),
     severity: text("severity").notNull().default("P2"),

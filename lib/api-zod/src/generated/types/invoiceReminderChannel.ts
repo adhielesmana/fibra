@@ -11,4 +11,5 @@ export type InvoiceReminderChannel = typeof InvoiceReminderChannel[keyof typeof 
 
 export const InvoiceReminderChannel = {
   manual: 'manual',
+  email: 'email',
 } as const;

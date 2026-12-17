@@ -7,8 +7,10 @@
  */
 
 export type ListMarketplaceInventoryParams = {
-  q?: string;
-  city?: string;
-  /** @minimum 0 */
-  maxPrice?: number;
+q?: string;
+city?: string;
+/**
+ * @minimum 0
+ */
+maxPrice?: number;
 };

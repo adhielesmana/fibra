@@ -1,0 +1,2544 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Fibra FTTH marketplace API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Fibra-managed accounts and sessions
+  - name: workspace
+    description: Tenant setup and account context
+  - name: marketplace
+    description: Public FTTH inventory
+  - name: provider
+    description: Provider inventory and pricing
+  - name: subscriptions
+    description: ISP service subscriptions
+  - name: billing
+    description: Invoices and reminders
+  - name: admin
+    description: Global platform administration
+paths:
+  /auth/sign-up:
+    post:
+      operationId: signUp
+      tags: [auth]
+      summary: Create an account and start a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpRequest"
+      responses:
+        "201":
+          description: Account created and signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429":
+          description: Too many account attempts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /auth/sign-in:
+    post:
+      operationId: signIn
+      tags: [auth]
+      summary: Sign in and start a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInRequest"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429":
+          description: Too many sign-in attempts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /auth/sign-out:
+    post:
+      operationId: signOut
+      tags: [auth]
+      summary: Revoke the current session
+      responses:
+        "204": { description: Session revoked }
+  /auth/me:
+    get:
+      operationId: getSignedInUser
+      tags: [auth]
+      summary: Get the current signed-in user
+      responses:
+        "200":
+          description: Current account, or null when signed out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /workspace/me:
+    get:
+      operationId: getWorkspaceContext
+      tags: [workspace]
+      summary: Get the signed-in user's active workspace
+      responses:
+        "200":
+          description: Workspace context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceContext"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /admin/data:
+    get:
+      operationId: getAdminData
+      tags: [admin]
+      summary: List all Fibra organizations and records
+      responses:
+        "200":
+          description: Platform-wide data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminData"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/transfer-email-alerts:
+    get:
+      operationId: listAdminTransferEmailAlerts
+      tags: [admin]
+      summary: List unresolved transfer decision email alerts
+      responses:
+        "200":
+          description: Transfer decision emails that exhausted automatic retries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminTransferEmailAlert"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /invoice-payments/{id}/notification/attempts:
+    get:
+      operationId: listInvoicePaymentNotificationAttempts
+      tags: [billing]
+      summary: List transfer decision email delivery attempts
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Email delivery attempts in chronological order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransferEmailAttempt"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/provider-fee-exports:
+    get:
+      operationId: getProviderFeeExports
+      tags: [admin]
+      summary: Export provider fee receivables and payment reviews
+      parameters:
+        - name: providerOrganizationId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: fromDate
+          in: query
+          required: false
+          description: Inclusive UTC calendar date for receivable createdAt or payment claim submittedAt.
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        - name: toDate
+          in: query
+          required: false
+          description: Inclusive UTC calendar date for receivable createdAt or payment claim submittedAt.
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+      responses:
+        "200":
+          description: Provider fee records matching the optional filters
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderFeeExports" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/provider-fee-export-presets:
+    get:
+      operationId: listProviderFeeExportPresets
+      tags: [admin]
+      summary: List saved provider fee export filters
+      responses:
+        "200":
+          description: Saved provider fee export filters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProviderFeeExportPreset"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createProviderFeeExportPreset
+      tags: [admin]
+      summary: Save a provider fee export filter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderFeeExportPresetInput"
+      responses:
+        "201":
+          description: Saved provider fee export filter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFeeExportPreset"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/provider-fee-export-presets/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateProviderFeeExportPreset
+      tags: [admin]
+      summary: Rename a provider fee export filter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderFeeExportPresetUpdate"
+      responses:
+        "200":
+          description: Renamed provider fee export filter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFeeExportPreset"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deleteProviderFeeExportPreset
+      tags: [admin]
+      summary: Remove a provider fee export filter
+      responses:
+        "204":
+          description: Saved provider fee export filter removed
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/resources/{entity}/{id}:
+    parameters:
+      - name: entity
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [organization, membership, demarcation, group, odp, port, priceRule, subscription, invoice, reminder, businessProfile, providerSettings, ticket, ticketMessage]
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateAdminResource
+      tags: [admin]
+      summary: Update a platform record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdate"
+      responses:
+        "200":
+          description: Updated platform record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteAdminResource
+      tags: [admin]
+      summary: Delete a platform record and required dependents
+      responses:
+        "204":
+          description: Record deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /workspace:
+    post:
+      operationId: createWorkspace
+      tags: [workspace]
+      summary: Create a provider or ISP workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInput"
+      responses:
+        "201":
+          description: Workspace created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceContext"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /workspace/referrals:
+    get:
+      operationId: getWorkspaceReferrals
+      tags: [workspace]
+      summary: Get the workspace referral code and referred workspaces
+      responses:
+        "200":
+          description: Workspace referral information
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /workspace/members:
+    get:
+      operationId: listWorkspaceMembers
+      tags: [workspace]
+      summary: List members and invitations in the active workspace
+      responses:
+        "200":
+          description: Workspace team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceMembers"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /workspace/members/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 255 }
+    patch:
+      operationId: updateWorkspaceMemberRole
+      tags: [workspace]
+      summary: Change a workspace member role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceMemberRoleUpdate"
+      responses:
+        "200":
+          description: Updated workspace member role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceMemberRole"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: removeWorkspaceMember
+      tags: [workspace]
+      summary: Remove a member from the active workspace
+      responses:
+        "204":
+          description: Workspace membership removed
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /workspace/billing-contact:
+    get:
+      operationId: getWorkspaceBillingContact
+      tags: [workspace]
+      summary: Get the active ISP workspace billing contact
+      responses:
+        "200":
+          description: Billing contact status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceBillingContact"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: requestWorkspaceBillingContact
+      tags: [workspace]
+      summary: Request email verification for the ISP billing contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceBillingContactInput"
+      responses:
+        "200":
+          description: Verification email sent or contact already verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceBillingContact"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          description: A verification email was requested too recently
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "502":
+          description: Verification email could not be sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Email delivery is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: removeWorkspaceBillingContact
+      tags: [workspace]
+      summary: Remove the active ISP billing contact
+      responses:
+        "204":
+          description: Billing contact removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /workspace/billing-contact/verify:
+    get:
+      operationId: verifyWorkspaceBillingContact
+      tags: [workspace]
+      summary: Verify an ISP billing contact from its email link
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string, minLength: 32, maxLength: 128 }
+      responses:
+        "302":
+          description: Redirect to the workspace with the verification result
+  /workspace/billing-reminder-schedule:
+    get:
+      operationId: getWorkspaceBillingReminderSchedule
+      tags: [workspace]
+      summary: Get the active ISP workspace invoice reminder schedule
+      responses:
+        "200":
+          description: Billing reminder checkpoints
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceBillingReminderSchedule"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      operationId: updateWorkspaceBillingReminderSchedule
+      tags: [workspace]
+      summary: Update the active ISP workspace invoice reminder schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceBillingReminderScheduleInput"
+      responses:
+        "200":
+          description: Updated billing reminder checkpoints
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceBillingReminderSchedule"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /workspace/invitations:
+    post:
+      operationId: createWorkspaceInvitation
+      tags: [workspace]
+      summary: Invite a user to the active workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInvitationInput"
+      responses:
+        "201":
+          description: Invitation created and email sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceInvitation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "502":
+          description: Invitation email could not be delivered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Email delivery is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /workspace/invitations/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      operationId: revokeWorkspaceInvitation
+      tags: [workspace]
+      summary: Revoke a pending workspace invitation
+      responses:
+        "204":
+          description: Invitation revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /workspace/invitations/{id}/resend:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: resendWorkspaceInvitation
+      tags: [workspace]
+      summary: Resend a failed or expired workspace invitation
+      responses:
+        "200":
+          description: Invitation resent with a new secure link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceInvitation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "502":
+          description: Invitation email could not be delivered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Email delivery is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /workspace/invitations/accept:
+    post:
+      operationId: acceptWorkspaceInvitation
+      tags: [workspace]
+      summary: Accept a workspace invitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptWorkspaceInvitationInput"
+      responses:
+        "200":
+          description: Invitation accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedWorkspaceInvitation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [workspace]
+      summary: Get workspace metrics and recent activity
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /marketplace:
+    get:
+      operationId: listMarketplaceInventory
+      tags: [marketplace]
+      summary: Deprecated unmasked marketplace search
+      deprecated: true
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+      responses:
+        "410":
+          description: Use verified, privacy-masked /coverage search and reservation endpoints
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+  /provider/inventory:
+    get:
+      operationId: getProviderInventory
+      tags: [provider]
+      summary: List provider-owned demarcations, groups, and ODPs
+      responses:
+        "200":
+          description: Provider inventory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderInventory"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /provider/demarcations:
+    post:
+      operationId: createDemarcation
+      tags: [provider]
+      summary: Create a demarcation point
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemarcationInput"
+      responses:
+        "201":
+          description: Demarcation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemarcationPoint"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /provider/odps:
+    post:
+      operationId: createOdp
+      tags: [provider]
+      summary: Create an ODP and its port capacity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OdpInput"
+      responses:
+        "201":
+          description: ODP created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderOdp"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /provider/odps/{id}:
+    patch:
+      operationId: updateOdp
+      tags: [provider]
+      summary: Update ODP capacity, location, or availability
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OdpUpdate"
+      responses:
+        "200":
+          description: Updated ODP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderOdp"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /provider/groups:
+    post:
+      operationId: createOdpGroup
+      tags: [provider]
+      summary: Create an ODP group linked to demarcations and ODPs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OdpGroupInput"
+      responses:
+        "201":
+          description: ODP group created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OdpGroup"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /provider/prices:
+    post:
+      operationId: setPriceRule
+      tags: [provider]
+      summary: Set a recurring group, ODP, or port price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceRuleInput"
+      responses:
+        "201":
+          description: Price rule saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceRule"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /subscriptions:
+    get:
+      operationId: listSubscriptions
+      tags: [subscriptions]
+      summary: List subscriptions in the active ISP workspace
+      responses:
+        "200":
+          description: Subscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subscription"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createSubscription
+      tags: [subscriptions]
+      summary: Deprecated direct activation
+      deprecated: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "410":
+          description: Use the reservation, field installation, provisioning, and handover lifecycle
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /subscriptions/{id}:
+    patch:
+      operationId: updateSubscription
+      tags: [subscriptions]
+      summary: Cancel or reactivate a subscription
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionUpdate"
+      responses:
+        "200":
+          description: Updated subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /invoices:
+    get:
+      operationId: listInvoices
+      tags: [billing]
+      summary: List invoices in the active workspace
+      responses:
+        "200":
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoices/{id}/reminders:
+    post:
+      operationId: createInvoiceReminder
+      tags: [billing]
+      summary: Record a manual invoice reminder
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReminderInput"
+      responses:
+        "201":
+          description: Reminder recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /invoices/{id}:
+    patch:
+      operationId: updateInvoice
+      tags: [billing]
+      summary: Retired; payment status is set by bank-transfer review
+      deprecated: true
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "410":
+          description: Submit a bank-transfer reference and have the recipient reconcile it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /invoices/{id}/payments:
+    post:
+      operationId: submitInvoicePayment
+      tags: [billing]
+      summary: Submit a bank-transfer reference for an invoice
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankTransferClaimInput"
+      responses:
+        "201":
+          description: Bank transfer submitted for review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankTransferClaim"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-payments/{id}/review:
+    post:
+      operationId: reviewInvoicePayment
+      tags: [billing]
+      summary: Confirm or reject a bank-transfer claim
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankTransferReviewInput"
+      responses:
+        "200":
+          description: Bank transfer review saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankTransferClaim"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /invoice-payments/{id}/refunds:
+    post:
+      operationId: recordInvoicePaymentRefund
+      tags: [billing]
+      summary: Record a verified refund for a confirmed invoice payment
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoicePaymentRefundInput"
+      responses:
+        "201":
+          description: Verified refund adjustment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoicePaymentRefund"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /invoice-payments/{id}/notification/retry:
+    post:
+      operationId: retryInvoicePaymentNotification
+      tags: [billing]
+      summary: Retry a failed bank-transfer decision email
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Email notification queued for delivery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankTransferNotification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /workspace/kyb:
+    get:
+      operationId: getBusinessProfile
+      tags: [workspace]
+      summary: Get the active workspace's verification profile
+      responses:
+        "200":
+          description: Verification profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      operationId: updateBusinessProfile
+      tags: [workspace]
+      summary: Save business verification details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Saved verification profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      operationId: submitBusinessProfile
+      tags: [workspace]
+      summary: Submit the active workspace for verification
+      responses:
+        "200":
+          description: Submitted verification profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /provider/inventory/import:
+    post:
+      operationId: importProviderInventory
+      tags: [provider]
+      summary: Validate and import parsed geospatial ODP records
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Import result with row-level validation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /coverage:
+    get:
+      operationId: searchCoverage
+      tags: [marketplace]
+      summary: Find nearby available ODP capacity without exposing exact infrastructure details
+      parameters:
+        - { name: latitude, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: longitude, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: maxDropMeters, in: query, schema: { type: integer, minimum: 1, maximum: 5000 } }
+      responses:
+        "200":
+          description: Approximate nearby provider coverage
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /coverage/bulk:
+    post:
+      operationId: checkBulkCoverage
+      tags: [marketplace]
+      summary: Match up to 5,000 lead coordinates to nearby provider coverage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Lead results and nearest eligible listings
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /reservations:
+    get:
+      operationId: listReservations
+      tags: [subscriptions]
+      summary: List reservations visible to the active workspace
+      responses:
+        "200":
+          description: Reservations and expiry times
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      operationId: createReservation
+      tags: [subscriptions]
+      summary: Atomically reserve a priced port for a limited time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "201":
+          description: Reservation created with an expiry time
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [subscriptions]
+      summary: List workflow orders in the active workspace
+      responses:
+        "200":
+          description: Orders and recent state
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /orders/{id}/dispatch:
+    post:
+      operationId: dispatchOrder
+      tags: [provider]
+      summary: Assign a field technician and reveal the exact service location
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Dispatch work order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /orders/{id}/handover:
+    post:
+      operationId: reviewOrderHandover
+      tags: [subscriptions]
+      summary: Accept installation handover or request rework
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Updated order state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /orders/{id}/provision:
+    post:
+      operationId: provisionOrder
+      tags: [provider]
+      summary: Queue OLT provisioning or create a manual NOC task
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Provisioning mode and result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /field/work-orders:
+    get:
+      operationId: listFieldWorkOrders
+      tags: [provider]
+      summary: List work orders assigned to the signed-in technician
+      responses:
+        "200":
+          description: Assigned work orders
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /field/work-orders/{id}/proofs:
+    post:
+      operationId: submitInstallationProof
+      tags: [provider]
+      summary: Save installation photo metadata and optical readings
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "201":
+          description: Installation proof recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /field/work-orders/{id}/uploads:
+    post:
+      operationId: uploadFieldEvidence
+      tags: [provider]
+      summary: Upload a field evidence image to Fibra's persistent file volume
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        "201":
+          description: Uploaded image reference
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /field/work-orders/{id}/exceptions:
+    post:
+      operationId: reportFieldException
+      tags: [provider]
+      summary: Report a site exception and pause field SLA time
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Work order paused with exception
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /field/uploads/{key}:
+    get:
+      operationId: getFieldEvidence
+      tags: [provider]
+      summary: Retrieve an installation image after verifying order access
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 80 }
+      responses:
+        "200":
+          description: Installation image
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tickets:
+    get:
+      operationId: listTickets
+      tags: [subscriptions]
+      summary: List circuit tickets visible to the active workspace
+      responses:
+        "200":
+          description: Trouble tickets with SLA deadlines
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      operationId: createTicket
+      tags: [subscriptions]
+      summary: Open a ticket against an active circuit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "201":
+          description: Ticket created with SLA deadline
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [billing]
+      summary: Read prepaid wallet balance and append-only ledger
+      responses:
+        "200":
+          description: Wallet and ledger entries
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /wallet/topups:
+    post:
+      operationId: createWalletTopup
+      tags: [billing]
+      summary: Submit a bank transfer for wallet credit review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "201":
+          description: Top-up request submitted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /provider/settings:
+    get:
+      operationId: getProviderSettings
+      tags: [provider]
+      summary: Read drop limits, reservation TTL, and NOC mode
+      responses:
+        "200":
+          description: Provider network settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+    put:
+      operationId: updateProviderSettings
+      tags: [provider]
+      summary: Update provider capacity and provisioning preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Saved provider settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+  /provider/settlements:
+    get:
+      operationId: listProviderSettlements
+      tags: [billing]
+      summary: List provider settlements with their contributing paid invoices
+      responses:
+        "200":
+          description: Provider settlements and paid invoice breakdowns
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ProviderSettlement" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /provider/fee-receivables:
+    get:
+      operationId: listProviderFeeReceivables
+      tags: [billing]
+      summary: List commissions owed by this provider for confirmed direct invoices
+      responses:
+        "200":
+          description: Provider fee receivables and payment history
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /provider/fee-receivables/{id}/payments:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: submitProviderFeePayment
+      tags: [billing]
+      summary: Record a provider commission transfer reference for review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankTransferClaimInput" }
+      responses:
+        "201":
+          description: Fee payment reference submitted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /provider/fee-receivables/{id}/wallet-payment:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: payProviderFeeWithWallet
+      tags: [billing]
+      summary: Pay an outstanding Fibra provider fee from wallet credit
+      responses:
+        "200":
+          description: Provider fee paid from wallet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /provider/fee-receivables/{id}/disputes:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: submitProviderFeeDispute
+      tags: [billing]
+      summary: Dispute an outstanding provider commission receivable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProviderFeeDisputeInput" }
+      responses:
+        "201":
+          description: Provider fee dispute submitted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/kyb:
+    get:
+      operationId: listKybProfiles
+      tags: [admin]
+      summary: Review submitted provider and ISP business profiles
+      responses:
+        "200":
+          description: Profiles and organization names
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/kyb/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: reviewKybProfile
+      tags: [admin]
+      summary: Approve or reject a business profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Reviewed profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/settlements:
+    get:
+      operationId: listAdminSettlements
+      tags: [admin]
+      summary: Review pending supplier clearing statements
+      responses:
+        "200":
+          description: Settlements for all providers
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/provider-fee-payments/{id}/review:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: reviewProviderFeePayment
+      tags: [admin]
+      summary: Confirm or reject a provider's commission transfer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankTransferReviewInput" }
+      responses:
+        "200":
+          description: Reviewed provider fee payment claim
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/provider-fee-disputes/{id}/review:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: reviewProviderFeeDispute
+      tags: [admin]
+      summary: Resolve a provider commission dispute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProviderFeeDisputeReviewInput" }
+      responses:
+        "200":
+          description: Resolved provider fee dispute
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/payment-settings:
+    get:
+      operationId: getPlatformPaymentSettings
+      tags: [admin]
+      summary: Read Fibra bank-transfer account details
+      responses:
+        "200":
+          description: Fibra payment account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      operationId: updatePlatformPaymentSettings
+      tags: [admin]
+      summary: Configure Fibra bank-transfer account details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentAccountInput"
+      responses:
+        "200":
+          description: Updated Fibra payment account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/settlements/{id}/release:
+    post:
+      operationId: releaseSettlement
+      tags: [admin]
+      summary: Mark a supplier bank transfer as reconciled and released
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Released settlement with audit record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/wallets/{id}/credit:
+    post:
+      operationId: creditIspWallet
+      tags: [admin]
+      summary: Record an externally confirmed ISP wallet top-up
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Wallet credit and ledger entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/wallet-topups:
+    get:
+      operationId: listAdminWalletTopups
+      tags: [admin]
+      summary: List tenant wallet top-up requests
+      responses:
+        "200":
+          description: Top-up requests for reconciliation
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/wallet-referral-exports:
+    get:
+      operationId: getAdminWalletReferralExports
+      tags: [admin]
+      summary: Export wallet ledger, top-ups, and referral rewards
+      responses:
+        "200":
+          description: Complete wallet and referral activity for accounting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminWalletReferralExports"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/wallet-topups/{id}/review:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: reviewWalletTopup
+      tags: [admin]
+      summary: Confirm or reject a wallet bank transfer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Reviewed top-up request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/referral-settings:
+    get:
+      operationId: getAdminReferralSettings
+      tags: [admin]
+      summary: Read configured referral rewards
+      responses:
+        "200":
+          description: Referral reward configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      operationId: updateAdminReferralSettings
+      tags: [admin]
+      summary: Configure referral reward amounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationInput" }
+      responses:
+        "200":
+          description: Updated referral rewards
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationRecord" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/referrals:
+    get:
+      operationId: listAdminReferrals
+      tags: [admin]
+      summary: List referral attributions and reward status
+      responses:
+        "200":
+          description: Referral audit history
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OperationRecord" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Not allowed for this workspace
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Requested resource is not available
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    SignUpRequest:
+      type: object
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        username: { type: string, minLength: 3, maxLength: 64, pattern: "^[a-zA-Z0-9_-]+$" }
+        password: { type: string, minLength: 8, maxLength: 1024 }
+      required: [email, username, password]
+    SignInRequest:
+      type: object
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 1024 }
+      required: [email, password]
+    AuthUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        username: { type: string }
+      required: [id, email, username]
+    AuthSession:
+      type: object
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+      required: [user]
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    Workspace:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [provider, isp] }
+      required: [id, name, kind]
+    WorkspaceContext:
+      type: object
+      properties:
+        userId: { type: string }
+        email: { type: ["string", "null"] }
+        workspace:
+          oneOf:
+            - $ref: "#/components/schemas/Workspace"
+            - type: "null"
+        workspaces:
+          type: array
+          items: { $ref: "#/components/schemas/WorkspaceMembership" }
+        role:
+          type: ["string", "null"]
+        needsOnboarding: { type: boolean }
+        isSuperadmin: { type: boolean }
+      required: [userId, email, workspace, workspaces, role, needsOnboarding, isSuperadmin]
+    WorkspaceMembership:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [provider, isp] }
+        role: { type: string, enum: [owner, admin, member] }
+      required: [id, name, kind, role]
+    WorkspaceMember:
+      type: object
+      properties:
+        userId: { type: string }
+        email: { type: ["string", "null"] }
+        role: { type: string, enum: [owner, admin, member] }
+        joinedAt: { type: string, format: date-time }
+      required: [userId, email, role, joinedAt]
+    WorkspaceInvitation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, member] }
+        status: { type: string, enum: [pending, accepted, revoked, expired, delivery_failed] }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, email, role, status, expiresAt, createdAt]
+    WorkspaceMembers:
+      type: object
+      properties:
+        members: { type: array, items: { $ref: "#/components/schemas/WorkspaceMember" } }
+        invitations: { type: array, items: { $ref: "#/components/schemas/WorkspaceInvitation" } }
+      required: [members, invitations]
+    WorkspaceMemberRole:
+      type: object
+      properties:
+        userId: { type: string }
+        role: { type: string, enum: [admin, member] }
+      required: [userId, role]
+    WorkspaceMemberRoleUpdate:
+      type: object
+      properties:
+        role: { type: string, enum: [admin, member] }
+      required: [role]
+    WorkspaceBillingContact:
+      type: object
+      properties:
+        email: { type: ["string", "null"], format: email }
+        pendingEmail: { type: ["string", "null"], format: email }
+      required: [email, pendingEmail]
+    WorkspaceBillingContactInput:
+      type: object
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+      required: [email]
+    WorkspaceBillingReminderSchedule:
+      type: object
+      properties:
+        checkpoints:
+          type: array
+          items: { type: integer, minimum: -30, maximum: 365 }
+      required: [checkpoints]
+    WorkspaceBillingReminderScheduleInput:
+      type: object
+      properties:
+        checkpoints:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items: { type: integer, minimum: -30, maximum: 365 }
+      required: [checkpoints]
+    WorkspaceInvitationInput:
+      type: object
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        role: { type: string, enum: [admin, member] }
+      required: [email, role]
+    AcceptWorkspaceInvitationInput:
+      type: object
+      properties:
+        token: { type: string, minLength: 32, maxLength: 128 }
+      required: [token]
+    AcceptedWorkspaceInvitation:
+      type: object
+      properties:
+        workspace: { $ref: "#/components/schemas/Workspace" }
+        workspaces: { type: array, items: { $ref: "#/components/schemas/WorkspaceMembership" } }
+      required: [workspace, workspaces]
+    PaymentAccount:
+      type: object
+      properties:
+        bankName: { type: ["string", "null"] }
+        accountName: { type: ["string", "null"] }
+        accountNumber: { type: ["string", "null"] }
+      required: [bankName, accountName, accountNumber]
+    PaymentAccountInput:
+      type: object
+      properties:
+        bankName: { type: ["string", "null"], maxLength: 120 }
+        accountName: { type: ["string", "null"], maxLength: 120 }
+        accountNumber: { type: ["string", "null"], maxLength: 80 }
+      required: [bankName, accountName, accountNumber]
+    BankTransferClaimInput:
+      type: object
+      properties:
+        bankReference: { type: string, minLength: 3, maxLength: 120 }
+      required: [bankReference]
+    BankTransferReviewInput:
+      type: object
+      properties:
+        decision: { type: string, enum: [confirmed, rejected] }
+        note: { type: ["string", "null"], maxLength: 500 }
+      required: [decision]
+    InvoicePaymentRefundInput:
+      type: object
+      properties:
+        amount: { type: number, exclusiveMinimum: 0, multipleOf: 0.01 }
+        bankReference: { type: string, minLength: 3, maxLength: 180 }
+        note: { type: string, minLength: 3, maxLength: 1000 }
+      required: [amount, bankReference, note]
+    InvoicePaymentRefund:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        claimId: { type: string, format: uuid }
+        amount: { type: number }
+        currency: { type: string }
+        bankReference: { type: string }
+        note: { type: string }
+        recordedByUserId: { type: string }
+        recordedAt: { type: string, format: date-time }
+      required: [id, claimId, amount, currency, bankReference, note, recordedByUserId, recordedAt]
+    ProviderFeeDisputeInput:
+      type: object
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 2000 }
+      required: [reason]
+    ProviderFeeDisputeReviewInput:
+      type: object
+      properties:
+        decision: { type: string, enum: [upheld, dismissed] }
+        note: { type: string, minLength: 3, maxLength: 1000 }
+      required: [decision, note]
+    BankTransferClaim:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        invoiceId: { type: string, format: uuid }
+        payerOrganizationId: { type: string, format: uuid }
+        paymentMode: { type: string, enum: [fibra_managed, direct_to_provider] }
+        amount: { type: number }
+        currency: { type: string }
+        bankReference: { type: string }
+        status: { type: string, enum: [pending, confirmed, rejected] }
+        submittedAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        reviewNote: { type: ["string", "null"] }
+        notification:
+          oneOf:
+            - $ref: "#/components/schemas/BankTransferNotification"
+            - type: "null"
+      required: [id, invoiceId, payerOrganizationId, paymentMode, amount, currency, bankReference, status, submittedAt, reviewedAt, reviewNote]
+    BankTransferNotification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, sending, sent, failed] }
+        attemptCount: { type: integer }
+        nextAttemptAt: { type: ["string", "null"], format: date-time }
+        deliveryErrorCode: { type: ["string", "null"] }
+        sentAt: { type: ["string", "null"], format: date-time }
+        retryLimitAlertOpen: { type: boolean }
+      required: [id, status, attemptCount, nextAttemptAt, deliveryErrorCode, sentAt, retryLimitAlertOpen]
+    AdminTransferEmailAlert:
+      type: object
+      properties:
+        notificationId: { type: string, format: uuid }
+        claimId: { type: string, format: uuid }
+        invoiceNumber: { type: string }
+        bankReference: { type: string }
+        paymentMode: { type: string, enum: [fibra_managed, direct_to_provider] }
+        deliveryErrorCode: { type: string }
+        attemptCount: { type: integer }
+        status: { type: string, enum: [pending, sending, failed] }
+      required: [notificationId, claimId, invoiceNumber, bankReference, paymentMode, deliveryErrorCode, attemptCount, status]
+    TransferEmailAttempt:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        attemptNumber: { type: integer }
+        outcome: { type: string, enum: [sending, sent, failed, interrupted] }
+        attemptedAt: { type: string, format: date-time }
+        completedAt: { type: ["string", "null"], format: date-time }
+        errorCode: { type: ["string", "null"] }
+      required: [id, attemptNumber, outcome, attemptedAt, completedAt, errorCode]
+    AdminRecord:
+      type: object
+      additionalProperties: true
+    AdminUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: true
+    AdminData:
+      type: object
+      properties:
+        organizations: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        memberships: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        demarcations: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        groups: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        groupLinks: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        odps: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        ports: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        priceRules: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        subscriptions: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        invoices: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        reminders: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        invoicePayments: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        providerFeeReceivables: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        providerFeePayments: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        providerFeeDisputes: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        businessProfiles: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        reservations: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        orders: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        orderEvents: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        workOrders: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        installationProofs: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        walletAccounts: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        ledgerTransactions: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        tickets: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        ticketMessages: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        providerSettings: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        settlements: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        auditLogs: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+      required: [organizations, memberships, demarcations, groups, groupLinks, odps, ports, priceRules, subscriptions, invoices, reminders, invoicePayments, providerFeeReceivables, providerFeePayments, providerFeeDisputes, businessProfiles, reservations, orders, orderEvents, workOrders, installationProofs, walletAccounts, ledgerTransactions, tickets, ticketMessages, providerSettings, settlements, auditLogs]
+    ProviderFeeExports:
+      type: object
+      properties:
+        providerFeeReceivables: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+        providerFeePayments: { type: array, items: { $ref: "#/components/schemas/AdminRecord" } }
+      required: [providerFeeReceivables, providerFeePayments]
+    ProviderFeeExportPreset:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        providerOrganizationId: { type: ["string", "null"], format: uuid }
+        fromDate: { type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        toDate: { type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, providerOrganizationId, fromDate, toDate, createdAt, updatedAt]
+    ProviderFeeExportPresetInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        providerOrganizationId: { type: ["string", "null"], format: uuid }
+        fromDate: { type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        toDate: { type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+      required: [name, providerOrganizationId, fromDate, toDate]
+    ProviderFeeExportPresetUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+      required: [name]
+    WorkspaceInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        kind: { type: string, enum: [provider, isp] }
+        referralCode: { type: string, minLength: 4, maxLength: 32 }
+      required: [name, kind]
+    ActivityItem:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, title, detail, createdAt]
+    DashboardSummary:
+      type: object
+      properties:
+        workspace:
+          $ref: "#/components/schemas/Workspace"
+        totalOdps: { type: integer }
+        totalPorts: { type: integer }
+        availablePorts: { type: integer }
+        activeSubscriptions: { type: integer }
+        monthlyRevenue: { type: number }
+        unpaidInvoices: { type: integer }
+        upcomingInvoices: { type: integer }
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+      required: [workspace, totalOdps, totalPorts, availablePorts, activeSubscriptions, monthlyRevenue, unpaidInvoices, upcomingInvoices, recentActivity]
+    DemarcationPoint:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+        city: { type: string }
+        address: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"], minimum: -90, maximum: 90 }
+        longitude: { type: ["number", "null"], minimum: -180, maximum: 180 }
+      required: [id, name, code, city, address, latitude, longitude]
+    DemarcationInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        code: { type: string, minLength: 2 }
+        city: { type: string, minLength: 2 }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+      required: [name, code, city]
+    OdpGroup:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        demarcationIds:
+          type: array
+          items: { type: string, format: uuid }
+        odpIds:
+          type: array
+          items: { type: string, format: uuid }
+        monthlyPrice: { type: ["number", "null"] }
+        currency: { type: ["string", "null"] }
+      required: [id, name, description, demarcationIds, odpIds, monthlyPrice, currency]
+    OdpGroupInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        description: { type: string }
+        demarcationIds:
+          type: array
+          items: { type: string, format: uuid }
+        odpIds:
+          type: array
+          items: { type: string, format: uuid }
+      required: [name]
+    ProviderOdp:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+        demarcationId: { type: string, format: uuid }
+        city: { type: string }
+        address: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"], minimum: -90, maximum: 90 }
+        longitude: { type: ["number", "null"], minimum: -180, maximum: 180 }
+        capacity: { type: integer }
+        availablePorts: { type: integer }
+        status: { type: string, enum: [active, maintenance, offline] }
+        groupNames:
+          type: array
+          items: { type: string }
+        ports:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderPort" }
+      required: [id, name, code, demarcationId, city, address, latitude, longitude, capacity, availablePorts, status, groupNames, ports]
+    ProviderPort:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        portNumber: { type: integer }
+        status: { type: string, enum: [available, subscribed, offline] }
+        effectivePrice: { type: ["number", "null"] }
+        effectivePriceScope: { type: ["string", "null"], enum: [port, odp, group, null] }
+        currency: { type: ["string", "null"] }
+      required: [id, portNumber, status, effectivePrice, effectivePriceScope, currency]
+    MarketplacePort:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        portNumber: { type: integer }
+        effectivePrice: { type: ["number", "null"] }
+        effectivePriceScope: { type: ["string", "null"], enum: [port, odp, group, null] }
+        currency: { type: string }
+      required: [id, portNumber, effectivePrice, effectivePriceScope, currency]
+    OdpInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        code: { type: string, minLength: 2 }
+        demarcationId: { type: string, format: uuid }
+        city: { type: string, minLength: 2 }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        capacity: { type: integer, minimum: 1, maximum: 512 }
+      required: [name, code, demarcationId, city, capacity]
+    OdpUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        city: { type: string, minLength: 2 }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        capacity: { type: integer, minimum: 1, maximum: 512 }
+        status: { type: string, enum: [active, maintenance, offline] }
+    ProviderInventory:
+      type: object
+      properties:
+        demarcations:
+          type: array
+          items: { $ref: "#/components/schemas/DemarcationPoint" }
+        groups:
+          type: array
+          items: { $ref: "#/components/schemas/OdpGroup" }
+        odps:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderOdp" }
+      required: [demarcations, groups, odps]
+    MarketplaceOdp:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+        demarcationId: { type: string, format: uuid }
+        city: { type: string }
+        address: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"] }
+        longitude: { type: ["number", "null"] }
+        capacity: { type: integer }
+        availablePorts: { type: integer }
+        status: { type: string, enum: [active, maintenance, offline] }
+        groupNames:
+          type: array
+          items: { type: string }
+        providerName: { type: string }
+        effectivePrice: { type: ["number", "null"] }
+        effectivePriceScope: { type: ["string", "null"], enum: [port, odp, group, null] }
+        currency: { type: string }
+        ports:
+          type: array
+          items: { $ref: "#/components/schemas/MarketplacePort" }
+      required: [id, name, code, demarcationId, city, address, latitude, longitude, capacity, availablePorts, status, groupNames, providerName, effectivePrice, effectivePriceScope, currency, ports]
+    PriceRule:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        scope: { type: string, enum: [group, odp, port] }
+        targetId: { type: string, format: uuid }
+        monthlyPrice: { type: number }
+        currency: { type: string }
+      required: [id, scope, targetId, monthlyPrice, currency]
+    PriceRuleInput:
+      type: object
+      properties:
+        scope: { type: string, enum: [group, odp, port] }
+        targetId: { type: string, format: uuid }
+        monthlyPrice: { type: number, minimum: 0 }
+        currency: { type: string, enum: [IDR] }
+      required: [scope, targetId, monthlyPrice, currency]
+    Subscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        portId: { type: string, format: uuid }
+        portNumber: { type: integer }
+        odpId: { type: string, format: uuid }
+        odpName: { type: string }
+        providerName: { type: string }
+        monthlyPrice: { type: number }
+        currency: { type: string }
+        status: { type: string, enum: [active, cancelled] }
+        startDate: { type: string, format: date }
+        nextBillingDate: { type: string, format: date }
+      required: [id, portId, portNumber, odpId, odpName, providerName, monthlyPrice, currency, status, startDate, nextBillingDate]
+    SubscriptionInput:
+      type: object
+      properties:
+        portId: { type: string, format: uuid }
+      required: [portId]
+    SubscriptionUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [active, cancelled] }
+      required: [status]
+    InvoiceReminder:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        sentAt: { type: ["string", "null"], format: date-time }
+        channel: { type: string, enum: [manual, email] }
+        deliveryStatus: { type: string, enum: [recorded, pending, sending, sent, failed] }
+        note: { type: ["string", "null"] }
+      required: [id, sentAt, channel, deliveryStatus, note]
+    Invoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        invoiceNumber: { type: string }
+        subscriptionId: { type: string, format: uuid }
+        serviceLabel: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        billingStart: { type: string, format: date }
+        billingEnd: { type: string, format: date }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [draft, unpaid, payment_pending, paid, overdue] }
+        paymentMode: { type: string, enum: [fibra_managed, direct_to_provider] }
+        paymentInstructions:
+          oneOf:
+            - $ref: "#/components/schemas/PaymentAccount"
+            - type: "null"
+        reminders:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceReminder" }
+        paymentClaims:
+          type: array
+          items: { $ref: "#/components/schemas/BankTransferClaim" }
+      required: [id, invoiceNumber, subscriptionId, serviceLabel, amount, currency, billingStart, billingEnd, dueDate, status, paymentMode, paymentInstructions, reminders, paymentClaims]
+    ProviderSettlementInvoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        invoiceNumber: { type: string }
+        ispName: { type: string }
+        serviceLabel: { type: string }
+        amount: { type: number }
+        originalAmount: { type: number }
+        refundAmount: { type: number }
+        currency: { type: string }
+        billingStart: { type: string, format: date }
+        billingEnd: { type: string, format: date }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [paid] }
+      required: [id, invoiceNumber, ispName, serviceLabel, amount, originalAmount, refundAmount, currency, billingStart, billingEnd, dueDate, status]
+    ProviderSettlement:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        providerOrganizationId: { type: string, format: uuid }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        grossAmount: { type: number }
+        platformFee: { type: number }
+        slaPenalty: { type: number }
+        netAmount: { type: number }
+        currency: { type: string }
+        status: { type: string, enum: [pending, released] }
+        bankReference: { type: ["string", "null"] }
+        releasedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        invoices:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderSettlementInvoice" }
+      required: [id, providerOrganizationId, periodStart, periodEnd, grossAmount, platformFee, slaPenalty, netAmount, currency, status, bankReference, releasedAt, createdAt, invoices]
+    ReminderInput:
+      type: object
+      properties:
+        note: { type: string, maxLength: 500 }
+    InvoiceUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [paid] }
+      required: [status]
+    OperationRecord:
+      type: object
+      additionalProperties: true
+    AdminWalletReferralExports:
+      type: object
+      properties:
+        topups:
+          type: array
+          items: { $ref: "#/components/schemas/AdminWalletTopupExport" }
+        ledgerEntries:
+          type: array
+          items: { $ref: "#/components/schemas/AdminWalletLedgerExport" }
+        referrals:
+          type: array
+          items: { $ref: "#/components/schemas/AdminReferralExport" }
+      required: [topups, ledgerEntries, referrals]
+    AdminWalletTopupExport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        organizationName: { type: string }
+        organizationKind: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        bankReference: { type: string }
+        status: { type: string }
+        submittedByUserId: { type: string }
+        reviewedByUserId: { type: ["string", "null"] }
+        reviewNote: { type: ["string", "null"] }
+        ledgerTransactionId: { type: ["string", "null"], format: uuid }
+        ledgerReference: { type: ["string", "null"] }
+        submittedAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+      required: [id, organizationId, organizationName, organizationKind, amount, currency, bankReference, status, submittedByUserId, reviewedByUserId, reviewNote, ledgerTransactionId, ledgerReference, submittedAt, reviewedAt]
+    AdminWalletLedgerExport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        organizationName: { type: string }
+        organizationKind: { type: string }
+        type: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        balanceAfter: { type: number }
+        heldBalanceAfter: { type: number }
+        reference: { type: ["string", "null"] }
+        actorUserId: { type: string }
+        idempotencyKey: { type: ["string", "null"] }
+        orderId: { type: ["string", "null"], format: uuid }
+        createdAt: { type: string, format: date-time }
+      required: [id, organizationId, organizationName, organizationKind, type, amount, currency, balanceAfter, heldBalanceAfter, reference, actorUserId, idempotencyKey, orderId, createdAt]
+    AdminReferralExport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        referrerOrganizationId: { type: string, format: uuid }
+        referrerWorkspaceName: { type: string }
+        referrerWorkspaceKind: { type: string }
+        referredOrganizationId: { type: string, format: uuid }
+        referredWorkspaceName: { type: string }
+        referredWorkspaceKind: { type: string }
+        referralCode: { type: string }
+        rewardAmount: { type: number }
+        currency: { type: string }
+        status: { type: string }
+        firstPaymentStatus: { type: string, enum: [pending, confirmed] }
+        firstPaymentReference: { type: ["string", "null"] }
+        firstPaymentAt: { type: ["string", "null"], format: date-time }
+        rewardLedgerTransactionId: { type: ["string", "null"], format: uuid }
+        ledgerCreditReference: { type: ["string", "null"] }
+        ledgerCreditAmount: { type: ["number", "null"] }
+        ledgerCreditCreatedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, referrerOrganizationId, referrerWorkspaceName, referrerWorkspaceKind, referredOrganizationId, referredWorkspaceName, referredWorkspaceKind, referralCode, rewardAmount, currency, status, firstPaymentStatus, firstPaymentReference, firstPaymentAt, rewardLedgerTransactionId, ledgerCreditReference, ledgerCreditAmount, ledgerCreditCreatedAt, createdAt]
+    OperationInput:
+      type: object
+      additionalProperties: true
+

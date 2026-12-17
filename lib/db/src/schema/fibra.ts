@@ -1,6 +1,4 @@
 import {
-  boolean,
-  customType,
   date,
   index,
   integer,
@@ -12,22 +10,10 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-const geographyPoint = customType<{ data: string; driverData: string }>({
-  dataType() {
-    return "geography(Point,4326)";
-  },
-});
-
 export const organizationsTable = pgTable("fibra_organizations", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
   kind: text("kind").notNull(),
-  kybStatus: text("kyb_status").notNull().default("pending"),
-  asn: text("asn"),
-  licenseNumber: text("license_number"),
-  walletBalance: numeric("wallet_balance", { precision: 14, scale: 2, mode: "number" })
-    .notNull()
-    .default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -98,9 +84,6 @@ export const odpsTable = pgTable(
     longitude: numeric("longitude", { precision: 10, scale: 7, mode: "number" }),
     capacity: integer("capacity").notNull(),
     status: text("status").notNull().default("active"),
-    maxDropMeters: integer("max_drop_meters").notNull().default(200),
-    safetyBuffer: integer("safety_buffer").notNull().default(0),
-    geom: geographyPoint("geom"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -151,17 +134,12 @@ export const portsTable = pgTable(
       .notNull()
       .references(() => odpsTable.id, { onDelete: "cascade" }),
     portNumber: integer("port_number").notNull(),
-    status: text("status").notNull().default("IDLE"),
-    reservedByIspId: uuid("reserved_by_isp_id").references(() => organizationsTable.id, {
-      onDelete: "set null",
-    }),
-    reservationExpiresAt: timestamp("reservation_expires_at", { withTimezone: true }),
+    status: text("status").notNull().default("available"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex("fibra_ports_odp_number_idx").on(table.odpId, table.portNumber),
     index("fibra_ports_status_idx").on(table.status),
-    index("fibra_ports_reservation_idx").on(table.reservationExpiresAt),
   ],
 );
 
@@ -232,12 +210,17 @@ export const invoicesTable = pgTable(
     billingEnd: date("billing_end", { mode: "string" }).notNull(),
     dueDate: date("due_date", { mode: "string" }).notNull(),
     status: text("status").notNull().default("unpaid"),
+    paymentMode: text("payment_mode").notNull().default("fibra_managed"),
+    paymentBankName: text("payment_bank_name"),
+    paymentAccountName: text("payment_account_name"),
+    paymentAccountNumber: text("payment_account_number"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("fibra_invoices_isp_idx").on(table.ispOrganizationId),
     index("fibra_invoices_provider_idx").on(table.providerOrganizationId),
     index("fibra_invoices_due_idx").on(table.dueDate, table.status),
+    uniqueIndex("fibra_invoices_subscription_billing_start_idx").on(table.subscriptionId, table.billingStart),
   ],
 );
 
@@ -248,132 +231,23 @@ export const invoiceRemindersTable = pgTable(
     invoiceId: uuid("invoice_id")
       .notNull()
       .references(() => invoicesTable.id, { onDelete: "cascade" }),
-    actorUserId: text("actor_user_id").notNull(),
+    actorUserId: text("actor_user_id").notNull().default("fibra-system"),
     channel: text("channel").notNull().default("manual"),
+    deliveryStatus: text("delivery_status").notNull().default("recorded"),
+    idempotencyKey: text("idempotency_key"),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+    deliveryErrorCode: text("delivery_error_code"),
     note: text("note"),
-    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("fibra_invoice_reminders_invoice_idx").on(table.invoiceId)  ],
-);
-
-export const fibraInvoiceReminderSchedulesTable = pgTable(
-  "fibra_invoice_reminder_schedules",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizationsTable.id, { onDelete: "cascade" }),
-    checkpointName: text("checkpoint_name").notNull(),
-    daysOffset: integer("days_offset").notNull(),
-    isEnabled: boolean("is_enabled").notNull().default(true),
+    sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("fibra_invoice_reminder_schedules_org_checkpoint_idx").on(
-      table.organizationId,
-      table.checkpointName,
-    ),
+    index("fibra_invoice_reminders_invoice_idx").on(table.invoiceId),
+    index("fibra_invoice_reminders_delivery_idx").on(table.deliveryStatus, table.nextAttemptAt),
+    uniqueIndex("fibra_invoice_reminders_idempotency_idx").on(table.idempotencyKey),
   ],
-);
-
-export const ordersTable = pgTable(
-  "fibra_orders",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    circuitId: text("circuit_id").notNull(),
-    ispOrganizationId: uuid("isp_organization_id")
-      .notNull()
-      .references(() => organizationsTable.id, { onDelete: "restrict" }),
-    providerOrganizationId: uuid("provider_organization_id")
-      .notNull()
-      .references(() => organizationsTable.id, { onDelete: "restrict" }),
-    odpId: uuid("odp_id")
-      .notNull()
-      .references(() => odpsTable.id, { onDelete: "restrict" }),
-    portId: uuid("port_id")
-      .notNull()
-      .references(() => portsTable.id, { onDelete: "restrict" }),
-    status: text("status").notNull().default("PORT_RESERVED"),
-    customerName: text("customer_name"),
-    customerAddress: text("customer_address"),
-    customerLatitude: numeric("customer_latitude", { precision: 10, scale: 7, mode: "number" }),
-    customerLongitude: numeric("customer_longitude", { precision: 10, scale: 7, mode: "number" }),
-    dropDistanceMeters: numeric("drop_distance_meters", { precision: 8, scale: 2, mode: "number" }),
-    ontSn: text("ont_sn"),
-    ontMac: text("ont_mac"),
-    wanMode: text("wan_mode"),
-    svlan: integer("svlan"),
-    cvlan: integer("cvlan"),
-    monthlyPrice: numeric("monthly_price", { precision: 12, scale: 2, mode: "number" }).notNull(),
-    currency: text("currency").notNull(),
-    reservationExpiresAt: timestamp("reservation_expires_at", { withTimezone: true }),
-    activatedAt: timestamp("activated_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    uniqueIndex("fibra_orders_circuit_idx").on(table.circuitId),
-    index("fibra_orders_isp_idx").on(table.ispOrganizationId),
-    index("fibra_orders_provider_idx").on(table.providerOrganizationId),
-    index("fibra_orders_status_idx").on(table.status),
-    index("fibra_orders_port_idx").on(table.portId),
-    index("fibra_orders_expiry_idx").on(table.reservationExpiresAt),
-  ],
-);
-
-export const orderEventsTable = pgTable(
-  "fibra_order_events",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    orderId: uuid("order_id")
-      .notNull()
-      .references(() => ordersTable.id, { onDelete: "cascade" }),
-    actorUserId: text("actor_user_id").notNull(),
-    action: text("action").notNull(),
-    fromStatus: text("from_status"),
-    toStatus: text("to_status"),
-    note: text("note"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("fibra_order_events_order_idx").on(table.orderId, table.createdAt)],
-);
-
-export const installationProofsTable = pgTable(
-  "fibra_installation_proofs",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    orderId: uuid("order_id")
-      .notNull()
-      .references(() => ordersTable.id, { onDelete: "cascade" }),
-    proofType: text("proof_type").notNull().default("installation"),
-    photoUrl: text("photo_url"),
-    opmDbm: numeric("opm_dbm", { precision: 6, scale: 2, mode: "number" }),
-    capturedLatitude: numeric("captured_latitude", { precision: 10, scale: 7, mode: "number" }),
-    capturedLongitude: numeric("captured_longitude", { precision: 10, scale: 7, mode: "number" }),
-    note: text("note"),
-    createdByUserId: text("created_by_user_id").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("fibra_installation_proofs_order_idx").on(table.orderId)],
-);
-
-export const walletTransactionsTable = pgTable(
-  "fibra_wallet_transactions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizationsTable.id, { onDelete: "cascade" }),
-    orderId: uuid("order_id").references(() => ordersTable.id, { onDelete: "set null" }),
-    type: text("type").notNull(),
-    amount: numeric("amount", { precision: 14, scale: 2, mode: "number" }).notNull(),
-    balanceAfter: numeric("balance_after", { precision: 14, scale: 2, mode: "number" }).notNull(),
-    note: text("note"),
-    actorUserId: text("actor_user_id"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("fibra_wallet_transactions_org_idx").on(table.organizationId, table.createdAt)],
 );
 
 export type Organization = typeof organizationsTable.$inferSelect;
@@ -385,7 +259,3 @@ export type Port = typeof portsTable.$inferSelect;
 export type PriceRule = typeof priceRulesTable.$inferSelect;
 export type Subscription = typeof subscriptionsTable.$inferSelect;
 export type Invoice = typeof invoicesTable.$inferSelect;
-export type Order = typeof ordersTable.$inferSelect;
-export type OrderEvent = typeof orderEventsTable.$inferSelect;
-export type InstallationProof = typeof installationProofsTable.$inferSelect;
-export type WalletTransaction = typeof walletTransactionsTable.$inferSelect;

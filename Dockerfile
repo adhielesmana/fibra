@@ -1,22 +1,8 @@
-# syntax=docker/dockerfile:1
-
 FROM node:24-bookworm-slim AS dependencies
 WORKDIR /workspace
 RUN corepack enable && corepack prepare pnpm@10.26.1 --activate
-
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-COPY artifacts/api-server/package.json ./artifacts/api-server/package.json
-COPY artifacts/fibra/package.json ./artifacts/fibra/package.json
-COPY artifacts/mockup-sandbox/package.json ./artifacts/mockup-sandbox/package.json
-COPY lib/api-client-react/package.json ./lib/api-client-react/package.json
-COPY lib/api-spec/package.json ./lib/api-spec/package.json
-COPY lib/api-zod/package.json ./lib/api-zod/package.json
-COPY lib/db/package.json ./lib/db/package.json
-COPY scripts/package.json ./scripts/package.json
-RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
-
 COPY . .
+RUN pnpm install --frozen-lockfile
 
 FROM dependencies AS web-build
 ENV BASE_PATH=/ \
@@ -34,6 +20,7 @@ ENV NODE_ENV=production \
     DB_MIGRATIONS_DIR=/app/migrations
 COPY --from=api-build --chown=node:node /workspace/artifacts/api-server/dist ./dist
 COPY --from=api-build --chown=node:node /workspace/lib/db/drizzle ./migrations
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 USER node
 EXPOSE 8080
 CMD ["node", "/app/dist/index.mjs"]

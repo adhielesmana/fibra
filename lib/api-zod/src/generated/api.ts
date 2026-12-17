@@ -9,6 +9,77 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Create an account and start a session
+ */
+export const signUpBodyEmailMax = 254;
+
+export const signUpBodyUsernameMin = 3;
+export const signUpBodyUsernameMax = 64;
+
+
+export const signUpBodyUsernameRegExp = new RegExp('^[a-zA-Z0-9_-]+$');
+export const signUpBodyPasswordMin = 8;
+export const signUpBodyPasswordMax = 1024;
+
+
+
+export const SignUpBody = zod.object({
+  "email": zod.email().max(signUpBodyEmailMax),
+  "username": zod.string().min(signUpBodyUsernameMin).max(signUpBodyUsernameMax).regex(signUpBodyUsernameRegExp),
+  "password": zod.string().min(signUpBodyPasswordMin).max(signUpBodyPasswordMax)
+})
+
+export const SignUpResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "username": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Sign in and start a session
+ */
+export const signInBodyEmailMax = 254;
+
+export const signInBodyPasswordMax = 1024;
+
+
+
+export const SignInBody = zod.object({
+  "email": zod.email().max(signInBodyEmailMax),
+  "password": zod.string().min(1).max(signInBodyPasswordMax)
+})
+
+export const SignInResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "username": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Revoke the current session
+ */
+export const SignOutResponse = zod.void()
+
+
+/**
+ * @summary Get the current signed-in user
+ */
+export const GetSignedInUserResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "username": zod.string()
+}),zod.null()])
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */
@@ -28,75 +99,16 @@ export const GetWorkspaceContextResponse = zod.object({
   "name": zod.string(),
   "kind": zod.enum(['provider', 'isp'])
 }),zod.null()]),
+  "workspaces": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "kind": zod.enum(['provider', 'isp']),
+  "role": zod.enum(['owner', 'admin', 'member'])
+})),
   "role": zod.string().nullable(),
   "needsOnboarding": zod.boolean(),
   "isSuperadmin": zod.boolean()
 })
-
-
-/**
- * @summary Get the signed-in account, if any
- */
-export const GetAuthSessionResponse = zod.object({
-  "user": zod.union([zod.object({
-  "id": zod.uuid(),
-  "email": zod.email(),
-  "username": zod.string()
-}),zod.null()])
-})
-
-
-/**
- * @summary Create an account and start a session
- */
-export const signUpBodyUsernameMin = 3;
-export const signUpBodyUsernameMax = 64;
-
-export const signUpBodyPasswordMin = 8;
-export const signUpBodyPasswordMax = 200;
-
-
-
-export const SignUpBody = zod.object({
-  "email": zod.email(),
-  "username": zod.string().min(signUpBodyUsernameMin).max(signUpBodyUsernameMax),
-  "password": zod.string().min(signUpBodyPasswordMin).max(signUpBodyPasswordMax)
-})
-
-export const SignUpResponse = zod.object({
-  "user": zod.union([zod.object({
-  "id": zod.uuid(),
-  "email": zod.email(),
-  "username": zod.string()
-}),zod.null()])
-})
-
-
-/**
- * @summary Sign in with email and password
- */
-export const signInBodyPasswordMin = 1;
-
-
-
-export const SignInBody = zod.object({
-  "email": zod.email(),
-  "password": zod.string().min(signInBodyPasswordMin)
-})
-
-export const SignInResponse = zod.object({
-  "user": zod.union([zod.object({
-  "id": zod.uuid(),
-  "email": zod.email(),
-  "username": zod.string()
-}),zod.null()])
-})
-
-
-/**
- * @summary End the current session
- */
-export const SignOutResponse = zod.void()
 
 
 /**
@@ -114,15 +126,174 @@ export const GetAdminDataResponse = zod.object({
   "subscriptions": zod.array(zod.record(zod.string(), zod.unknown())),
   "invoices": zod.array(zod.record(zod.string(), zod.unknown())),
   "reminders": zod.array(zod.record(zod.string(), zod.unknown())),
+  "invoicePayments": zod.array(zod.record(zod.string(), zod.unknown())),
+  "providerFeeReceivables": zod.array(zod.record(zod.string(), zod.unknown())),
+  "providerFeePayments": zod.array(zod.record(zod.string(), zod.unknown())),
+  "providerFeeDisputes": zod.array(zod.record(zod.string(), zod.unknown())),
+  "businessProfiles": zod.array(zod.record(zod.string(), zod.unknown())),
+  "reservations": zod.array(zod.record(zod.string(), zod.unknown())),
+  "orders": zod.array(zod.record(zod.string(), zod.unknown())),
+  "orderEvents": zod.array(zod.record(zod.string(), zod.unknown())),
+  "workOrders": zod.array(zod.record(zod.string(), zod.unknown())),
+  "installationProofs": zod.array(zod.record(zod.string(), zod.unknown())),
+  "walletAccounts": zod.array(zod.record(zod.string(), zod.unknown())),
+  "ledgerTransactions": zod.array(zod.record(zod.string(), zod.unknown())),
+  "tickets": zod.array(zod.record(zod.string(), zod.unknown())),
+  "ticketMessages": zod.array(zod.record(zod.string(), zod.unknown())),
+  "providerSettings": zod.array(zod.record(zod.string(), zod.unknown())),
+  "settlements": zod.array(zod.record(zod.string(), zod.unknown())),
   "auditLogs": zod.array(zod.record(zod.string(), zod.unknown()))
 })
+
+
+/**
+ * @summary List unresolved transfer decision email alerts
+ */
+export const ListAdminTransferEmailAlertsResponseItem = zod.object({
+  "notificationId": zod.uuid(),
+  "claimId": zod.uuid(),
+  "invoiceNumber": zod.string(),
+  "bankReference": zod.string(),
+  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']),
+  "deliveryErrorCode": zod.string(),
+  "attemptCount": zod.int(),
+  "status": zod.enum(['pending', 'sending', 'failed'])
+})
+export const ListAdminTransferEmailAlertsResponse = zod.array(ListAdminTransferEmailAlertsResponseItem)
+
+
+/**
+ * @summary List transfer decision email delivery attempts
+ */
+export const ListInvoicePaymentNotificationAttemptsParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ListInvoicePaymentNotificationAttemptsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "attemptNumber": zod.int(),
+  "outcome": zod.enum(['sending', 'sent', 'failed', 'interrupted']),
+  "attemptedAt": zod.coerce.date(),
+  "completedAt": zod.coerce.date().nullable(),
+  "errorCode": zod.string().nullable()
+})
+export const ListInvoicePaymentNotificationAttemptsResponse = zod.array(ListInvoicePaymentNotificationAttemptsResponseItem)
+
+
+/**
+ * @summary Export provider fee receivables and payment reviews
+ */
+export const getProviderFeeExportsQueryFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getProviderFeeExportsQueryToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetProviderFeeExportsQueryParams = zod.object({
+  "providerOrganizationId": zod.uuid().optional(),
+  "fromDate": zod.coerce.string().regex(getProviderFeeExportsQueryFromDateRegExp).optional().describe('Inclusive UTC calendar date for receivable createdAt or payment claim submittedAt.'),
+  "toDate": zod.coerce.string().regex(getProviderFeeExportsQueryToDateRegExp).optional().describe('Inclusive UTC calendar date for receivable createdAt or payment claim submittedAt.')
+})
+
+export const GetProviderFeeExportsResponse = zod.object({
+  "providerFeeReceivables": zod.array(zod.record(zod.string(), zod.unknown())),
+  "providerFeePayments": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+/**
+ * @summary List saved provider fee export filters
+ */
+export const listProviderFeeExportPresetsResponseFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listProviderFeeExportPresetsResponseToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListProviderFeeExportPresetsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "providerOrganizationId": zod.uuid().nullable(),
+  "fromDate": zod.string().regex(listProviderFeeExportPresetsResponseFromDateRegExp).nullable(),
+  "toDate": zod.string().regex(listProviderFeeExportPresetsResponseToDateRegExp).nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListProviderFeeExportPresetsResponse = zod.array(ListProviderFeeExportPresetsResponseItem)
+
+
+/**
+ * @summary Save a provider fee export filter
+ */
+export const createProviderFeeExportPresetBodyNameMax = 80;
+
+export const createProviderFeeExportPresetBodyFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createProviderFeeExportPresetBodyToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const CreateProviderFeeExportPresetBody = zod.object({
+  "name": zod.string().min(1).max(createProviderFeeExportPresetBodyNameMax),
+  "providerOrganizationId": zod.uuid().nullable(),
+  "fromDate": zod.string().regex(createProviderFeeExportPresetBodyFromDateRegExp).nullable(),
+  "toDate": zod.string().regex(createProviderFeeExportPresetBodyToDateRegExp).nullable()
+})
+
+export const createProviderFeeExportPresetResponseFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createProviderFeeExportPresetResponseToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const CreateProviderFeeExportPresetResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "providerOrganizationId": zod.uuid().nullable(),
+  "fromDate": zod.string().regex(createProviderFeeExportPresetResponseFromDateRegExp).nullable(),
+  "toDate": zod.string().regex(createProviderFeeExportPresetResponseToDateRegExp).nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Rename a provider fee export filter
+ */
+export const UpdateProviderFeeExportPresetParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const updateProviderFeeExportPresetBodyNameMax = 80;
+
+
+
+export const UpdateProviderFeeExportPresetBody = zod.object({
+  "name": zod.string().min(1).max(updateProviderFeeExportPresetBodyNameMax)
+})
+
+export const updateProviderFeeExportPresetResponseFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updateProviderFeeExportPresetResponseToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const UpdateProviderFeeExportPresetResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "providerOrganizationId": zod.uuid().nullable(),
+  "fromDate": zod.string().regex(updateProviderFeeExportPresetResponseFromDateRegExp).nullable(),
+  "toDate": zod.string().regex(updateProviderFeeExportPresetResponseToDateRegExp).nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove a provider fee export filter
+ */
+export const DeleteProviderFeeExportPresetParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const DeleteProviderFeeExportPresetResponse = zod.void()
 
 
 /**
  * @summary Update a platform record
  */
 export const UpdateAdminResourceParams = zod.object({
-  "entity": zod.enum(['organization', 'membership', 'demarcation', 'group', 'odp', 'port', 'priceRule', 'subscription', 'invoice', 'reminder']),
+  "entity": zod.enum(['organization', 'membership', 'demarcation', 'group', 'odp', 'port', 'priceRule', 'subscription', 'invoice', 'reminder', 'businessProfile', 'providerSettings', 'ticket', 'ticketMessage']),
   "id": zod.uuid()
 })
 
@@ -135,7 +306,7 @@ export const UpdateAdminResourceResponse = zod.record(zod.string(), zod.unknown(
  * @summary Delete a platform record and required dependents
  */
 export const DeleteAdminResourceParams = zod.object({
-  "entity": zod.enum(['organization', 'membership', 'demarcation', 'group', 'odp', 'port', 'priceRule', 'subscription', 'invoice', 'reminder']),
+  "entity": zod.enum(['organization', 'membership', 'demarcation', 'group', 'odp', 'port', 'priceRule', 'subscription', 'invoice', 'reminder', 'businessProfile', 'providerSettings', 'ticket', 'ticketMessage']),
   "id": zod.uuid()
 })
 
@@ -148,11 +319,15 @@ export const DeleteAdminResourceResponse = zod.void()
 export const createWorkspaceBodyNameMin = 2;
 export const createWorkspaceBodyNameMax = 120;
 
+export const createWorkspaceBodyReferralCodeMin = 4;
+export const createWorkspaceBodyReferralCodeMax = 32;
+
 
 
 export const CreateWorkspaceBody = zod.object({
   "name": zod.string().min(createWorkspaceBodyNameMin).max(createWorkspaceBodyNameMax),
-  "kind": zod.enum(['provider', 'isp'])
+  "kind": zod.enum(['provider', 'isp']),
+  "referralCode": zod.string().min(createWorkspaceBodyReferralCodeMin).max(createWorkspaceBodyReferralCodeMax).optional()
 })
 
 export const CreateWorkspaceResponse = zod.object({
@@ -163,9 +338,237 @@ export const CreateWorkspaceResponse = zod.object({
   "name": zod.string(),
   "kind": zod.enum(['provider', 'isp'])
 }),zod.null()]),
+  "workspaces": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "kind": zod.enum(['provider', 'isp']),
+  "role": zod.enum(['owner', 'admin', 'member'])
+})),
   "role": zod.string().nullable(),
   "needsOnboarding": zod.boolean(),
   "isSuperadmin": zod.boolean()
+})
+
+
+/**
+ * @summary Get the workspace referral code and referred workspaces
+ */
+export const GetWorkspaceReferralsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary List members and invitations in the active workspace
+ */
+export const ListWorkspaceMembersResponse = zod.object({
+  "members": zod.array(zod.object({
+  "userId": zod.string(),
+  "email": zod.string().nullable(),
+  "role": zod.enum(['owner', 'admin', 'member']),
+  "joinedAt": zod.coerce.date()
+})),
+  "invitations": zod.array(zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "role": zod.enum(['admin', 'member']),
+  "status": zod.enum(['pending', 'accepted', 'revoked', 'expired', 'delivery_failed']),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Change a workspace member role
+ */
+export const updateWorkspaceMemberRolePathUserIdMax = 255;
+
+
+
+export const UpdateWorkspaceMemberRoleParams = zod.object({
+  "userId": zod.coerce.string().min(1).max(updateWorkspaceMemberRolePathUserIdMax)
+})
+
+export const UpdateWorkspaceMemberRoleBody = zod.object({
+  "role": zod.enum(['admin', 'member'])
+})
+
+export const UpdateWorkspaceMemberRoleResponse = zod.object({
+  "userId": zod.string(),
+  "role": zod.enum(['admin', 'member'])
+})
+
+
+/**
+ * @summary Remove a member from the active workspace
+ */
+export const removeWorkspaceMemberPathUserIdMax = 255;
+
+
+
+export const RemoveWorkspaceMemberParams = zod.object({
+  "userId": zod.coerce.string().min(1).max(removeWorkspaceMemberPathUserIdMax)
+})
+
+export const RemoveWorkspaceMemberResponse = zod.void()
+
+
+/**
+ * @summary Get the active ISP workspace billing contact
+ */
+export const GetWorkspaceBillingContactResponse = zod.object({
+  "email": zod.email().nullable(),
+  "pendingEmail": zod.email().nullable()
+})
+
+
+/**
+ * @summary Request email verification for the ISP billing contact
+ */
+export const requestWorkspaceBillingContactBodyEmailMax = 254;
+
+
+
+export const RequestWorkspaceBillingContactBody = zod.object({
+  "email": zod.email().max(requestWorkspaceBillingContactBodyEmailMax)
+})
+
+export const RequestWorkspaceBillingContactResponse = zod.object({
+  "email": zod.email().nullable(),
+  "pendingEmail": zod.email().nullable()
+})
+
+
+/**
+ * @summary Remove the active ISP billing contact
+ */
+export const RemoveWorkspaceBillingContactResponse = zod.void()
+
+
+/**
+ * @summary Verify an ISP billing contact from its email link
+ */
+export const verifyWorkspaceBillingContactQueryTokenMin = 32;
+export const verifyWorkspaceBillingContactQueryTokenMax = 128;
+
+
+
+export const VerifyWorkspaceBillingContactQueryParams = zod.object({
+  "token": zod.coerce.string().min(verifyWorkspaceBillingContactQueryTokenMin).max(verifyWorkspaceBillingContactQueryTokenMax)
+})
+
+export const VerifyWorkspaceBillingContactResponse = zod.void()
+
+
+/**
+ * @summary Get the active ISP workspace invoice reminder schedule
+ */
+export const getWorkspaceBillingReminderScheduleResponseCheckpointsItemMin = -30;
+export const getWorkspaceBillingReminderScheduleResponseCheckpointsItemMax = 365;
+
+
+
+export const GetWorkspaceBillingReminderScheduleResponse = zod.object({
+  "checkpoints": zod.array(zod.int().min(getWorkspaceBillingReminderScheduleResponseCheckpointsItemMin).max(getWorkspaceBillingReminderScheduleResponseCheckpointsItemMax))
+})
+
+
+/**
+ * @summary Update the active ISP workspace invoice reminder schedule
+ */
+export const updateWorkspaceBillingReminderScheduleBodyCheckpointsItemMin = -30;
+export const updateWorkspaceBillingReminderScheduleBodyCheckpointsItemMax = 365;
+
+export const updateWorkspaceBillingReminderScheduleBodyCheckpointsMax = 20;
+
+
+
+export const UpdateWorkspaceBillingReminderScheduleBody = zod.object({
+  "checkpoints": zod.array(zod.int().min(updateWorkspaceBillingReminderScheduleBodyCheckpointsItemMin).max(updateWorkspaceBillingReminderScheduleBodyCheckpointsItemMax)).min(1).max(updateWorkspaceBillingReminderScheduleBodyCheckpointsMax)
+})
+
+export const updateWorkspaceBillingReminderScheduleResponseCheckpointsItemMin = -30;
+export const updateWorkspaceBillingReminderScheduleResponseCheckpointsItemMax = 365;
+
+
+
+export const UpdateWorkspaceBillingReminderScheduleResponse = zod.object({
+  "checkpoints": zod.array(zod.int().min(updateWorkspaceBillingReminderScheduleResponseCheckpointsItemMin).max(updateWorkspaceBillingReminderScheduleResponseCheckpointsItemMax))
+})
+
+
+/**
+ * @summary Invite a user to the active workspace
+ */
+export const createWorkspaceInvitationBodyEmailMax = 254;
+
+
+
+export const CreateWorkspaceInvitationBody = zod.object({
+  "email": zod.email().max(createWorkspaceInvitationBodyEmailMax),
+  "role": zod.enum(['admin', 'member'])
+})
+
+export const CreateWorkspaceInvitationResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "role": zod.enum(['admin', 'member']),
+  "status": zod.enum(['pending', 'accepted', 'revoked', 'expired', 'delivery_failed']),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Revoke a pending workspace invitation
+ */
+export const RevokeWorkspaceInvitationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const RevokeWorkspaceInvitationResponse = zod.void()
+
+
+/**
+ * @summary Resend a failed or expired workspace invitation
+ */
+export const ResendWorkspaceInvitationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ResendWorkspaceInvitationResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "role": zod.enum(['admin', 'member']),
+  "status": zod.enum(['pending', 'accepted', 'revoked', 'expired', 'delivery_failed']),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Accept a workspace invitation
+ */
+export const acceptWorkspaceInvitationBodyTokenMin = 32;
+export const acceptWorkspaceInvitationBodyTokenMax = 128;
+
+
+
+export const AcceptWorkspaceInvitationBody = zod.object({
+  "token": zod.string().min(acceptWorkspaceInvitationBodyTokenMin).max(acceptWorkspaceInvitationBodyTokenMax)
+})
+
+export const AcceptWorkspaceInvitationResponse = zod.object({
+  "workspace": zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "kind": zod.enum(['provider', 'isp'])
+}),
+  "workspaces": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "kind": zod.enum(['provider', 'isp']),
+  "role": zod.enum(['owner', 'admin', 'member'])
+}))
 })
 
 
@@ -195,7 +598,8 @@ export const GetDashboardResponse = zod.object({
 
 
 /**
- * @summary Search available FTTH ports
+ * @deprecated
+ * @summary Deprecated unmasked marketplace search
  */
 export const listMarketplaceInventoryQueryMaxPriceMin = 0;
 
@@ -207,32 +611,7 @@ export const ListMarketplaceInventoryQueryParams = zod.object({
   "maxPrice": zod.coerce.number().min(listMarketplaceInventoryQueryMaxPriceMin).optional()
 })
 
-export const ListMarketplaceInventoryResponseItem = zod.object({
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "code": zod.string(),
-  "demarcationId": zod.uuid(),
-  "city": zod.string(),
-  "address": zod.string().nullable(),
-  "latitude": zod.number().nullable(),
-  "longitude": zod.number().nullable(),
-  "capacity": zod.int(),
-  "availablePorts": zod.int(),
-  "status": zod.enum(['active', 'maintenance', 'offline']),
-  "groupNames": zod.array(zod.string()),
-  "providerName": zod.string(),
-  "effectivePrice": zod.number().nullable(),
-  "effectivePriceScope": zod.union([zod.literal('port'),zod.literal('odp'),zod.literal('group'),zod.literal(null)]).nullable(),
-  "currency": zod.string(),
-  "ports": zod.array(zod.object({
-  "id": zod.uuid(),
-  "portNumber": zod.int(),
-  "effectivePrice": zod.number().nullable(),
-  "effectivePriceScope": zod.union([zod.literal('port'),zod.literal('odp'),zod.literal('group'),zod.literal(null)]).nullable(),
-  "currency": zod.string()
-}))
-})
-export const ListMarketplaceInventoryResponse = zod.array(ListMarketplaceInventoryResponseItem)
+export const ListMarketplaceInventoryResponse = zod.void()
 
 
 /**
@@ -287,7 +666,7 @@ export const GetProviderInventoryResponse = zod.object({
   "ports": zod.array(zod.object({
   "id": zod.uuid(),
   "portNumber": zod.int(),
-  "status": zod.enum(['IDLE', 'RESERVED', 'ACTIVE', 'FAULTY', 'MAINTENANCE']),
+  "status": zod.enum(['available', 'subscribed', 'offline']),
   "effectivePrice": zod.number().nullable(),
   "effectivePriceScope": zod.union([zod.literal('port'),zod.literal('odp'),zod.literal('group'),zod.literal(null)]).nullable(),
   "currency": zod.string().nullable()
@@ -344,7 +723,6 @@ export const createOdpBodyCodeMin = 2;
 
 export const createOdpBodyCityMin = 2;
 
-export const createOdpBodyCapacityMin = 1;
 export const createOdpBodyCapacityMax = 512;
 
 
@@ -357,7 +735,7 @@ export const CreateOdpBody = zod.object({
   "address": zod.string().optional(),
   "latitude": zod.number().optional(),
   "longitude": zod.number().optional(),
-  "capacity": zod.int().min(createOdpBodyCapacityMin).max(createOdpBodyCapacityMax)
+  "capacity": zod.int().min(1).max(createOdpBodyCapacityMax)
 })
 
 export const createOdpResponseLatitudeMin = -90;
@@ -384,7 +762,7 @@ export const CreateOdpResponse = zod.object({
   "ports": zod.array(zod.object({
   "id": zod.uuid(),
   "portNumber": zod.int(),
-  "status": zod.enum(['IDLE', 'RESERVED', 'ACTIVE', 'FAULTY', 'MAINTENANCE']),
+  "status": zod.enum(['available', 'subscribed', 'offline']),
   "effectivePrice": zod.number().nullable(),
   "effectivePriceScope": zod.union([zod.literal('port'),zod.literal('odp'),zod.literal('group'),zod.literal(null)]).nullable(),
   "currency": zod.string().nullable()
@@ -403,7 +781,6 @@ export const updateOdpBodyNameMin = 2;
 
 export const updateOdpBodyCityMin = 2;
 
-export const updateOdpBodyCapacityMin = 1;
 export const updateOdpBodyCapacityMax = 512;
 
 
@@ -414,7 +791,7 @@ export const UpdateOdpBody = zod.object({
   "address": zod.string().optional(),
   "latitude": zod.number().optional(),
   "longitude": zod.number().optional(),
-  "capacity": zod.int().min(updateOdpBodyCapacityMin).max(updateOdpBodyCapacityMax).optional(),
+  "capacity": zod.int().min(1).max(updateOdpBodyCapacityMax).optional(),
   "status": zod.enum(['active', 'maintenance', 'offline']).optional()
 })
 
@@ -442,7 +819,7 @@ export const UpdateOdpResponse = zod.object({
   "ports": zod.array(zod.object({
   "id": zod.uuid(),
   "portNumber": zod.int(),
-  "status": zod.enum(['IDLE', 'RESERVED', 'ACTIVE', 'FAULTY', 'MAINTENANCE']),
+  "status": zod.enum(['available', 'subscribed', 'offline']),
   "effectivePrice": zod.number().nullable(),
   "effectivePriceScope": zod.union([zod.literal('port'),zod.literal('odp'),zod.literal('group'),zod.literal(null)]).nullable(),
   "currency": zod.string().nullable()
@@ -508,8 +885,6 @@ export const ListSubscriptionsResponseItem = zod.object({
   "odpId": zod.uuid(),
   "odpName": zod.string(),
   "providerName": zod.string(),
-  "ispName": zod.string().optional(),
-  "createdAt": zod.coerce.date().optional(),
   "monthlyPrice": zod.number(),
   "currency": zod.string(),
   "status": zod.enum(['active', 'cancelled']),
@@ -520,27 +895,14 @@ export const ListSubscriptionsResponse = zod.array(ListSubscriptionsResponseItem
 
 
 /**
- * @summary Subscribe to an available ODP port
+ * @deprecated
+ * @summary Deprecated direct activation
  */
 export const CreateSubscriptionBody = zod.object({
   "portId": zod.uuid()
 })
 
-export const CreateSubscriptionResponse = zod.object({
-  "id": zod.uuid(),
-  "portId": zod.uuid(),
-  "portNumber": zod.int(),
-  "odpId": zod.uuid(),
-  "odpName": zod.string(),
-  "providerName": zod.string(),
-  "ispName": zod.string().optional(),
-  "createdAt": zod.coerce.date().optional(),
-  "monthlyPrice": zod.number(),
-  "currency": zod.string(),
-  "status": zod.enum(['active', 'cancelled']),
-  "startDate": zod.coerce.date(),
-  "nextBillingDate": zod.coerce.date()
-})
+export const CreateSubscriptionResponse = zod.void()
 
 
 /**
@@ -561,8 +923,6 @@ export const UpdateSubscriptionResponse = zod.object({
   "odpId": zod.uuid(),
   "odpName": zod.string(),
   "providerName": zod.string(),
-  "ispName": zod.string().optional(),
-  "createdAt": zod.coerce.date().optional(),
   "monthlyPrice": zod.number(),
   "currency": zod.string(),
   "status": zod.enum(['active', 'cancelled']),
@@ -584,12 +944,41 @@ export const ListInvoicesResponseItem = zod.object({
   "billingStart": zod.coerce.date(),
   "billingEnd": zod.coerce.date(),
   "dueDate": zod.coerce.date(),
-  "status": zod.enum(['draft', 'unpaid', 'paid', 'overdue']),
+  "status": zod.enum(['draft', 'unpaid', 'payment_pending', 'paid', 'overdue']),
+  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']),
+  "paymentInstructions": zod.union([zod.object({
+  "bankName": zod.string().nullable(),
+  "accountName": zod.string().nullable(),
+  "accountNumber": zod.string().nullable()
+}),zod.null()]),
   "reminders": zod.array(zod.object({
   "id": zod.uuid(),
-  "sentAt": zod.coerce.date(),
-  "channel": zod.enum(['manual']),
+  "sentAt": zod.coerce.date().nullable(),
+  "channel": zod.enum(['manual', 'email']),
+  "deliveryStatus": zod.enum(['recorded', 'pending', 'sending', 'sent', 'failed']),
   "note": zod.string().nullable()
+})),
+  "paymentClaims": zod.array(zod.object({
+  "id": zod.uuid(),
+  "invoiceId": zod.uuid(),
+  "payerOrganizationId": zod.uuid(),
+  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "bankReference": zod.string(),
+  "status": zod.enum(['pending', 'confirmed', 'rejected']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "reviewNote": zod.string().nullable(),
+  "notification": zod.union([zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed']),
+  "attemptCount": zod.int(),
+  "nextAttemptAt": zod.coerce.date().nullable(),
+  "deliveryErrorCode": zod.string().nullable(),
+  "sentAt": zod.coerce.date().nullable(),
+  "retryLimitAlertOpen": zod.boolean()
+}),zod.null()]).optional()
 }))
 })
 export const ListInvoicesResponse = zod.array(ListInvoicesResponseItem)
@@ -620,688 +1009,718 @@ export const CreateInvoiceReminderResponse = zod.object({
   "billingStart": zod.coerce.date(),
   "billingEnd": zod.coerce.date(),
   "dueDate": zod.coerce.date(),
-  "status": zod.enum(['draft', 'unpaid', 'paid', 'overdue']),
+  "status": zod.enum(['draft', 'unpaid', 'payment_pending', 'paid', 'overdue']),
+  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']),
+  "paymentInstructions": zod.union([zod.object({
+  "bankName": zod.string().nullable(),
+  "accountName": zod.string().nullable(),
+  "accountNumber": zod.string().nullable()
+}),zod.null()]),
   "reminders": zod.array(zod.object({
   "id": zod.uuid(),
-  "sentAt": zod.coerce.date(),
-  "channel": zod.enum(['manual']),
+  "sentAt": zod.coerce.date().nullable(),
+  "channel": zod.enum(['manual', 'email']),
+  "deliveryStatus": zod.enum(['recorded', 'pending', 'sending', 'sent', 'failed']),
   "note": zod.string().nullable()
+})),
+  "paymentClaims": zod.array(zod.object({
+  "id": zod.uuid(),
+  "invoiceId": zod.uuid(),
+  "payerOrganizationId": zod.uuid(),
+  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "bankReference": zod.string(),
+  "status": zod.enum(['pending', 'confirmed', 'rejected']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "reviewNote": zod.string().nullable(),
+  "notification": zod.union([zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed']),
+  "attemptCount": zod.int(),
+  "nextAttemptAt": zod.coerce.date().nullable(),
+  "deliveryErrorCode": zod.string().nullable(),
+  "sentAt": zod.coerce.date().nullable(),
+  "retryLimitAlertOpen": zod.boolean()
+}),zod.null()]).optional()
 }))
 })
 
 
 /**
- * @summary Mark an invoice as paid after payment is confirmed
+ * @deprecated
+ * @summary Retired; payment status is set by bank-transfer review
  */
 export const UpdateInvoiceParams = zod.object({
   "id": zod.uuid()
 })
 
-export const UpdateInvoiceBody = zod.object({
-  "status": zod.enum(['paid'])
+export const UpdateInvoiceResponse = zod.void()
+
+
+/**
+ * @summary Submit a bank-transfer reference for an invoice
+ */
+export const SubmitInvoicePaymentParams = zod.object({
+  "id": zod.uuid()
 })
 
-export const UpdateInvoiceResponse = zod.object({
+export const submitInvoicePaymentBodyBankReferenceMin = 3;
+export const submitInvoicePaymentBodyBankReferenceMax = 120;
+
+
+
+export const SubmitInvoicePaymentBody = zod.object({
+  "bankReference": zod.string().min(submitInvoicePaymentBodyBankReferenceMin).max(submitInvoicePaymentBodyBankReferenceMax)
+})
+
+export const SubmitInvoicePaymentResponse = zod.object({
   "id": zod.uuid(),
-  "invoiceNumber": zod.string(),
-  "subscriptionId": zod.uuid(),
-  "serviceLabel": zod.string(),
+  "invoiceId": zod.uuid(),
+  "payerOrganizationId": zod.uuid(),
+  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']),
   "amount": zod.number(),
   "currency": zod.string(),
-  "billingStart": zod.coerce.date(),
-  "billingEnd": zod.coerce.date(),
-  "dueDate": zod.coerce.date(),
-  "status": zod.enum(['draft', 'unpaid', 'paid', 'overdue']),
-  "reminders": zod.array(zod.object({
+  "bankReference": zod.string(),
+  "status": zod.enum(['pending', 'confirmed', 'rejected']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "reviewNote": zod.string().nullable(),
+  "notification": zod.union([zod.object({
   "id": zod.uuid(),
-  "sentAt": zod.coerce.date(),
-  "channel": zod.enum(['manual']),
-  "note": zod.string().nullable()
-}))
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed']),
+  "attemptCount": zod.int(),
+  "nextAttemptAt": zod.coerce.date().nullable(),
+  "deliveryErrorCode": zod.string().nullable(),
+  "sentAt": zod.coerce.date().nullable(),
+  "retryLimitAlertOpen": zod.boolean()
+}),zod.null()]).optional()
 })
 
 
 /**
- * @summary List trouble tickets visible to the active workspace
+ * @summary Confirm or reject a bank-transfer claim
  */
-export const ListTicketsResponseItem = zod.object({
-  "id": zod.uuid(),
-  "ticketNumber": zod.string(),
-  "orderId": zod.uuid(),
-  "openedByOrganizationId": zod.uuid(),
-  "providerOrganizationId": zod.uuid(),
-  "severity": zod.enum(['P1', 'P2', 'P3']),
-  "status": zod.string(),
-  "title": zod.string(),
-  "description": zod.string(),
-  "slaDeadlineAt": zod.coerce.date(),
-  "resolvedAt": zod.coerce.date().nullish(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+export const ReviewInvoicePaymentParams = zod.object({
+  "id": zod.uuid()
 })
+
+export const reviewInvoicePaymentBodyNoteMax = 500;
+
+
+
+export const ReviewInvoicePaymentBody = zod.object({
+  "decision": zod.enum(['confirmed', 'rejected']),
+  "note": zod.string().max(reviewInvoicePaymentBodyNoteMax).nullish()
+})
+
+export const ReviewInvoicePaymentResponse = zod.object({
+  "id": zod.uuid(),
+  "invoiceId": zod.uuid(),
+  "payerOrganizationId": zod.uuid(),
+  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "bankReference": zod.string(),
+  "status": zod.enum(['pending', 'confirmed', 'rejected']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "reviewNote": zod.string().nullable(),
+  "notification": zod.union([zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed']),
+  "attemptCount": zod.int(),
+  "nextAttemptAt": zod.coerce.date().nullable(),
+  "deliveryErrorCode": zod.string().nullable(),
+  "sentAt": zod.coerce.date().nullable(),
+  "retryLimitAlertOpen": zod.boolean()
+}),zod.null()]).optional()
+})
+
+
+/**
+ * @summary Record a verified refund for a confirmed invoice payment
+ */
+export const RecordInvoicePaymentRefundParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const recordInvoicePaymentRefundBodyAmountExclusiveMin = 0;
+export const recordInvoicePaymentRefundBodyAmountMultipleOf = 0.01;
+
+export const recordInvoicePaymentRefundBodyBankReferenceMin = 3;
+export const recordInvoicePaymentRefundBodyBankReferenceMax = 180;
+
+export const recordInvoicePaymentRefundBodyNoteMin = 3;
+export const recordInvoicePaymentRefundBodyNoteMax = 1000;
+
+
+
+export const RecordInvoicePaymentRefundBody = zod.object({
+  "amount": zod.number().gt(recordInvoicePaymentRefundBodyAmountExclusiveMin).multipleOf(recordInvoicePaymentRefundBodyAmountMultipleOf),
+  "bankReference": zod.string().min(recordInvoicePaymentRefundBodyBankReferenceMin).max(recordInvoicePaymentRefundBodyBankReferenceMax),
+  "note": zod.string().min(recordInvoicePaymentRefundBodyNoteMin).max(recordInvoicePaymentRefundBodyNoteMax)
+})
+
+export const RecordInvoicePaymentRefundResponse = zod.object({
+  "id": zod.uuid(),
+  "claimId": zod.uuid(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "bankReference": zod.string(),
+  "note": zod.string(),
+  "recordedByUserId": zod.string(),
+  "recordedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Retry a failed bank-transfer decision email
+ */
+export const RetryInvoicePaymentNotificationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const RetryInvoicePaymentNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed']),
+  "attemptCount": zod.int(),
+  "nextAttemptAt": zod.coerce.date().nullable(),
+  "deliveryErrorCode": zod.string().nullable(),
+  "sentAt": zod.coerce.date().nullable(),
+  "retryLimitAlertOpen": zod.boolean()
+})
+
+
+/**
+ * @summary Get the active workspace's verification profile
+ */
+export const GetBusinessProfileResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Save business verification details
+ */
+export const UpdateBusinessProfileBody = zod.record(zod.string(), zod.unknown())
+
+export const UpdateBusinessProfileResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Submit the active workspace for verification
+ */
+export const SubmitBusinessProfileResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Validate and import parsed geospatial ODP records
+ */
+export const ImportProviderInventoryBody = zod.record(zod.string(), zod.unknown())
+
+export const ImportProviderInventoryResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Find nearby available ODP capacity without exposing exact infrastructure details
+ */
+export const searchCoverageQueryLatitudeMin = -90;
+export const searchCoverageQueryLatitudeMax = 90;
+
+export const searchCoverageQueryLongitudeMin = -180;
+export const searchCoverageQueryLongitudeMax = 180;
+
+export const searchCoverageQueryMaxDropMetersMax = 5000;
+
+
+
+export const SearchCoverageQueryParams = zod.object({
+  "latitude": zod.coerce.number().min(searchCoverageQueryLatitudeMin).max(searchCoverageQueryLatitudeMax),
+  "longitude": zod.coerce.number().min(searchCoverageQueryLongitudeMin).max(searchCoverageQueryLongitudeMax),
+  "maxDropMeters": zod.coerce.number().int().min(1).max(searchCoverageQueryMaxDropMetersMax).optional()
+})
+
+export const SearchCoverageResponseItem = zod.record(zod.string(), zod.unknown())
+export const SearchCoverageResponse = zod.array(SearchCoverageResponseItem)
+
+
+/**
+ * @summary Match up to 5,000 lead coordinates to nearby provider coverage
+ */
+export const CheckBulkCoverageBody = zod.record(zod.string(), zod.unknown())
+
+export const CheckBulkCoverageResponseItem = zod.record(zod.string(), zod.unknown())
+export const CheckBulkCoverageResponse = zod.array(CheckBulkCoverageResponseItem)
+
+
+/**
+ * @summary List reservations visible to the active workspace
+ */
+export const ListReservationsResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListReservationsResponse = zod.array(ListReservationsResponseItem)
+
+
+/**
+ * @summary Atomically reserve a priced port for a limited time
+ */
+export const CreateReservationBody = zod.record(zod.string(), zod.unknown())
+
+export const CreateReservationResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary List workflow orders in the active workspace
+ */
+export const ListOrdersResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListOrdersResponse = zod.array(ListOrdersResponseItem)
+
+
+/**
+ * @summary Assign a field technician and reveal the exact service location
+ */
+export const DispatchOrderParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const DispatchOrderBody = zod.record(zod.string(), zod.unknown())
+
+export const DispatchOrderResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Accept installation handover or request rework
+ */
+export const ReviewOrderHandoverParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ReviewOrderHandoverBody = zod.record(zod.string(), zod.unknown())
+
+export const ReviewOrderHandoverResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Queue OLT provisioning or create a manual NOC task
+ */
+export const ProvisionOrderParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ProvisionOrderBody = zod.record(zod.string(), zod.unknown())
+
+export const ProvisionOrderResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary List work orders assigned to the signed-in technician
+ */
+export const ListFieldWorkOrdersResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListFieldWorkOrdersResponse = zod.array(ListFieldWorkOrdersResponseItem)
+
+
+/**
+ * @summary Save installation photo metadata and optical readings
+ */
+export const SubmitInstallationProofParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const SubmitInstallationProofBody = zod.record(zod.string(), zod.unknown())
+
+export const SubmitInstallationProofResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Upload a field evidence image to Fibra's persistent file volume
+ */
+export const UploadFieldEvidenceParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const UploadFieldEvidenceResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Report a site exception and pause field SLA time
+ */
+export const ReportFieldExceptionParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ReportFieldExceptionBody = zod.record(zod.string(), zod.unknown())
+
+export const ReportFieldExceptionResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Retrieve an installation image after verifying order access
+ */
+export const getFieldEvidencePathKeyMin = 8;
+export const getFieldEvidencePathKeyMax = 80;
+
+
+
+export const GetFieldEvidenceParams = zod.object({
+  "key": zod.coerce.string().min(getFieldEvidencePathKeyMin).max(getFieldEvidencePathKeyMax)
+})
+
+export const GetFieldEvidenceResponse = zod.unknown()
+
+
+/**
+ * @summary List circuit tickets visible to the active workspace
+ */
+export const ListTicketsResponseItem = zod.record(zod.string(), zod.unknown())
 export const ListTicketsResponse = zod.array(ListTicketsResponseItem)
 
 
 /**
  * @summary Open a ticket against an active circuit
  */
-export const createTicketBodyTitleMax = 180;
+export const CreateTicketBody = zod.record(zod.string(), zod.unknown())
 
-export const createTicketBodyDescriptionMax = 4000;
+export const CreateTicketResponse = zod.record(zod.string(), zod.unknown())
 
-export const createTicketBodySeverityDefault = `P2`;
 
-export const CreateTicketBody = zod.object({
-  "orderId": zod.uuid(),
-  "title": zod.string().max(createTicketBodyTitleMax),
-  "description": zod.string().max(createTicketBodyDescriptionMax),
-  "severity": zod.enum(['P1', 'P2', 'P3']).default(createTicketBodySeverityDefault)
-})
+/**
+ * @summary Read prepaid wallet balance and append-only ledger
+ */
+export const GetWalletResponse = zod.record(zod.string(), zod.unknown())
 
-export const CreateTicketResponse = zod.object({
+
+/**
+ * @summary Submit a bank transfer for wallet credit review
+ */
+export const CreateWalletTopupBody = zod.record(zod.string(), zod.unknown())
+
+export const CreateWalletTopupResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Read drop limits, reservation TTL, and NOC mode
+ */
+export const GetProviderSettingsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Update provider capacity and provisioning preferences
+ */
+export const UpdateProviderSettingsBody = zod.record(zod.string(), zod.unknown())
+
+export const UpdateProviderSettingsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary List provider settlements with their contributing paid invoices
+ */
+export const ListProviderSettlementsResponseItem = zod.object({
   "id": zod.uuid(),
-  "ticketNumber": zod.string(),
-  "orderId": zod.uuid(),
-  "openedByOrganizationId": zod.uuid(),
   "providerOrganizationId": zod.uuid(),
-  "severity": zod.enum(['P1', 'P2', 'P3']),
-  "status": zod.string(),
-  "title": zod.string(),
-  "description": zod.string(),
-  "slaDeadlineAt": zod.coerce.date(),
-  "resolvedAt": zod.coerce.date().nullish(),
+  "periodStart": zod.coerce.date(),
+  "periodEnd": zod.coerce.date(),
+  "grossAmount": zod.number(),
+  "platformFee": zod.number(),
+  "slaPenalty": zod.number(),
+  "netAmount": zod.number(),
+  "currency": zod.string(),
+  "status": zod.enum(['pending', 'released']),
+  "bankReference": zod.string().nullable(),
+  "releasedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Read provider capacity, provisioning, and payment settings
- */
-export const GetProviderSettingsResponse = zod.object({
-  "organizationId": zod.uuid(),
-  "provisioningMode": zod.enum(['MANUAL_NOC', 'AUTO_API']),
-  "oltVendor": zod.string().nullish(),
-  "paymentMode": zod.string(),
-  "bankName": zod.string().nullish(),
-  "bankAccountName": zod.string().nullish(),
-  "bankAccountNumber": zod.string().nullish(),
-  "maxDropMeters": zod.number(),
-  "reservationTtlHours": zod.number(),
-  "capacityBuffer": zod.number(),
-  "platformCommissionBps": zod.number(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Update provider capacity, provisioning, and payment settings
- */
-export const UpdateProviderSettingsBody = zod.object({
-  "provisioningMode": zod.enum(['MANUAL_NOC', 'AUTO_API']),
-  "oltVendor": zod.string().nullish(),
-  "paymentMode": zod.enum(['fibra_managed', 'direct_to_provider']).optional(),
-  "bankName": zod.string().nullish(),
-  "bankAccountName": zod.string().nullish(),
-  "bankAccountNumber": zod.string().nullish(),
-  "maxDropMeters": zod.number(),
-  "reservationTtlHours": zod.number(),
-  "capacityBuffer": zod.number(),
-  "platformCommissionBps": zod.number()
-})
-
-export const UpdateProviderSettingsResponse = zod.object({
-  "organizationId": zod.uuid(),
-  "provisioningMode": zod.enum(['MANUAL_NOC', 'AUTO_API']),
-  "oltVendor": zod.string().nullish(),
-  "paymentMode": zod.string(),
-  "bankName": zod.string().nullish(),
-  "bankAccountName": zod.string().nullish(),
-  "bankAccountNumber": zod.string().nullish(),
-  "maxDropMeters": zod.number(),
-  "reservationTtlHours": zod.number(),
-  "capacityBuffer": zod.number(),
-  "platformCommissionBps": zod.number(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary List members of the active workspace
- */
-export const ListWorkspaceMembersResponseItem = zod.object({
-  "userId": zod.string(),
-  "role": zod.string(),
-  "createdAt": zod.coerce.date(),
-  "username": zod.string(),
-  "email": zod.string()
-})
-export const ListWorkspaceMembersResponse = zod.array(ListWorkspaceMembersResponseItem)
-
-
-/**
- * @summary Change a workspace member's role
- */
-export const UpdateWorkspaceMemberRoleParams = zod.object({
-  "userId": zod.uuid()
-})
-
-export const UpdateWorkspaceMemberRoleBody = zod.object({
-  "role": zod.enum(['owner', 'admin', 'member'])
-})
-
-export const UpdateWorkspaceMemberRoleResponse = zod.object({
-  "userId": zod.string(),
-  "role": zod.string(),
-  "createdAt": zod.coerce.date(),
-  "username": zod.string(),
-  "email": zod.string()
-})
-
-
-/**
- * @summary Remove a member from the workspace
- */
-export const RemoveWorkspaceMemberParams = zod.object({
-  "userId": zod.uuid()
-})
-
-export const RemoveWorkspaceMemberResponse = zod.void()
-
-
-/**
- * @summary Read the workspace business verification profile
- */
-export const GetWorkspaceKybResponse = zod.object({
-  "organizationId": zod.uuid(),
-  "legalName": zod.string().nullish(),
-  "registrationNumber": zod.string().nullish(),
-  "taxNumber": zod.string().nullish(),
-  "telecomLicense": zod.string().nullish(),
-  "asn": zod.string().nullish(),
-  "kybStatus": zod.string(),
-  "submittedAt": zod.coerce.date().nullish(),
-  "reviewedAt": zod.coerce.date().nullish(),
-  "reviewedBy": zod.string().nullish(),
-  "reviewNote": zod.string().nullish(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Submit business verification details
- */
-export const submitWorkspaceKybBodyLegalNameMax = 200;
-
-
-
-export const SubmitWorkspaceKybBody = zod.object({
-  "legalName": zod.string().max(submitWorkspaceKybBodyLegalNameMax),
-  "registrationNumber": zod.string().nullish(),
-  "taxNumber": zod.string().nullish(),
-  "telecomLicense": zod.string().nullish(),
-  "asn": zod.string().nullish()
-})
-
-export const SubmitWorkspaceKybResponse = zod.object({
-  "organizationId": zod.uuid(),
-  "legalName": zod.string().nullish(),
-  "registrationNumber": zod.string().nullish(),
-  "taxNumber": zod.string().nullish(),
-  "telecomLicense": zod.string().nullish(),
-  "asn": zod.string().nullish(),
-  "kybStatus": zod.string(),
-  "submittedAt": zod.coerce.date().nullish(),
-  "reviewedAt": zod.coerce.date().nullish(),
-  "reviewedBy": zod.string().nullish(),
-  "reviewNote": zod.string().nullish(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Bulk import parsed ODP records and auto-generate ports
- */
-export const ImportProviderInventoryBody = zod.object({
-  "records": zod.array(zod.object({
-  "name": zod.string(),
-  "code": zod.string(),
-  "city": zod.string(),
-  "demarcationId": zod.uuid(),
-  "capacity": zod.int(),
-  "latitude": zod.number(),
-  "longitude": zod.number(),
-  "address": zod.string().optional()
+  "invoices": zod.array(zod.object({
+  "id": zod.uuid(),
+  "invoiceNumber": zod.string(),
+  "ispName": zod.string(),
+  "serviceLabel": zod.string(),
+  "amount": zod.number(),
+  "originalAmount": zod.number(),
+  "refundAmount": zod.number(),
+  "currency": zod.string(),
+  "billingStart": zod.coerce.date(),
+  "billingEnd": zod.coerce.date(),
+  "dueDate": zod.coerce.date(),
+  "status": zod.enum(['paid'])
 }))
 })
-
-export const ImportProviderInventoryResponse = zod.object({
-  "imported": zod.int(),
-  "rejected": zod.int(),
-  "errors": zod.array(zod.object({
-  "row": zod.int(),
-  "error": zod.string()
-}))
-})
+export const ListProviderSettlementsResponse = zod.array(ListProviderSettlementsResponseItem)
 
 
 /**
- * @summary List workspace invitations
+ * @summary List commissions owed by this provider for confirmed direct invoices
  */
-export const ListWorkspaceInvitationsResponseItem = zod.object({
-  "id": zod.uuid(),
-  "email": zod.string(),
-  "role": zod.string(),
-  "status": zod.string(),
-  "expiresAt": zod.coerce.date(),
-  "createdAt": zod.coerce.date()
-})
-export const ListWorkspaceInvitationsResponse = zod.array(ListWorkspaceInvitationsResponseItem)
+export const ListProviderFeeReceivablesResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListProviderFeeReceivablesResponse = zod.array(ListProviderFeeReceivablesResponseItem)
 
 
 /**
- * @summary Invite a teammate to the workspace
+ * @summary Record a provider commission transfer reference for review
  */
-export const CreateWorkspaceInvitationBody = zod.object({
-  "email": zod.email(),
-  "role": zod.enum(['admin', 'member', 'viewer'])
-})
-
-export const CreateWorkspaceInvitationResponse = zod.object({
-  "id": zod.uuid(),
-  "email": zod.string(),
-  "role": zod.string(),
-  "status": zod.string(),
-  "expiresAt": zod.coerce.date(),
-  "acceptToken": zod.string()
-})
-
-
-/**
- * @summary Revoke a pending invitation
- */
-export const RevokeWorkspaceInvitationParams = zod.object({
+export const SubmitProviderFeePaymentParams = zod.object({
   "id": zod.uuid()
 })
 
-export const RevokeWorkspaceInvitationResponse = zod.void()
+export const submitProviderFeePaymentBodyBankReferenceMin = 3;
+export const submitProviderFeePaymentBodyBankReferenceMax = 120;
+
+
+
+export const SubmitProviderFeePaymentBody = zod.object({
+  "bankReference": zod.string().min(submitProviderFeePaymentBodyBankReferenceMin).max(submitProviderFeePaymentBodyBankReferenceMax)
+})
+
+export const SubmitProviderFeePaymentResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**
- * @summary Resend a failed or expired invitation with a fresh token
+ * @summary Pay an outstanding Fibra provider fee from wallet credit
  */
-export const ResendWorkspaceInvitationParams = zod.object({
+export const PayProviderFeeWithWalletParams = zod.object({
   "id": zod.uuid()
 })
 
-export const ResendWorkspaceInvitationResponse = zod.object({
+export const PayProviderFeeWithWalletResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Dispute an outstanding provider commission receivable
+ */
+export const SubmitProviderFeeDisputeParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const submitProviderFeeDisputeBodyReasonMin = 10;
+export const submitProviderFeeDisputeBodyReasonMax = 2000;
+
+
+
+export const SubmitProviderFeeDisputeBody = zod.object({
+  "reason": zod.string().min(submitProviderFeeDisputeBodyReasonMin).max(submitProviderFeeDisputeBodyReasonMax)
+})
+
+export const SubmitProviderFeeDisputeResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Review submitted provider and ISP business profiles
+ */
+export const ListKybProfilesResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListKybProfilesResponse = zod.array(ListKybProfilesResponseItem)
+
+
+/**
+ * @summary Approve or reject a business profile
+ */
+export const ReviewKybProfileParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ReviewKybProfileBody = zod.record(zod.string(), zod.unknown())
+
+export const ReviewKybProfileResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Review pending supplier clearing statements
+ */
+export const ListAdminSettlementsResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListAdminSettlementsResponse = zod.array(ListAdminSettlementsResponseItem)
+
+
+/**
+ * @summary Confirm or reject a provider's commission transfer
+ */
+export const ReviewProviderFeePaymentParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const reviewProviderFeePaymentBodyNoteMax = 500;
+
+
+
+export const ReviewProviderFeePaymentBody = zod.object({
+  "decision": zod.enum(['confirmed', 'rejected']),
+  "note": zod.string().max(reviewProviderFeePaymentBodyNoteMax).nullish()
+})
+
+export const ReviewProviderFeePaymentResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Resolve a provider commission dispute
+ */
+export const ReviewProviderFeeDisputeParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const reviewProviderFeeDisputeBodyNoteMin = 3;
+export const reviewProviderFeeDisputeBodyNoteMax = 1000;
+
+
+
+export const ReviewProviderFeeDisputeBody = zod.object({
+  "decision": zod.enum(['upheld', 'dismissed']),
+  "note": zod.string().min(reviewProviderFeeDisputeBodyNoteMin).max(reviewProviderFeeDisputeBodyNoteMax)
+})
+
+export const ReviewProviderFeeDisputeResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Read Fibra bank-transfer account details
+ */
+export const GetPlatformPaymentSettingsResponse = zod.object({
+  "bankName": zod.string().nullable(),
+  "accountName": zod.string().nullable(),
+  "accountNumber": zod.string().nullable()
+})
+
+
+/**
+ * @summary Configure Fibra bank-transfer account details
+ */
+export const updatePlatformPaymentSettingsBodyBankNameMax = 120;
+
+export const updatePlatformPaymentSettingsBodyAccountNameMax = 120;
+
+export const updatePlatformPaymentSettingsBodyAccountNumberMax = 80;
+
+
+
+export const UpdatePlatformPaymentSettingsBody = zod.object({
+  "bankName": zod.string().max(updatePlatformPaymentSettingsBodyBankNameMax).nullable(),
+  "accountName": zod.string().max(updatePlatformPaymentSettingsBodyAccountNameMax).nullable(),
+  "accountNumber": zod.string().max(updatePlatformPaymentSettingsBodyAccountNumberMax).nullable()
+})
+
+export const UpdatePlatformPaymentSettingsResponse = zod.object({
+  "bankName": zod.string().nullable(),
+  "accountName": zod.string().nullable(),
+  "accountNumber": zod.string().nullable()
+})
+
+
+/**
+ * @summary Mark a supplier bank transfer as reconciled and released
+ */
+export const ReleaseSettlementParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ReleaseSettlementBody = zod.record(zod.string(), zod.unknown())
+
+export const ReleaseSettlementResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Record an externally confirmed ISP wallet top-up
+ */
+export const CreditIspWalletParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const CreditIspWalletBody = zod.record(zod.string(), zod.unknown())
+
+export const CreditIspWalletResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary List tenant wallet top-up requests
+ */
+export const ListAdminWalletTopupsResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListAdminWalletTopupsResponse = zod.array(ListAdminWalletTopupsResponseItem)
+
+
+/**
+ * @summary Export wallet ledger, top-ups, and referral rewards
+ */
+export const GetAdminWalletReferralExportsResponse = zod.object({
+  "topups": zod.array(zod.object({
   "id": zod.uuid(),
-  "email": zod.string(),
-  "role": zod.string(),
-  "status": zod.string(),
-  "expiresAt": zod.coerce.date(),
-  "acceptToken": zod.string()
-})
-
-
-/**
- * @summary Accept an invitation into the workspace
- */
-export const AcceptWorkspaceInvitationBody = zod.object({
-  "token": zod.string()
-})
-
-export const AcceptWorkspaceInvitationResponse = zod.object({
-  "organizationId": zod.uuid(),
-  "role": zod.string()
-})
-
-
-/**
- * @summary Verify a pending billing email change using a token (POST-only to prevent email scanners from auto-consuming verification links)
- */
-export const VerifyWorkspaceBillingContactBody = zod.object({
-  "token": zod.string()
-})
-
-export const VerifyWorkspaceBillingContactResponse = zod.object({
-  "verifiedEmail": zod.string()
-})
-
-
-/**
- * @summary List invoice reminder schedules for the workspace
- */
-export const ListReminderSchedulesResponseItem = zod.object({
-  "id": zod.uuid(),
-  "checkpointName": zod.string(),
-  "daysOffset": zod.int(),
-  "isEnabled": zod.boolean(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
-})
-export const ListReminderSchedulesResponse = zod.array(ListReminderSchedulesResponseItem)
-
-
-/**
- * @summary Create or update an invoice reminder schedule checkpoint
- */
-export const createReminderScheduleBodyCheckpointNameMin = 1;
-export const createReminderScheduleBodyCheckpointNameMax = 100;
-
-
-
-export const CreateReminderScheduleBody = zod.object({
-  "checkpointName": zod.string().min(createReminderScheduleBodyCheckpointNameMin).max(createReminderScheduleBodyCheckpointNameMax),
-  "daysOffset": zod.int(),
-  "isEnabled": zod.boolean().optional()
-})
-
-export const CreateReminderScheduleResponse = zod.object({
-  "id": zod.uuid(),
-  "checkpointName": zod.string(),
-  "daysOffset": zod.int(),
-  "isEnabled": zod.boolean(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Delete an invoice reminder schedule checkpoint
- */
-export const DeleteReminderScheduleParams = zod.object({
-  "checkpointName": zod.coerce.string()
-})
-
-export const DeleteReminderScheduleResponse = zod.void()
-
-
-/**
- * @summary List business verification submissions
- */
-export const ListAdminKybResponseItem = zod.object({
   "organizationId": zod.uuid(),
   "organizationName": zod.string(),
-  "legalName": zod.string().nullish(),
-  "registrationNumber": zod.string().nullish(),
-  "taxNumber": zod.string().nullish(),
-  "telecomLicense": zod.string().nullish(),
-  "asn": zod.string().nullish(),
-  "kybStatus": zod.string(),
-  "submittedAt": zod.coerce.date().nullish(),
-  "reviewedAt": zod.coerce.date().nullish(),
-  "reviewNote": zod.string().nullish()
-})
-export const ListAdminKybResponse = zod.array(ListAdminKybResponseItem)
-
-
-/**
- * @summary Approve or reject a business verification
- */
-export const ReviewAdminKybParams = zod.object({
-  "organizationId": zod.uuid()
-})
-
-export const ReviewAdminKybBody = zod.object({
-  "decision": zod.enum(['approved', 'rejected']),
-  "note": zod.string().nullish()
-})
-
-export const ReviewAdminKybResponse = zod.object({
-  "organizationId": zod.uuid(),
-  "legalName": zod.string().nullish(),
-  "registrationNumber": zod.string().nullish(),
-  "taxNumber": zod.string().nullish(),
-  "telecomLicense": zod.string().nullish(),
-  "asn": zod.string().nullish(),
-  "kybStatus": zod.string(),
-  "submittedAt": zod.coerce.date().nullish(),
-  "reviewedAt": zod.coerce.date().nullish(),
-  "reviewedBy": zod.string().nullish(),
-  "reviewNote": zod.string().nullish(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs)
- */
-export const GetCoverageQueryParams = zod.object({
-  "latitude": zod.coerce.number(),
-  "longitude": zod.coerce.number(),
-  "maxDropMeters": zod.coerce.number().optional()
-})
-
-export const GetCoverageResponseItem = zod.object({
-  "odpId": zod.uuid(),
-  "name": zod.string(),
-  "code": zod.string(),
-  "city": zod.string(),
-  "providerName": zod.string(),
-  "availablePorts": zod.int(),
-  "distanceMeters": zod.number()
-})
-export const GetCoverageResponse = zod.array(GetCoverageResponseItem)
-
-
-/**
- * @summary Match many lead locations to nearby serviceable ODPs
- */
-export const BulkCoverageBody = zod.object({
-  "maxDropMeters": zod.number().optional(),
-  "leads": zod.array(zod.object({
-  "id": zod.string().optional(),
-  "latitude": zod.number(),
-  "longitude": zod.number()
-}))
-})
-
-export const BulkCoverageResponseItem = zod.object({
-  "id": zod.string(),
-  "error": zod.string().optional(),
-  "coverage": zod.array(zod.object({
-  "odpId": zod.uuid(),
-  "name": zod.string(),
-  "code": zod.string(),
-  "city": zod.string(),
-  "providerName": zod.string(),
-  "availablePorts": zod.int(),
-  "distanceMeters": zod.number()
-}))
-})
-export const BulkCoverageResponse = zod.array(BulkCoverageResponseItem)
-
-
-/**
- * @summary Download provider settlement report as CSV
- */
-export const ExportProviderSettlementParams = zod.object({
-  "id": zod.uuid()
-})
-
-export const ExportProviderSettlementResponse = zod.unknown()
-
-
-/**
- * @summary Export wallet top-up requests and review decisions as CSV
- */
-export const ExportWalletTopupsResponse = zod.unknown()
-
-
-/**
- * @summary Export referral rewards as CSV
- */
-export const ExportReferralRewardsResponse = zod.unknown()
-
-
-/**
- * @summary Export provider fee receivables as CSV with optional provider and date filters
- */
-export const exportProviderFeesQueryStartDateRegExp = new RegExp('\\d{4}-\\d{2}-\\d{2}');
-export const exportProviderFeesQueryEndDateRegExp = new RegExp('\\d{4}-\\d{2}-\\d{2}');
-
-
-export const ExportProviderFeesQueryParams = zod.object({
-  "provider": zod.uuid().optional(),
-  "startDate": zod.coerce.string().regex(exportProviderFeesQueryStartDateRegExp).optional(),
-  "endDate": zod.coerce.string().regex(exportProviderFeesQueryEndDateRegExp).optional()
-})
-
-export const ExportProviderFeesResponse = zod.unknown()
-
-
-/**
- * @summary Record a manual invoice refund without erasing payment history
- */
-export const RecordInvoiceRefundParams = zod.object({
-  "id": zod.uuid()
-})
-
-export const recordInvoiceRefundBodyAmountMin = 0;
-
-export const recordInvoiceRefundBodyBankReferenceMin = 3;
-export const recordInvoiceRefundBodyBankReferenceMax = 180;
-
-export const recordInvoiceRefundBodyNoteMax = 500;
-
-
-
-export const RecordInvoiceRefundBody = zod.object({
-  "amount": zod.number().min(recordInvoiceRefundBodyAmountMin),
-  "currency": zod.enum(['IDR']).optional(),
-  "bankReference": zod.string().min(recordInvoiceRefundBodyBankReferenceMin).max(recordInvoiceRefundBodyBankReferenceMax),
-  "note": zod.string().max(recordInvoiceRefundBodyNoteMax).nullish()
-})
-
-export const RecordInvoiceRefundResponse = zod.object({
-  "id": zod.uuid(),
-  "invoicePaymentClaimId": zod.uuid(),
+  "organizationKind": zod.string(),
   "amount": zod.number(),
   "currency": zod.string(),
   "bankReference": zod.string(),
-  "note": zod.string().nullish(),
-  "refundedByUserId": zod.string(),
-  "refundedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary List saved provider fee export filter presets
- */
-export const ListProviderFeeExportPresetsResponseItem = zod.object({
-  "id": zod.uuid(),
-  "organizationId": zod.uuid().nullable(),
-  "organizationName": zod.string(),
-  "name": zod.string(),
-  "providerOrganizationId": zod.uuid().nullish(),
-  "providerName": zod.string().nullish(),
-  "startDate": zod.coerce.date().nullish(),
-  "endDate": zod.coerce.date().nullish(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
-})
-export const ListProviderFeeExportPresetsResponse = zod.array(ListProviderFeeExportPresetsResponseItem)
-
-
-/**
- * @summary Create a saved provider fee export filter preset
- */
-export const createProviderFeeExportPresetBodyNameMin = 1;
-export const createProviderFeeExportPresetBodyNameMax = 200;
-
-
-
-export const CreateProviderFeeExportPresetBody = zod.object({
-  "name": zod.string().min(createProviderFeeExportPresetBodyNameMin).max(createProviderFeeExportPresetBodyNameMax),
-  "providerOrganizationId": zod.uuid().nullish(),
-  "startDate": zod.coerce.date().nullish(),
-  "endDate": zod.coerce.date().nullish()
-})
-
-export const CreateProviderFeeExportPresetResponse = zod.object({
-  "id": zod.uuid(),
-  "organizationId": zod.uuid().nullable(),
-  "organizationName": zod.string(),
-  "name": zod.string(),
-  "providerOrganizationId": zod.uuid().nullish(),
-  "providerName": zod.string().nullish(),
-  "startDate": zod.coerce.date().nullish(),
-  "endDate": zod.coerce.date().nullish(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Rename a saved provider fee export filter preset
- */
-export const UpdateProviderFeeExportPresetParams = zod.object({
-  "id": zod.uuid()
-})
-
-export const updateProviderFeeExportPresetBodyNameMin = 1;
-export const updateProviderFeeExportPresetBodyNameMax = 200;
-
-
-
-export const UpdateProviderFeeExportPresetBody = zod.object({
-  "name": zod.string().min(updateProviderFeeExportPresetBodyNameMin).max(updateProviderFeeExportPresetBodyNameMax),
-  "providerOrganizationId": zod.uuid().nullish(),
-  "startDate": zod.coerce.date().nullish(),
-  "endDate": zod.coerce.date().nullish()
-})
-
-export const UpdateProviderFeeExportPresetResponse = zod.object({
-  "id": zod.uuid(),
-  "organizationId": zod.uuid().nullable(),
-  "organizationName": zod.string(),
-  "name": zod.string(),
-  "providerOrganizationId": zod.uuid().nullish(),
-  "providerName": zod.string().nullish(),
-  "startDate": zod.coerce.date().nullish(),
-  "endDate": zod.coerce.date().nullish(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
-})
-
-
-/**
- * @summary Remove a saved provider fee export filter preset
- */
-export const DeleteProviderFeeExportPresetParams = zod.object({
-  "id": zod.uuid()
-})
-
-export const DeleteProviderFeeExportPresetResponse = zod.void()
-
-
-/**
- * @summary Resolve a provider fee dispute (uphold or dismiss)
- */
-export const ResolveProviderFeeDisputeParams = zod.object({
-  "id": zod.uuid()
-})
-
-export const resolveProviderFeeDisputeBodyNoteMax = 500;
-
-
-
-export const ResolveProviderFeeDisputeBody = zod.object({
-  "resolution": zod.enum(['upheld', 'dismissed']),
-  "note": zod.string().max(resolveProviderFeeDisputeBodyNoteMax).nullish()
-})
-
-export const ResolveProviderFeeDisputeResponse = zod.object({
-  "id": zod.uuid(),
-  "receivableId": zod.uuid(),
-  "reason": zod.string(),
   "status": zod.string(),
-  "resolution": zod.string(),
-  "resolutionNote": zod.string().nullish(),
-  "resolvedByUserId": zod.string(),
-  "resolvedAt": zod.coerce.date(),
-  "feePayable": zod.boolean()
+  "submittedByUserId": zod.string(),
+  "reviewedByUserId": zod.string().nullable(),
+  "reviewNote": zod.string().nullable(),
+  "ledgerTransactionId": zod.uuid().nullable(),
+  "ledgerReference": zod.string().nullable(),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
+})),
+  "ledgerEntries": zod.array(zod.object({
+  "id": zod.uuid(),
+  "organizationId": zod.uuid(),
+  "organizationName": zod.string(),
+  "organizationKind": zod.string(),
+  "type": zod.string(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "balanceAfter": zod.number(),
+  "heldBalanceAfter": zod.number(),
+  "reference": zod.string().nullable(),
+  "actorUserId": zod.string(),
+  "idempotencyKey": zod.string().nullable(),
+  "orderId": zod.uuid().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "referrals": zod.array(zod.object({
+  "id": zod.uuid(),
+  "referrerOrganizationId": zod.uuid(),
+  "referrerWorkspaceName": zod.string(),
+  "referrerWorkspaceKind": zod.string(),
+  "referredOrganizationId": zod.uuid(),
+  "referredWorkspaceName": zod.string(),
+  "referredWorkspaceKind": zod.string(),
+  "referralCode": zod.string(),
+  "rewardAmount": zod.number(),
+  "currency": zod.string(),
+  "status": zod.string(),
+  "firstPaymentStatus": zod.enum(['pending', 'confirmed']),
+  "firstPaymentReference": zod.string().nullable(),
+  "firstPaymentAt": zod.coerce.date().nullable(),
+  "rewardLedgerTransactionId": zod.uuid().nullable(),
+  "ledgerCreditReference": zod.string().nullable(),
+  "ledgerCreditAmount": zod.number().nullable(),
+  "ledgerCreditCreatedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+}))
 })
+
+
+/**
+ * @summary Confirm or reject a wallet bank transfer
+ */
+export const ReviewWalletTopupParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ReviewWalletTopupBody = zod.record(zod.string(), zod.unknown())
+
+export const ReviewWalletTopupResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Read configured referral rewards
+ */
+export const GetAdminReferralSettingsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Configure referral reward amounts
+ */
+export const UpdateAdminReferralSettingsBody = zod.record(zod.string(), zod.unknown())
+
+export const UpdateAdminReferralSettingsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary List referral attributions and reward status
+ */
+export const ListAdminReferralsResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListAdminReferralsResponse = zod.array(ListAdminReferralsResponseItem)
 
 

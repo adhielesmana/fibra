@@ -5,14 +5,19 @@ import type { NextFunction, Request, Response } from "express";
 import { db, sessionsTable, usersTable } from "@workspace/db";
 
 const scrypt = promisify(scryptCallback);
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const SESSION_COOKIE = "fibra_session";
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type AuthUser = {
   id: string;
   email: string;
   username: string;
+};
+
+type AuthRequest = Request & {
+  fibraUser?: AuthUser | null;
+  auth?: { userId: string } | null;
 };
 
 export function normalizeEmail(email: string): string {
@@ -27,11 +32,14 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [scheme, saltHex, hashHex] = stored.split("$");
-  if (scheme !== "scrypt" || !saltHex || !hashHex) return false;
+  if (scheme !== "scrypt" || !saltHex || !hashHex || saltHex.length !== 32 || hashHex.length !== 128) {
+    return false;
+  }
+  const salt = Buffer.from(saltHex, "hex");
   const expected = Buffer.from(hashHex, "hex");
-  if (expected.length === 0) return false;
-  const actual = (await scrypt(password, Buffer.from(saltHex, "hex"), expected.length)) as Buffer;
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+  if (salt.length !== 16 || expected.length !== 64) return false;
+  const actual = (await scrypt(password, salt, expected.length)) as Buffer;
+  return timingSafeEqual(expected, actual);
 }
 
 function hashToken(token: string): string {
@@ -41,7 +49,11 @@ function hashToken(token: string): string {
 export async function createSession(userId: string): Promise<{ token: string; expiresAt: Date }> {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-  await db.insert(sessionsTable).values({ userId, tokenHash: hashToken(token), expiresAt });
+  await db.insert(sessionsTable).values({
+    userId,
+    tokenHash: hashToken(token),
+    expiresAt,
+  });
   return { token, expiresAt };
 }
 
@@ -101,14 +113,45 @@ export async function sessionMiddleware(
 ): Promise<void> {
   try {
     const token = sessionToken(req);
-    res.locals.user = token ? await userForToken(token) : null;
+    const user = token ? await userForToken(token) : null;
+    const authReq = req as AuthRequest;
+    authReq.fibraUser = user;
+    authReq.auth = user ? { userId: user.id } : null;
+    res.locals.user = user;
     next();
   } catch (error) {
     next(error);
   }
 }
 
+export function getAuth(req: Request): { userId: string | null } {
+  return { userId: (req as AuthRequest).auth?.userId ?? null };
+}
+
 export function sessionUser(res: Response): AuthUser | null {
   const user = res.locals.user;
   return user ? (user as AuthUser) : null;
+}
+
+export function sameOriginMutation(req: Request, res: Response, next: NextFunction): void {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    next();
+    return;
+  }
+  const origin = req.get("origin");
+  if (!origin) {
+    next();
+    return;
+  }
+  try {
+    const requestOrigin = `${req.protocol}://${req.get("host")}`;
+    if (new URL(origin).origin !== requestOrigin) {
+      res.status(403).json({ error: "Cross-origin requests are not allowed." });
+      return;
+    }
+  } catch {
+    res.status(403).json({ error: "Invalid request origin." });
+    return;
+  }
+  next();
 }

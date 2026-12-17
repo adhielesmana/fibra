@@ -1,0 +1,19 @@
+kind = "design-system"
+previewPath = "/fibra-design-system/"
+title = "Fibra Design System"
+description = "Source-backed design tokens and component patterns for Fibra's FTTH open-access marketplace."
+version = "1.0.0"
+id = "artifacts/fibra-design-system"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/fibra-design-system/" ]
+localPort = 25194
+
+[services.development]
+run = "pnpm --filter @workspace/fibra-design-system run dev"
+
+[services.env]
+PORT = "25194"
+BASE_PATH = "/fibra-design-system/"

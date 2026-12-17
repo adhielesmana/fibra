@@ -1,0 +1,153 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795758835323,
+      "tag": "0000_freezing_boomer",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795760755501,
+      "tag": "0001_platform_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796553610964,
+      "tag": "0002_happy_shadowcat",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796554081400,
+      "tag": "0003_simple_warlock",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796554656842,
+      "tag": "0004_silky_nomad",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796555348220,
+      "tag": "0005_shallow_the_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796638703711,
+      "tag": "0006_invoice_reminders_team_and_bank_transfers",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796639682792,
+      "tag": "0007_confused_cable",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796641952681,
+      "tag": "0008_chunky_gorilla_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796644018197,
+      "tag": "0009_woozy_lyja",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796858628540,
+      "tag": "0010_wallet_topups_and_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796859868198,
+      "tag": "0011_melted_thundra",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796860091533,
+      "tag": "0012_transfer_email_retry_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796860631063,
+      "tag": "0013_crazy_the_phantom",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796861768487,
+      "tag": "0014_chunky_moondragon",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797173265708,
+      "tag": "0015_provider_fee_export_presets",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797174270126,
+      "tag": "0016_workspace_billing_reminder_schedules",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797209090225,
+      "tag": "0017_unique_recurring_invoice_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797303709708,
+      "tag": "0018_manual_invoice_refunds",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797386697968,
+      "tag": "0019_productive_excalibur",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797436369940,
+      "tag": "0020_repair_invoice_payment_columns",
+      "breakpoints": true
+    }
+  ]
+}

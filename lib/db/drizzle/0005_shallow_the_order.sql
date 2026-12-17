@@ -1,0 +1,1 @@
+ALTER TABLE "fibra_settlements" ADD COLUMN "bank_reference" text;

@@ -1,4 +1,4 @@
-import { index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { organizationsTable } from "./fibra";
 
@@ -36,6 +36,18 @@ export const fibraWorkspaceBillingContactsTable = pgTable(
     pendingEmail: text("pending_email"),
     verificationTokenHash: text("verification_token_hash").unique(),
     verificationExpiresAt: timestamp("verification_expires_at", { withTimezone: true }),
+    lastVerificationRequestAt: timestamp("last_verification_request_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+);
+
+export const fibraWorkspaceBillingReminderSchedulesTable = pgTable(
+  "fibra_workspace_billing_reminder_schedules",
+  {
+    organizationId: uuid("organization_id")
+      .primaryKey()
+      .references(() => organizationsTable.id, { onDelete: "cascade" }),
+    checkpoints: integer("checkpoints").array().notNull().default(sql`ARRAY[-3, 0, 7, 14]::integer[]`),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
 );

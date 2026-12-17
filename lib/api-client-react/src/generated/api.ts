@@ -25,99 +25,86 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AcceptWorkspaceInvitationInput,
+  AcceptedWorkspaceInvitation,
   AdminData,
-  AdminKybRecord,
-  AdminKybReviewInput,
   AdminRecord,
+  AdminTransferEmailAlert,
   AdminUpdate,
+  AdminWalletReferralExports,
   AuthSession,
   BadRequestResponse,
-  BusinessProfile,
-  BusinessProfileInput,
+  BankTransferClaim,
+  BankTransferClaimInput,
+  BankTransferNotification,
+  BankTransferReviewInput,
   ConflictResponse,
-  CoverageBulkInput,
-  CoverageBulkResult,
-  CoverageListing,
+  CreateSubscription410,
   DashboardSummary,
   DemarcationInput,
   DemarcationPoint,
-  ExportProviderFeesParams,
+  Error,
   ForbiddenResponse,
-  GetCoverageParams,
+  GetProviderFeeExportsParams,
   HealthStatus,
   Invoice,
-  InvoiceRefundInput,
-  InvoiceRefundResult,
-  InvoiceUpdate,
+  InvoicePaymentRefund,
+  InvoicePaymentRefundInput,
+  ListMarketplaceInventory410,
   ListMarketplaceInventoryParams,
-  MarketplaceOdp,
   NotFoundResponse,
   OdpGroup,
   OdpGroupInput,
   OdpInput,
   OdpUpdate,
+  OperationInput,
+  OperationRecord,
+  PaymentAccount,
+  PaymentAccountInput,
   PriceRule,
   PriceRuleInput,
-  ProviderFeeDisputeResolveInput,
-  ProviderFeeDisputeResolveResult,
+  ProviderFeeDisputeInput,
+  ProviderFeeDisputeReviewInput,
   ProviderFeeExportPreset,
   ProviderFeeExportPresetInput,
+  ProviderFeeExportPresetUpdate,
+  ProviderFeeExports,
   ProviderInventory,
-  ProviderInventoryImportInput,
-  ProviderInventoryImportResult,
   ProviderOdp,
-  ProviderSettings,
-  ProviderSettingsInput,
+  ProviderSettlement,
   ReminderInput,
-  ReminderSchedule,
-  ReminderScheduleInput,
-  SignInInput,
-  SignUpInput,
+  SearchCoverageParams,
+  SignInRequest,
+  SignUpRequest,
   Subscription,
   SubscriptionInput,
   SubscriptionUpdate,
-  Ticket,
-  TicketInput,
+  TransferEmailAttempt,
   UnauthorizedResponse,
-  WorkspaceBillingContactVerifyInput,
-  WorkspaceBillingContactVerifyResult,
+  VerifyWorkspaceBillingContactParams,
+  WorkspaceBillingContact,
+  WorkspaceBillingContactInput,
+  WorkspaceBillingReminderSchedule,
+  WorkspaceBillingReminderScheduleInput,
   WorkspaceContext,
   WorkspaceInput,
   WorkspaceInvitation,
-  WorkspaceInvitationAcceptInput,
-  WorkspaceInvitationAcceptResult,
-  WorkspaceInvitationCreated,
   WorkspaceInvitationInput,
-  WorkspaceMember,
-  WorkspaceMemberRoleInput
+  WorkspaceMemberRole,
+  WorkspaceMemberRoleUpdate,
+  WorkspaceMembers
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
 import type { ErrorType , BodyType } from '../custom-fetch';
 
+type AwaitedInput<T> = PromiseLike<T> | T;
+
+      type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
+
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-
-const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
-  const seen = new Set<string>();
-  const layers: [string, string | readonly string[]][][] = [];
-  for (const source of sources.reverse()) {
-    if (!source) continue;
-    const entries = source instanceof Headers
-      ? source.entries()
-      : Symbol.iterator in source
-        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
-    const layer: [string, string | readonly string[]][] = [];
-    for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
-    }
-    for (const [name] of layer) seen.add(name.toLowerCase());
-    layers.push(layer);
-  }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
-};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -135,325 +122,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getHealthCheckUrl = () => {
-
-
-
-
-  return `/api/healthz`
-}
-
-/**
- * Returns server health status
- * @summary Health check
- */
-export const healthCheck = async ( options?: Parameters<typeof customFetch>[1]): Promise<HealthStatus> => {
-
-  return customFetch<HealthStatus>(getHealthCheckUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getHealthCheckQueryKey = () => {
-    const queryKey = [
-    `/api/healthz`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof healthCheck>>, ErrorType<unknown>>;
-    }
-
-
-export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getHealthCheckQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof healthCheck>>> = ({ signal }) => healthCheck({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
-}
-
-export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>
-export type HealthCheckQueryError = ErrorType<unknown>
-
-
-/**
- * Returns server health status
- * @summary Health check
- */
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof healthCheck>>,
-          TError,
-          Awaited<ReturnType<typeof healthCheck>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
-/**
- * Returns server health status
- * @summary Health check
- */
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof healthCheck>>,
-          TError,
-          Awaited<ReturnType<typeof healthCheck>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
-/**
- * Returns server health status
- * @summary Health check
- */
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
-/**
- * Returns server health status
- * @summary Health check
- */
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> } {
-
-  const queryOptions = getHealthCheckQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getGetWorkspaceContextUrl = () => {
-
-
-
-
-  return `/api/workspace/me`
-}
-
-/**
- * @summary Get the signed-in user's active workspace
- */
-export const getWorkspaceContext = async ( options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceContext> => {
-
-  return customFetch<WorkspaceContext>(getGetWorkspaceContextUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetWorkspaceContextQueryKey = () => {
-    const queryKey = [
-    `/api/workspace/me`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWorkspaceContext>>, ErrorType<UnauthorizedResponse>>;
-    }
-
-
-export const getGetWorkspaceContextQueryOptions = <TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetWorkspaceContextQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspaceContext>>> = ({ signal }) => getWorkspaceContext({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceContext>>, TError> }
-}
-
-export type GetWorkspaceContextQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkspaceContext>>>
-export type GetWorkspaceContextQueryError = ErrorType<UnauthorizedResponse>
-
-
-/** @summary Get the signed-in user's active workspace */
-export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getWorkspaceContext>>,
-          TError,
-          Awaited<ReturnType<typeof getWorkspaceContext>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceContext>>, TError> }
-/** @summary Get the signed-in user's active workspace */
-export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getWorkspaceContext>>,
-          TError,
-          Awaited<ReturnType<typeof getWorkspaceContext>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceContext>>, TError> }
-/** @summary Get the signed-in user's active workspace */
-export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceContext>>, TError> }
-/** @summary Get the signed-in user's active workspace */
-export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceContext>>, TError> } {
-
-  const queryOptions = getGetWorkspaceContextQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceContext>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getGetAuthSessionUrl = () => {
-
-
-
-
-  return `/api/auth/me`
-}
-
-/**
- * @summary Get the signed-in account, if any
- */
-export const getAuthSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<AuthSession> => {
-
-  return customFetch<AuthSession>(getGetAuthSessionUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetAuthSessionQueryKey = () => {
-    const queryKey = [
-    `/api/auth/me`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAuthSession>>, ErrorType<unknown>>;
-    }
-
-
-export const getGetAuthSessionQueryOptions = <TData = Awaited<ReturnType<typeof getAuthSession>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetAuthSessionQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAuthSession>>> = ({ signal }) => getAuthSession({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAuthSession>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthSession>>, TError> }
-}
-
-export type GetAuthSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getAuthSession>>>
-export type GetAuthSessionQueryError = ErrorType<unknown>
-
-
-/** @summary Get the signed-in account, if any */
-export function useGetAuthSession<TData = Awaited<ReturnType<typeof getAuthSession>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthSession>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getAuthSession>>,
-          TError,
-          Awaited<ReturnType<typeof getAuthSession>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthSession>>, TError> }
-/** @summary Get the signed-in account, if any */
-export function useGetAuthSession<TData = Awaited<ReturnType<typeof getAuthSession>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthSession>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getAuthSession>>,
-          TError,
-          Awaited<ReturnType<typeof getAuthSession>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthSession>>, TError> }
-/** @summary Get the signed-in account, if any */
-export function useGetAuthSession<TData = Awaited<ReturnType<typeof getAuthSession>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthSession>>, TError> }
-/** @summary Get the signed-in account, if any */
-export function useGetAuthSession<TData = Awaited<ReturnType<typeof getAuthSession>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthSession>>, TError> } {
-
-  const queryOptions = getGetAuthSessionQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthSession>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
 export const getSignUpUrl = () => {
 
 
@@ -465,14 +133,28 @@ export const getSignUpUrl = () => {
 /**
  * @summary Create an account and start a session
  */
-export const signUp = async (signUpInput: SignUpInput, options?: Parameters<typeof customFetch>[1]): Promise<AuthSession> => {
+export const signUp = async (signUpRequest: SignUpRequest, options?: Parameters<typeof customFetch>[1]): Promise<AuthSession> => {
 
-  return customFetch<AuthSession>(getSignUpUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AuthSession>(getSignUpUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(signUpInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(signUpRequest)
   }
 );}
 
@@ -482,7 +164,7 @@ export const signUp = async (signUpInput: SignUpInput, options?: Parameters<type
 
 export const getSignUpMutationKey = () => ['signUp'] as const;
 
-export const getSignUpMutationOptions = <TError = ErrorType<BadRequestResponse | ConflictResponse>,
+export const getSignUpMutationOptions = <TError = ErrorType<BadRequestResponse | ConflictResponse | Error>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signUp>>, TError,SignUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof signUp>>, TError,SignUpMutationVariables, TContext> => {
 
@@ -510,12 +192,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SignUpMutationResult = NonNullable<Awaited<ReturnType<typeof signUp>>>
-    export type SignUpMutationBody = BodyType<SignUpInput>
-    export type SignUpMutationError = ErrorType<BadRequestResponse | ConflictResponse>
-    export type SignUpMutationVariables = {data: BodyType<SignUpInput>}
+    export type SignUpMutationBody = BodyType<SignUpRequest>
+    export type SignUpMutationError = ErrorType<BadRequestResponse | ConflictResponse | Error>
+    export type SignUpMutationVariables = {data: BodyType<SignUpRequest>}
 
-    /** @summary Create an account and start a session */
-export const useSignUp = <TError = ErrorType<BadRequestResponse | ConflictResponse>,
+    /**
+ * @summary Create an account and start a session
+ */
+export const useSignUp = <TError = ErrorType<BadRequestResponse | ConflictResponse | Error>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signUp>>, TError,SignUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof signUp>>,
@@ -535,16 +219,30 @@ export const getSignInUrl = () => {
 }
 
 /**
- * @summary Sign in with email and password
+ * @summary Sign in and start a session
  */
-export const signIn = async (signInInput: SignInInput, options?: Parameters<typeof customFetch>[1]): Promise<AuthSession> => {
+export const signIn = async (signInRequest: SignInRequest, options?: Parameters<typeof customFetch>[1]): Promise<AuthSession> => {
 
-  return customFetch<AuthSession>(getSignInUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AuthSession>(getSignInUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(signInInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(signInRequest)
   }
 );}
 
@@ -554,7 +252,7 @@ export const signIn = async (signInInput: SignInInput, options?: Parameters<type
 
 export const getSignInMutationKey = () => ['signIn'] as const;
 
-export const getSignInMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+export const getSignInMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signIn>>, TError,SignInMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof signIn>>, TError,SignInMutationVariables, TContext> => {
 
@@ -582,12 +280,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SignInMutationResult = NonNullable<Awaited<ReturnType<typeof signIn>>>
-    export type SignInMutationBody = BodyType<SignInInput>
-    export type SignInMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
-    export type SignInMutationVariables = {data: BodyType<SignInInput>}
+    export type SignInMutationBody = BodyType<SignInRequest>
+    export type SignInMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error>
+    export type SignInMutationVariables = {data: BodyType<SignInRequest>}
 
-    /** @summary Sign in with email and password */
-export const useSignIn = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    /**
+ * @summary Sign in and start a session
+ */
+export const useSignIn = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signIn>>, TError,SignInMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof signIn>>,
@@ -607,7 +307,7 @@ export const getSignOutUrl = () => {
 }
 
 /**
- * @summary End the current session
+ * @summary Revoke the current session
  */
 export const signOut = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
 
@@ -658,7 +358,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SignOutMutationError = ErrorType<unknown>
 
 
-    /** @summary End the current session */
+    /**
+ * @summary Revoke the current session
+ */
 export const useSignOut = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -669,6 +371,310 @@ export const useSignOut = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSignOutMutationOptions(options), queryClient);
     }
+
+export const getGetSignedInUserUrl = () => {
+
+
+
+
+  return `/api/auth/me`
+}
+
+/**
+ * @summary Get the current signed-in user
+ */
+export const getSignedInUser = async ( options?: Parameters<typeof customFetch>[1]): Promise<AuthSession> => {
+
+  return customFetch<AuthSession>(getGetSignedInUserUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSignedInUserQueryKey = () => {
+    return [
+    `/api/auth/me`
+    ] as const;
+    }
+
+
+export const getGetSignedInUserQueryOptions = <TData = Awaited<ReturnType<typeof getSignedInUser>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSignedInUser>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSignedInUserQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSignedInUser>>> = ({ signal }) => getSignedInUser({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSignedInUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSignedInUserQueryResult = NonNullable<Awaited<ReturnType<typeof getSignedInUser>>>
+export type GetSignedInUserQueryError = ErrorType<unknown>
+
+
+export function useGetSignedInUser<TData = Awaited<ReturnType<typeof getSignedInUser>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSignedInUser>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSignedInUser>>,
+          TError,
+          Awaited<ReturnType<typeof getSignedInUser>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSignedInUser<TData = Awaited<ReturnType<typeof getSignedInUser>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSignedInUser>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSignedInUser>>,
+          TError,
+          Awaited<ReturnType<typeof getSignedInUser>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSignedInUser<TData = Awaited<ReturnType<typeof getSignedInUser>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSignedInUser>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the current signed-in user
+ */
+
+export function useGetSignedInUser<TData = Awaited<ReturnType<typeof getSignedInUser>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSignedInUser>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSignedInUserQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getHealthCheckUrl = () => {
+
+
+
+
+  return `/api/healthz`
+}
+
+/**
+ * Returns server health status
+ * @summary Health check
+ */
+export const healthCheck = async ( options?: Parameters<typeof customFetch>[1]): Promise<HealthStatus> => {
+
+  return customFetch<HealthStatus>(getHealthCheckUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getHealthCheckQueryKey = () => {
+    return [
+    `/api/healthz`
+    ] as const;
+    }
+
+
+export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getHealthCheckQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof healthCheck>>> = ({ signal }) => healthCheck({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>
+export type HealthCheckQueryError = ErrorType<unknown>
+
+
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthCheck>>,
+          TError,
+          Awaited<ReturnType<typeof healthCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthCheck>>,
+          TError,
+          Awaited<ReturnType<typeof healthCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Health check
+ */
+
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getHealthCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetWorkspaceContextUrl = () => {
+
+
+
+
+  return `/api/workspace/me`
+}
+
+/**
+ * @summary Get the signed-in user's active workspace
+ */
+export const getWorkspaceContext = async ( options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceContext> => {
+
+  return customFetch<WorkspaceContext>(getGetWorkspaceContextUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWorkspaceContextQueryKey = () => {
+    return [
+    `/api/workspace/me`
+    ] as const;
+    }
+
+
+export const getGetWorkspaceContextQueryOptions = <TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkspaceContextQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspaceContext>>> = ({ signal }) => getWorkspaceContext({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWorkspaceContextQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkspaceContext>>>
+export type GetWorkspaceContextQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkspaceContext>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkspaceContext>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkspaceContext>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkspaceContext>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in user's active workspace
+ */
+
+export function useGetWorkspaceContext<TData = Awaited<ReturnType<typeof getWorkspaceContext>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceContext>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWorkspaceContextQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetAdminDataUrl = () => {
 
@@ -697,10 +703,9 @@ export const getAdminData = async ( options?: Parameters<typeof customFetch>[1])
 
 
 export const getGetAdminDataQueryKey = () => {
-    const queryKey = [
+    return [
     `/api/admin/data`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminData>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
     }
 
 
@@ -719,14 +724,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminData>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetAdminDataQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminData>>>
 export type GetAdminDataQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
 
 
-/** @summary List all Fibra organizations and records */
 export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -736,8 +740,7 @@ export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminData>>, TError> }
-/** @summary List all Fibra organizations and records */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -747,21 +750,23 @@ export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminData>>, TError> }
-/** @summary List all Fibra organizations and records */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminData>>, TError> }
-/** @summary List all Fibra organizations and records */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List all Fibra organizations and records
+ */
+
 export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminData>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAdminDataQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminData>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -772,7 +777,669 @@ export function useGetAdminData<TData = Awaited<ReturnType<typeof getAdminData>>
 
 
 
-export const getUpdateAdminResourceUrl = (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder',
+export const getListAdminTransferEmailAlertsUrl = () => {
+
+
+
+
+  return `/api/admin/transfer-email-alerts`
+}
+
+/**
+ * @summary List unresolved transfer decision email alerts
+ */
+export const listAdminTransferEmailAlerts = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminTransferEmailAlert[]> => {
+
+  return customFetch<AdminTransferEmailAlert[]>(getListAdminTransferEmailAlertsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminTransferEmailAlertsQueryKey = () => {
+    return [
+    `/api/admin/transfer-email-alerts`
+    ] as const;
+    }
+
+
+export const getListAdminTransferEmailAlertsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminTransferEmailAlertsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>> = ({ signal }) => listAdminTransferEmailAlerts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminTransferEmailAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>>
+export type ListAdminTransferEmailAlertsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListAdminTransferEmailAlerts<TData = Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminTransferEmailAlerts<TData = Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminTransferEmailAlerts<TData = Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List unresolved transfer decision email alerts
+ */
+
+export function useListAdminTransferEmailAlerts<TData = Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTransferEmailAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminTransferEmailAlertsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListInvoicePaymentNotificationAttemptsUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoice-payments/${id}/notification/attempts`
+}
+
+/**
+ * @summary List transfer decision email delivery attempts
+ */
+export const listInvoicePaymentNotificationAttempts = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<TransferEmailAttempt[]> => {
+
+  return customFetch<TransferEmailAttempt[]>(getListInvoicePaymentNotificationAttemptsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInvoicePaymentNotificationAttemptsQueryKey = (id: string,) => {
+    return [
+    `/api/invoice-payments/${id}/notification/attempts`
+    ] as const;
+    }
+
+
+export const getListInvoicePaymentNotificationAttemptsQueryOptions = <TData = Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInvoicePaymentNotificationAttemptsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>> = ({ signal }) => listInvoicePaymentNotificationAttempts(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListInvoicePaymentNotificationAttemptsQueryResult = NonNullable<Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>>
+export type ListInvoicePaymentNotificationAttemptsQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+export function useListInvoicePaymentNotificationAttempts<TData = Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>,
+          TError,
+          Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvoicePaymentNotificationAttempts<TData = Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>,
+          TError,
+          Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvoicePaymentNotificationAttempts<TData = Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List transfer decision email delivery attempts
+ */
+
+export function useListInvoicePaymentNotificationAttempts<TData = Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoicePaymentNotificationAttempts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInvoicePaymentNotificationAttemptsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetProviderFeeExportsUrl = (params?: GetProviderFeeExportsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/provider-fee-exports?${stringifiedParams}` : `/api/admin/provider-fee-exports`
+}
+
+/**
+ * @summary Export provider fee receivables and payment reviews
+ */
+export const getProviderFeeExports = async (params?: GetProviderFeeExportsParams, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExports> => {
+
+  return customFetch<ProviderFeeExports>(getGetProviderFeeExportsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProviderFeeExportsQueryKey = (params?: GetProviderFeeExportsParams,) => {
+    return [
+    `/api/admin/provider-fee-exports`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetProviderFeeExportsQueryOptions = <TData = Awaited<ReturnType<typeof getProviderFeeExports>>, TError = ErrorType<BadRequestResponse | ForbiddenResponse>>(params?: GetProviderFeeExportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderFeeExports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProviderFeeExportsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProviderFeeExports>>> = ({ signal }) => getProviderFeeExports(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProviderFeeExports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProviderFeeExportsQueryResult = NonNullable<Awaited<ReturnType<typeof getProviderFeeExports>>>
+export type GetProviderFeeExportsQueryError = ErrorType<BadRequestResponse | ForbiddenResponse>
+
+
+export function useGetProviderFeeExports<TData = Awaited<ReturnType<typeof getProviderFeeExports>>, TError = ErrorType<BadRequestResponse | ForbiddenResponse>>(
+ params: undefined |  GetProviderFeeExportsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderFeeExports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviderFeeExports>>,
+          TError,
+          Awaited<ReturnType<typeof getProviderFeeExports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProviderFeeExports<TData = Awaited<ReturnType<typeof getProviderFeeExports>>, TError = ErrorType<BadRequestResponse | ForbiddenResponse>>(
+ params?: GetProviderFeeExportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderFeeExports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviderFeeExports>>,
+          TError,
+          Awaited<ReturnType<typeof getProviderFeeExports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProviderFeeExports<TData = Awaited<ReturnType<typeof getProviderFeeExports>>, TError = ErrorType<BadRequestResponse | ForbiddenResponse>>(
+ params?: GetProviderFeeExportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderFeeExports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Export provider fee receivables and payment reviews
+ */
+
+export function useGetProviderFeeExports<TData = Awaited<ReturnType<typeof getProviderFeeExports>>, TError = ErrorType<BadRequestResponse | ForbiddenResponse>>(
+ params?: GetProviderFeeExportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderFeeExports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProviderFeeExportsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListProviderFeeExportPresetsUrl = () => {
+
+
+
+
+  return `/api/admin/provider-fee-export-presets`
+}
+
+/**
+ * @summary List saved provider fee export filters
+ */
+export const listProviderFeeExportPresets = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset[]> => {
+
+  return customFetch<ProviderFeeExportPreset[]>(getListProviderFeeExportPresetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProviderFeeExportPresetsQueryKey = () => {
+    return [
+    `/api/admin/provider-fee-export-presets`
+    ] as const;
+    }
+
+
+export const getListProviderFeeExportPresetsQueryOptions = <TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProviderFeeExportPresetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProviderFeeExportPresets>>> = ({ signal }) => listProviderFeeExportPresets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProviderFeeExportPresetsQueryResult = NonNullable<Awaited<ReturnType<typeof listProviderFeeExportPresets>>>
+export type ListProviderFeeExportPresetsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProviderFeeExportPresets>>,
+          TError,
+          Awaited<ReturnType<typeof listProviderFeeExportPresets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProviderFeeExportPresets>>,
+          TError,
+          Awaited<ReturnType<typeof listProviderFeeExportPresets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List saved provider fee export filters
+ */
+
+export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProviderFeeExportPresetsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateProviderFeeExportPresetUrl = () => {
+
+
+
+
+  return `/api/admin/provider-fee-export-presets`
+}
+
+/**
+ * @summary Save a provider fee export filter
+ */
+export const createProviderFeeExportPreset = async (providerFeeExportPresetInput: ProviderFeeExportPresetInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProviderFeeExportPreset>(getCreateProviderFeeExportPresetUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(providerFeeExportPresetInput)
+  }
+);}
+
+
+
+
+
+export const getCreateProviderFeeExportPresetMutationKey = () => ['createProviderFeeExportPreset'] as const;
+
+export const getCreateProviderFeeExportPresetMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext> => {
+
+const mutationKey = getCreateProviderFeeExportPresetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, CreateProviderFeeExportPresetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createProviderFeeExportPreset(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof createProviderFeeExportPreset>>>
+    export type CreateProviderFeeExportPresetMutationBody = BodyType<ProviderFeeExportPresetInput>
+    export type CreateProviderFeeExportPresetMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>
+    export type CreateProviderFeeExportPresetMutationVariables = {data: BodyType<ProviderFeeExportPresetInput>}
+
+    /**
+ * @summary Save a provider fee export filter
+ */
+export const useCreateProviderFeeExportPreset = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createProviderFeeExportPreset>>,
+        TError,
+        CreateProviderFeeExportPresetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateProviderFeeExportPresetMutationOptions(options), queryClient);
+    }
+
+export const getUpdateProviderFeeExportPresetUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/provider-fee-export-presets/${id}`
+}
+
+/**
+ * @summary Rename a provider fee export filter
+ */
+export const updateProviderFeeExportPreset = async (id: string,
+    providerFeeExportPresetUpdate: ProviderFeeExportPresetUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProviderFeeExportPreset>(getUpdateProviderFeeExportPresetUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(providerFeeExportPresetUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateProviderFeeExportPresetMutationKey = () => ['updateProviderFeeExportPreset'] as const;
+
+export const getUpdateProviderFeeExportPresetMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProviderFeeExportPresetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, UpdateProviderFeeExportPresetMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateProviderFeeExportPreset(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>>
+    export type UpdateProviderFeeExportPresetMutationBody = BodyType<ProviderFeeExportPresetUpdate>
+    export type UpdateProviderFeeExportPresetMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type UpdateProviderFeeExportPresetMutationVariables = {id: string;data: BodyType<ProviderFeeExportPresetUpdate>}
+
+    /**
+ * @summary Rename a provider fee export filter
+ */
+export const useUpdateProviderFeeExportPreset = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProviderFeeExportPreset>>,
+        TError,
+        UpdateProviderFeeExportPresetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProviderFeeExportPresetMutationOptions(options), queryClient);
+    }
+
+export const getDeleteProviderFeeExportPresetUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/provider-fee-export-presets/${id}`
+}
+
+/**
+ * @summary Remove a provider fee export filter
+ */
+export const deleteProviderFeeExportPreset = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteProviderFeeExportPresetUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteProviderFeeExportPresetMutationKey = () => ['deleteProviderFeeExportPreset'] as const;
+
+export const getDeleteProviderFeeExportPresetMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext> => {
+
+const mutationKey = getDeleteProviderFeeExportPresetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, DeleteProviderFeeExportPresetMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteProviderFeeExportPreset(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>>
+
+    export type DeleteProviderFeeExportPresetMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type DeleteProviderFeeExportPresetMutationVariables = {id: string}
+
+    /**
+ * @summary Remove a provider fee export filter
+ */
+export const useDeleteProviderFeeExportPreset = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>,
+        TError,
+        DeleteProviderFeeExportPresetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteProviderFeeExportPresetMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminResourceUrl = (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder' | 'businessProfile' | 'providerSettings' | 'ticket' | 'ticketMessage',
     id: string,) => {
 
 
@@ -784,15 +1451,29 @@ export const getUpdateAdminResourceUrl = (entity: 'organization' | 'membership' 
 /**
  * @summary Update a platform record
  */
-export const updateAdminResource = async (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder',
+export const updateAdminResource = async (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder' | 'businessProfile' | 'providerSettings' | 'ticket' | 'ticketMessage',
     id: string,
     adminUpdate: AdminUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminRecord> => {
 
-  return customFetch<AdminRecord>(getUpdateAdminResourceUrl(entity,id),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminRecord>(getUpdateAdminResourceUrl(entity,id),
   {
     ...options,
     method: 'PATCH',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(adminUpdate)
   }
 );}
@@ -833,9 +1514,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateAdminResourceMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminResource>>>
     export type UpdateAdminResourceMutationBody = BodyType<AdminUpdate>
     export type UpdateAdminResourceMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type UpdateAdminResourceMutationVariables = {entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder';id: string;data: BodyType<AdminUpdate>}
+    export type UpdateAdminResourceMutationVariables = {entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder' | 'businessProfile' | 'providerSettings' | 'ticket' | 'ticketMessage';id: string;data: BodyType<AdminUpdate>}
 
-    /** @summary Update a platform record */
+    /**
+ * @summary Update a platform record
+ */
 export const useUpdateAdminResource = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminResource>>, TError,UpdateAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -847,7 +1530,7 @@ export const useUpdateAdminResource = <TError = ErrorType<BadRequestResponse | U
       return useMutation(getUpdateAdminResourceMutationOptions(options), queryClient);
     }
 
-export const getDeleteAdminResourceUrl = (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder',
+export const getDeleteAdminResourceUrl = (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder' | 'businessProfile' | 'providerSettings' | 'ticket' | 'ticketMessage',
     id: string,) => {
 
 
@@ -859,7 +1542,7 @@ export const getDeleteAdminResourceUrl = (entity: 'organization' | 'membership' 
 /**
  * @summary Delete a platform record and required dependents
  */
-export const deleteAdminResource = async (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder',
+export const deleteAdminResource = async (entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder' | 'businessProfile' | 'providerSettings' | 'ticket' | 'ticketMessage',
     id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
 
   return customFetch<void>(getDeleteAdminResourceUrl(entity,id),
@@ -907,9 +1590,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteAdminResourceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminResource>>>
 
     export type DeleteAdminResourceMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type DeleteAdminResourceMutationVariables = {entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder';id: string}
+    export type DeleteAdminResourceMutationVariables = {entity: 'organization' | 'membership' | 'demarcation' | 'group' | 'odp' | 'port' | 'priceRule' | 'subscription' | 'invoice' | 'reminder' | 'businessProfile' | 'providerSettings' | 'ticket' | 'ticketMessage';id: string}
 
-    /** @summary Delete a platform record and required dependents */
+    /**
+ * @summary Delete a platform record and required dependents
+ */
 export const useDeleteAdminResource = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminResource>>, TError,DeleteAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -934,11 +1619,25 @@ export const getCreateWorkspaceUrl = () => {
  */
 export const createWorkspace = async (workspaceInput: WorkspaceInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceContext> => {
 
-  return customFetch<WorkspaceContext>(getCreateWorkspaceUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkspaceContext>(getCreateWorkspaceUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(workspaceInput)
   }
 );}
@@ -981,7 +1680,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateWorkspaceMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
     export type CreateWorkspaceMutationVariables = {data: BodyType<WorkspaceInput>}
 
-    /** @summary Create a provider or ISP workspace */
+    /**
+ * @summary Create a provider or ISP workspace
+ */
 export const useCreateWorkspace = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWorkspace>>, TError,CreateWorkspaceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -993,20 +1694,20 @@ export const useCreateWorkspace = <TError = ErrorType<BadRequestResponse | Unaut
       return useMutation(getCreateWorkspaceMutationOptions(options), queryClient);
     }
 
-export const getGetDashboardUrl = () => {
+export const getGetWorkspaceReferralsUrl = () => {
 
 
 
 
-  return `/api/dashboard`
+  return `/api/workspace/referrals`
 }
 
 /**
- * @summary Get workspace metrics and recent activity
+ * @summary Get the workspace referral code and referred workspaces
  */
-export const getDashboard = async ( options?: Parameters<typeof customFetch>[1]): Promise<DashboardSummary> => {
+export const getWorkspaceReferrals = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
 
-  return customFetch<DashboardSummary>(getGetDashboardUrl(),
+  return customFetch<OperationRecord>(getGetWorkspaceReferralsUrl(),
   {
     ...options,
     method: 'GET'
@@ -1019,72 +1720,71 @@ export const getDashboard = async ( options?: Parameters<typeof customFetch>[1])
 
 
 
-export const getGetDashboardQueryKey = () => {
-    const queryKey = [
-    `/api/dashboard`
+export const getGetWorkspaceReferralsQueryKey = () => {
+    return [
+    `/api/workspace/referrals`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getDashboard>>, ErrorType<UnauthorizedResponse>>;
     }
 
 
-export const getGetDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetWorkspaceReferralsQueryOptions = <TData = Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetDashboardQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkspaceReferralsQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboard>>> = ({ signal }) => getDashboard({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspaceReferrals>>> = ({ signal }) => getWorkspaceReferrals({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDashboard>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof getDashboard>>>
-export type GetDashboardQueryError = ErrorType<UnauthorizedResponse>
+export type GetWorkspaceReferralsQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkspaceReferrals>>>
+export type GetWorkspaceReferralsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
 
 
-/** @summary Get workspace metrics and recent activity */
-export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>> & Pick<
+export function useGetWorkspaceReferrals<TData = Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getDashboard>>,
+          Awaited<ReturnType<typeof getWorkspaceReferrals>>,
           TError,
-          Awaited<ReturnType<typeof getDashboard>>
+          Awaited<ReturnType<typeof getWorkspaceReferrals>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDashboard>>, TError> }
-/** @summary Get workspace metrics and recent activity */
-export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkspaceReferrals<TData = Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getDashboard>>,
+          Awaited<ReturnType<typeof getWorkspaceReferrals>>,
           TError,
-          Awaited<ReturnType<typeof getDashboard>>
+          Awaited<ReturnType<typeof getWorkspaceReferrals>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDashboard>>, TError> }
-/** @summary Get workspace metrics and recent activity */
-export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkspaceReferrals<TData = Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDashboard>>, TError> }
-/** @summary Get workspace metrics and recent activity */
-export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the workspace referral code and referred workspaces
+ */
+
+export function useGetWorkspaceReferrals<TData = Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceReferrals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDashboard>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetDashboardQueryOptions(options)
+  const queryOptions = getGetWorkspaceReferralsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDashboard>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1094,1421 +1794,6 @@ export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>
 
 
 
-
-export const getListMarketplaceInventoryUrl = (params?: ListMarketplaceInventoryParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/marketplace?${stringifiedParams}` : `/api/marketplace`
-}
-
-/**
- * @summary Search available FTTH ports
- */
-export const listMarketplaceInventory = async (params?: ListMarketplaceInventoryParams, options?: Parameters<typeof customFetch>[1]): Promise<MarketplaceOdp[]> => {
-
-  return customFetch<MarketplaceOdp[]>(getListMarketplaceInventoryUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListMarketplaceInventoryQueryKey = (params?: ListMarketplaceInventoryParams,) => {
-    const queryKey = [
-    `/api/marketplace`, ...(params ? [params] : [])
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listMarketplaceInventory>>, ErrorType<unknown>>;
-    }
-
-
-export const getListMarketplaceInventoryQueryOptions = <TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<unknown>>(params?: ListMarketplaceInventoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListMarketplaceInventoryQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMarketplaceInventory>>> = ({ signal }) => listMarketplaceInventory(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketplaceInventory>>, TError> }
-}
-
-export type ListMarketplaceInventoryQueryResult = NonNullable<Awaited<ReturnType<typeof listMarketplaceInventory>>>
-export type ListMarketplaceInventoryQueryError = ErrorType<unknown>
-
-
-/** @summary Search available FTTH ports */
-export function useListMarketplaceInventory<TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<unknown>>(
- params: undefined |  ListMarketplaceInventoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listMarketplaceInventory>>,
-          TError,
-          Awaited<ReturnType<typeof listMarketplaceInventory>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketplaceInventory>>, TError> }
-/** @summary Search available FTTH ports */
-export function useListMarketplaceInventory<TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<unknown>>(
- params?: ListMarketplaceInventoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listMarketplaceInventory>>,
-          TError,
-          Awaited<ReturnType<typeof listMarketplaceInventory>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketplaceInventory>>, TError> }
-/** @summary Search available FTTH ports */
-export function useListMarketplaceInventory<TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<unknown>>(
- params?: ListMarketplaceInventoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketplaceInventory>>, TError> }
-/** @summary Search available FTTH ports */
-export function useListMarketplaceInventory<TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<unknown>>(
- params?: ListMarketplaceInventoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketplaceInventory>>, TError> } {
-
-  const queryOptions = getListMarketplaceInventoryQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketplaceInventory>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getGetProviderInventoryUrl = () => {
-
-
-
-
-  return `/api/provider/inventory`
-}
-
-/**
- * @summary List provider-owned demarcations, groups, and ODPs
- */
-export const getProviderInventory = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderInventory> => {
-
-  return customFetch<ProviderInventory>(getGetProviderInventoryUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetProviderInventoryQueryKey = () => {
-    const queryKey = [
-    `/api/provider/inventory`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getProviderInventory>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
-    }
-
-
-export const getGetProviderInventoryQueryOptions = <TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetProviderInventoryQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProviderInventory>>> = ({ signal }) => getProviderInventory({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderInventory>>, TError> }
-}
-
-export type GetProviderInventoryQueryResult = NonNullable<Awaited<ReturnType<typeof getProviderInventory>>>
-export type GetProviderInventoryQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
-
-
-/** @summary List provider-owned demarcations, groups, and ODPs */
-export function useGetProviderInventory<TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getProviderInventory>>,
-          TError,
-          Awaited<ReturnType<typeof getProviderInventory>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderInventory>>, TError> }
-/** @summary List provider-owned demarcations, groups, and ODPs */
-export function useGetProviderInventory<TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getProviderInventory>>,
-          TError,
-          Awaited<ReturnType<typeof getProviderInventory>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderInventory>>, TError> }
-/** @summary List provider-owned demarcations, groups, and ODPs */
-export function useGetProviderInventory<TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderInventory>>, TError> }
-/** @summary List provider-owned demarcations, groups, and ODPs */
-export function useGetProviderInventory<TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderInventory>>, TError> } {
-
-  const queryOptions = getGetProviderInventoryQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderInventory>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getCreateDemarcationUrl = () => {
-
-
-
-
-  return `/api/provider/demarcations`
-}
-
-/**
- * @summary Create a demarcation point
- */
-export const createDemarcation = async (demarcationInput: DemarcationInput, options?: Parameters<typeof customFetch>[1]): Promise<DemarcationPoint> => {
-
-  return customFetch<DemarcationPoint>(getCreateDemarcationUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(demarcationInput)
-  }
-);}
-
-
-
-
-
-export const getCreateDemarcationMutationKey = () => ['createDemarcation'] as const;
-
-export const getCreateDemarcationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDemarcation>>, TError,CreateDemarcationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createDemarcation>>, TError,CreateDemarcationMutationVariables, TContext> => {
-
-const mutationKey = getCreateDemarcationMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDemarcation>>, CreateDemarcationMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  createDemarcation(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateDemarcationMutationResult = NonNullable<Awaited<ReturnType<typeof createDemarcation>>>
-    export type CreateDemarcationMutationBody = BodyType<DemarcationInput>
-    export type CreateDemarcationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type CreateDemarcationMutationVariables = {data: BodyType<DemarcationInput>}
-
-    /** @summary Create a demarcation point */
-export const useCreateDemarcation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDemarcation>>, TError,CreateDemarcationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createDemarcation>>,
-        TError,
-        CreateDemarcationMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateDemarcationMutationOptions(options), queryClient);
-    }
-
-export const getCreateOdpUrl = () => {
-
-
-
-
-  return `/api/provider/odps`
-}
-
-/**
- * @summary Create an ODP and its port capacity
- */
-export const createOdp = async (odpInput: OdpInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderOdp> => {
-
-  return customFetch<ProviderOdp>(getCreateOdpUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(odpInput)
-  }
-);}
-
-
-
-
-
-export const getCreateOdpMutationKey = () => ['createOdp'] as const;
-
-export const getCreateOdpMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOdp>>, TError,CreateOdpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createOdp>>, TError,CreateOdpMutationVariables, TContext> => {
-
-const mutationKey = getCreateOdpMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOdp>>, CreateOdpMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  createOdp(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateOdpMutationResult = NonNullable<Awaited<ReturnType<typeof createOdp>>>
-    export type CreateOdpMutationBody = BodyType<OdpInput>
-    export type CreateOdpMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type CreateOdpMutationVariables = {data: BodyType<OdpInput>}
-
-    /** @summary Create an ODP and its port capacity */
-export const useCreateOdp = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOdp>>, TError,CreateOdpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createOdp>>,
-        TError,
-        CreateOdpMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateOdpMutationOptions(options), queryClient);
-    }
-
-export const getUpdateOdpUrl = (id: string,) => {
-
-
-
-
-  return `/api/provider/odps/${id}`
-}
-
-/**
- * @summary Update ODP capacity, location, or availability
- */
-export const updateOdp = async (id: string,
-    odpUpdate: OdpUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ProviderOdp> => {
-
-  return customFetch<ProviderOdp>(getUpdateOdpUrl(id),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(odpUpdate)
-  }
-);}
-
-
-
-
-
-export const getUpdateOdpMutationKey = () => ['updateOdp'] as const;
-
-export const getUpdateOdpMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdp>>, TError,UpdateOdpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateOdp>>, TError,UpdateOdpMutationVariables, TContext> => {
-
-const mutationKey = getUpdateOdpMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOdp>>, UpdateOdpMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateOdp(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateOdpMutationResult = NonNullable<Awaited<ReturnType<typeof updateOdp>>>
-    export type UpdateOdpMutationBody = BodyType<OdpUpdate>
-    export type UpdateOdpMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type UpdateOdpMutationVariables = {id: string;data: BodyType<OdpUpdate>}
-
-    /** @summary Update ODP capacity, location, or availability */
-export const useUpdateOdp = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdp>>, TError,UpdateOdpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateOdp>>,
-        TError,
-        UpdateOdpMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdateOdpMutationOptions(options), queryClient);
-    }
-
-export const getCreateOdpGroupUrl = () => {
-
-
-
-
-  return `/api/provider/groups`
-}
-
-/**
- * @summary Create an ODP group linked to demarcations and ODPs
- */
-export const createOdpGroup = async (odpGroupInput: OdpGroupInput, options?: Parameters<typeof customFetch>[1]): Promise<OdpGroup> => {
-
-  return customFetch<OdpGroup>(getCreateOdpGroupUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(odpGroupInput)
-  }
-);}
-
-
-
-
-
-export const getCreateOdpGroupMutationKey = () => ['createOdpGroup'] as const;
-
-export const getCreateOdpGroupMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOdpGroup>>, TError,CreateOdpGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createOdpGroup>>, TError,CreateOdpGroupMutationVariables, TContext> => {
-
-const mutationKey = getCreateOdpGroupMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOdpGroup>>, CreateOdpGroupMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  createOdpGroup(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateOdpGroupMutationResult = NonNullable<Awaited<ReturnType<typeof createOdpGroup>>>
-    export type CreateOdpGroupMutationBody = BodyType<OdpGroupInput>
-    export type CreateOdpGroupMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type CreateOdpGroupMutationVariables = {data: BodyType<OdpGroupInput>}
-
-    /** @summary Create an ODP group linked to demarcations and ODPs */
-export const useCreateOdpGroup = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOdpGroup>>, TError,CreateOdpGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createOdpGroup>>,
-        TError,
-        CreateOdpGroupMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateOdpGroupMutationOptions(options), queryClient);
-    }
-
-export const getSetPriceRuleUrl = () => {
-
-
-
-
-  return `/api/provider/prices`
-}
-
-/**
- * @summary Set a recurring group, ODP, or port price
- */
-export const setPriceRule = async (priceRuleInput: PriceRuleInput, options?: Parameters<typeof customFetch>[1]): Promise<PriceRule> => {
-
-  return customFetch<PriceRule>(getSetPriceRuleUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(priceRuleInput)
-  }
-);}
-
-
-
-
-
-export const getSetPriceRuleMutationKey = () => ['setPriceRule'] as const;
-
-export const getSetPriceRuleMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPriceRule>>, TError,SetPriceRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof setPriceRule>>, TError,SetPriceRuleMutationVariables, TContext> => {
-
-const mutationKey = getSetPriceRuleMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPriceRule>>, SetPriceRuleMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  setPriceRule(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SetPriceRuleMutationResult = NonNullable<Awaited<ReturnType<typeof setPriceRule>>>
-    export type SetPriceRuleMutationBody = BodyType<PriceRuleInput>
-    export type SetPriceRuleMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type SetPriceRuleMutationVariables = {data: BodyType<PriceRuleInput>}
-
-    /** @summary Set a recurring group, ODP, or port price */
-export const useSetPriceRule = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPriceRule>>, TError,SetPriceRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof setPriceRule>>,
-        TError,
-        SetPriceRuleMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSetPriceRuleMutationOptions(options), queryClient);
-    }
-
-export const getListSubscriptionsUrl = () => {
-
-
-
-
-  return `/api/subscriptions`
-}
-
-/**
- * @summary List subscriptions in the active ISP workspace
- */
-export const listSubscriptions = async ( options?: Parameters<typeof customFetch>[1]): Promise<Subscription[]> => {
-
-  return customFetch<Subscription[]>(getListSubscriptionsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListSubscriptionsQueryKey = () => {
-    const queryKey = [
-    `/api/subscriptions`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listSubscriptions>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
-    }
-
-
-export const getListSubscriptionsQueryOptions = <TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListSubscriptionsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSubscriptions>>> = ({ signal }) => listSubscriptions({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubscriptions>>, TError> }
-}
-
-export type ListSubscriptionsQueryResult = NonNullable<Awaited<ReturnType<typeof listSubscriptions>>>
-export type ListSubscriptionsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
-
-
-/** @summary List subscriptions in the active ISP workspace */
-export function useListSubscriptions<TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listSubscriptions>>,
-          TError,
-          Awaited<ReturnType<typeof listSubscriptions>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubscriptions>>, TError> }
-/** @summary List subscriptions in the active ISP workspace */
-export function useListSubscriptions<TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listSubscriptions>>,
-          TError,
-          Awaited<ReturnType<typeof listSubscriptions>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubscriptions>>, TError> }
-/** @summary List subscriptions in the active ISP workspace */
-export function useListSubscriptions<TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubscriptions>>, TError> }
-/** @summary List subscriptions in the active ISP workspace */
-export function useListSubscriptions<TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubscriptions>>, TError> } {
-
-  const queryOptions = getListSubscriptionsQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubscriptions>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getCreateSubscriptionUrl = () => {
-
-
-
-
-  return `/api/subscriptions`
-}
-
-/**
- * @summary Subscribe to an available ODP port
- */
-export const createSubscription = async (subscriptionInput: SubscriptionInput, options?: Parameters<typeof customFetch>[1]): Promise<Subscription> => {
-
-  return customFetch<Subscription>(getCreateSubscriptionUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(subscriptionInput)
-  }
-);}
-
-
-
-
-
-export const getCreateSubscriptionMutationKey = () => ['createSubscription'] as const;
-
-export const getCreateSubscriptionMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext> => {
-
-const mutationKey = getCreateSubscriptionMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSubscription>>, CreateSubscriptionMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  createSubscription(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof createSubscription>>>
-    export type CreateSubscriptionMutationBody = BodyType<SubscriptionInput>
-    export type CreateSubscriptionMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>
-    export type CreateSubscriptionMutationVariables = {data: BodyType<SubscriptionInput>}
-
-    /** @summary Subscribe to an available ODP port */
-export const useCreateSubscription = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createSubscription>>,
-        TError,
-        CreateSubscriptionMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateSubscriptionMutationOptions(options), queryClient);
-    }
-
-export const getUpdateSubscriptionUrl = (id: string,) => {
-
-
-
-
-  return `/api/subscriptions/${id}`
-}
-
-/**
- * @summary Cancel or reactivate a subscription
- */
-export const updateSubscription = async (id: string,
-    subscriptionUpdate: SubscriptionUpdate, options?: Parameters<typeof customFetch>[1]): Promise<Subscription> => {
-
-  return customFetch<Subscription>(getUpdateSubscriptionUrl(id),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(subscriptionUpdate)
-  }
-);}
-
-
-
-
-
-export const getUpdateSubscriptionMutationKey = () => ['updateSubscription'] as const;
-
-export const getUpdateSubscriptionMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSubscription>>, TError,UpdateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateSubscription>>, TError,UpdateSubscriptionMutationVariables, TContext> => {
-
-const mutationKey = getUpdateSubscriptionMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSubscription>>, UpdateSubscriptionMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateSubscription(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof updateSubscription>>>
-    export type UpdateSubscriptionMutationBody = BodyType<SubscriptionUpdate>
-    export type UpdateSubscriptionMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type UpdateSubscriptionMutationVariables = {id: string;data: BodyType<SubscriptionUpdate>}
-
-    /** @summary Cancel or reactivate a subscription */
-export const useUpdateSubscription = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSubscription>>, TError,UpdateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateSubscription>>,
-        TError,
-        UpdateSubscriptionMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdateSubscriptionMutationOptions(options), queryClient);
-    }
-
-export const getListInvoicesUrl = () => {
-
-
-
-
-  return `/api/invoices`
-}
-
-/**
- * @summary List invoices in the active workspace
- */
-export const listInvoices = async ( options?: Parameters<typeof customFetch>[1]): Promise<Invoice[]> => {
-
-  return customFetch<Invoice[]>(getListInvoicesUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListInvoicesQueryKey = () => {
-    const queryKey = [
-    `/api/invoices`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listInvoices>>, ErrorType<UnauthorizedResponse>>;
-    }
-
-
-export const getListInvoicesQueryOptions = <TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListInvoicesQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvoices>>> = ({ signal }) => listInvoices({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInvoices>>, TError> }
-}
-
-export type ListInvoicesQueryResult = NonNullable<Awaited<ReturnType<typeof listInvoices>>>
-export type ListInvoicesQueryError = ErrorType<UnauthorizedResponse>
-
-
-/** @summary List invoices in the active workspace */
-export function useListInvoices<TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listInvoices>>,
-          TError,
-          Awaited<ReturnType<typeof listInvoices>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInvoices>>, TError> }
-/** @summary List invoices in the active workspace */
-export function useListInvoices<TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listInvoices>>,
-          TError,
-          Awaited<ReturnType<typeof listInvoices>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInvoices>>, TError> }
-/** @summary List invoices in the active workspace */
-export function useListInvoices<TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInvoices>>, TError> }
-/** @summary List invoices in the active workspace */
-export function useListInvoices<TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInvoices>>, TError> } {
-
-  const queryOptions = getListInvoicesQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInvoices>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getCreateInvoiceReminderUrl = (id: string,) => {
-
-
-
-
-  return `/api/invoices/${id}/reminders`
-}
-
-/**
- * @summary Record a manual invoice reminder
- */
-export const createInvoiceReminder = async (id: string,
-    reminderInput?: ReminderInput, options?: Parameters<typeof customFetch>[1]): Promise<Invoice> => {
-
-  return customFetch<Invoice>(getCreateInvoiceReminderUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(reminderInput)
-  }
-);}
-
-
-
-
-
-export const getCreateInvoiceReminderMutationKey = () => ['createInvoiceReminder'] as const;
-
-export const getCreateInvoiceReminderMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvoiceReminder>>, TError,CreateInvoiceReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createInvoiceReminder>>, TError,CreateInvoiceReminderMutationVariables, TContext> => {
-
-const mutationKey = getCreateInvoiceReminderMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createInvoiceReminder>>, CreateInvoiceReminderMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  createInvoiceReminder(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateInvoiceReminderMutationResult = NonNullable<Awaited<ReturnType<typeof createInvoiceReminder>>>
-    export type CreateInvoiceReminderMutationBody = BodyType<ReminderInput> | undefined
-    export type CreateInvoiceReminderMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type CreateInvoiceReminderMutationVariables = {id: string;data?: BodyType<ReminderInput>}
-
-    /** @summary Record a manual invoice reminder */
-export const useCreateInvoiceReminder = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvoiceReminder>>, TError,CreateInvoiceReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createInvoiceReminder>>,
-        TError,
-        CreateInvoiceReminderMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateInvoiceReminderMutationOptions(options), queryClient);
-    }
-
-export const getUpdateInvoiceUrl = (id: string,) => {
-
-
-
-
-  return `/api/invoices/${id}`
-}
-
-/**
- * @summary Mark an invoice as paid after payment is confirmed
- */
-export const updateInvoice = async (id: string,
-    invoiceUpdate: InvoiceUpdate, options?: Parameters<typeof customFetch>[1]): Promise<Invoice> => {
-
-  return customFetch<Invoice>(getUpdateInvoiceUrl(id),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(invoiceUpdate)
-  }
-);}
-
-
-
-
-
-export const getUpdateInvoiceMutationKey = () => ['updateInvoice'] as const;
-
-export const getUpdateInvoiceMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvoice>>, TError,UpdateInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateInvoice>>, TError,UpdateInvoiceMutationVariables, TContext> => {
-
-const mutationKey = getUpdateInvoiceMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateInvoice>>, UpdateInvoiceMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateInvoice(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof updateInvoice>>>
-    export type UpdateInvoiceMutationBody = BodyType<InvoiceUpdate>
-    export type UpdateInvoiceMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type UpdateInvoiceMutationVariables = {id: string;data: BodyType<InvoiceUpdate>}
-
-    /** @summary Mark an invoice as paid after payment is confirmed */
-export const useUpdateInvoice = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvoice>>, TError,UpdateInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateInvoice>>,
-        TError,
-        UpdateInvoiceMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdateInvoiceMutationOptions(options), queryClient);
-    }
-
-export const getListTicketsUrl = () => {
-
-
-
-
-  return `/api/tickets`
-}
-
-/**
- * @summary List trouble tickets visible to the active workspace
- */
-export const listTickets = async ( options?: Parameters<typeof customFetch>[1]): Promise<Ticket[]> => {
-
-  return customFetch<Ticket[]>(getListTicketsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListTicketsQueryKey = () => {
-    const queryKey = [
-    `/api/tickets`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listTickets>>, ErrorType<UnauthorizedResponse>>;
-    }
-
-
-export const getListTicketsQueryOptions = <TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListTicketsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTickets>>> = ({ signal }) => listTickets({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> }
-}
-
-export type ListTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof listTickets>>>
-export type ListTicketsQueryError = ErrorType<UnauthorizedResponse>
-
-
-/** @summary List trouble tickets visible to the active workspace */
-export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listTickets>>,
-          TError,
-          Awaited<ReturnType<typeof listTickets>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> }
-/** @summary List trouble tickets visible to the active workspace */
-export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listTickets>>,
-          TError,
-          Awaited<ReturnType<typeof listTickets>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> }
-/** @summary List trouble tickets visible to the active workspace */
-export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> }
-/** @summary List trouble tickets visible to the active workspace */
-export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> } {
-
-  const queryOptions = getListTicketsQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getCreateTicketUrl = () => {
-
-
-
-
-  return `/api/tickets`
-}
-
-/**
- * @summary Open a ticket against an active circuit
- */
-export const createTicket = async (ticketInput: TicketInput, options?: Parameters<typeof customFetch>[1]): Promise<Ticket> => {
-
-  return customFetch<Ticket>(getCreateTicketUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(ticketInput)
-  }
-);}
-
-
-
-
-
-export const getCreateTicketMutationKey = () => ['createTicket'] as const;
-
-export const getCreateTicketMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTicket>>, TError,CreateTicketMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createTicket>>, TError,CreateTicketMutationVariables, TContext> => {
-
-const mutationKey = getCreateTicketMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTicket>>, CreateTicketMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  createTicket(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateTicketMutationResult = NonNullable<Awaited<ReturnType<typeof createTicket>>>
-    export type CreateTicketMutationBody = BodyType<TicketInput>
-    export type CreateTicketMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
-    export type CreateTicketMutationVariables = {data: BodyType<TicketInput>}
-
-    /** @summary Open a ticket against an active circuit */
-export const useCreateTicket = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTicket>>, TError,CreateTicketMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createTicket>>,
-        TError,
-        CreateTicketMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateTicketMutationOptions(options), queryClient);
-    }
-
-export const getGetProviderSettingsUrl = () => {
-
-
-
-
-  return `/api/provider/settings`
-}
-
-/**
- * @summary Read provider capacity, provisioning, and payment settings
- */
-export const getProviderSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderSettings> => {
-
-  return customFetch<ProviderSettings>(getGetProviderSettingsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetProviderSettingsQueryKey = () => {
-    const queryKey = [
-    `/api/provider/settings`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getProviderSettings>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
-    }
-
-
-export const getGetProviderSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetProviderSettingsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProviderSettings>>> = ({ signal }) => getProviderSettings({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderSettings>>, TError> }
-}
-
-export type GetProviderSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getProviderSettings>>>
-export type GetProviderSettingsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
-
-
-/** @summary Read provider capacity, provisioning, and payment settings */
-export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getProviderSettings>>,
-          TError,
-          Awaited<ReturnType<typeof getProviderSettings>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderSettings>>, TError> }
-/** @summary Read provider capacity, provisioning, and payment settings */
-export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getProviderSettings>>,
-          TError,
-          Awaited<ReturnType<typeof getProviderSettings>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderSettings>>, TError> }
-/** @summary Read provider capacity, provisioning, and payment settings */
-export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderSettings>>, TError> }
-/** @summary Read provider capacity, provisioning, and payment settings */
-export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderSettings>>, TError> } {
-
-  const queryOptions = getGetProviderSettingsQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviderSettings>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getUpdateProviderSettingsUrl = () => {
-
-
-
-
-  return `/api/provider/settings`
-}
-
-/**
- * @summary Update provider capacity, provisioning, and payment settings
- */
-export const updateProviderSettings = async (providerSettingsInput: ProviderSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderSettings> => {
-
-  return customFetch<ProviderSettings>(getUpdateProviderSettingsUrl(),
-  {
-    ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(providerSettingsInput)
-  }
-);}
-
-
-
-
-
-export const getUpdateProviderSettingsMutationKey = () => ['updateProviderSettings'] as const;
-
-export const getUpdateProviderSettingsMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderSettings>>, TError,UpdateProviderSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateProviderSettings>>, TError,UpdateProviderSettingsMutationVariables, TContext> => {
-
-const mutationKey = getUpdateProviderSettingsMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProviderSettings>>, UpdateProviderSettingsMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  updateProviderSettings(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateProviderSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateProviderSettings>>>
-    export type UpdateProviderSettingsMutationBody = BodyType<ProviderSettingsInput>
-    export type UpdateProviderSettingsMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type UpdateProviderSettingsMutationVariables = {data: BodyType<ProviderSettingsInput>}
-
-    /** @summary Update provider capacity, provisioning, and payment settings */
-export const useUpdateProviderSettings = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderSettings>>, TError,UpdateProviderSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateProviderSettings>>,
-        TError,
-        UpdateProviderSettingsMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdateProviderSettingsMutationOptions(options), queryClient);
-    }
 
 export const getListWorkspaceMembersUrl = () => {
 
@@ -2519,11 +1804,11 @@ export const getListWorkspaceMembersUrl = () => {
 }
 
 /**
- * @summary List members of the active workspace
+ * @summary List members and invitations in the active workspace
  */
-export const listWorkspaceMembers = async ( options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceMember[]> => {
+export const listWorkspaceMembers = async ( options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceMembers> => {
 
-  return customFetch<WorkspaceMember[]>(getListWorkspaceMembersUrl(),
+  return customFetch<WorkspaceMembers>(getListWorkspaceMembersUrl(),
   {
     ...options,
     method: 'GET'
@@ -2537,14 +1822,13 @@ export const listWorkspaceMembers = async ( options?: Parameters<typeof customFe
 
 
 export const getListWorkspaceMembersQueryKey = () => {
-    const queryKey = [
+    return [
     `/api/workspace/members`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listWorkspaceMembers>>, ErrorType<UnauthorizedResponse>>;
     }
 
 
-export const getListWorkspaceMembersQueryOptions = <TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListWorkspaceMembersQueryOptions = <TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2559,15 +1843,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceMembers>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ListWorkspaceMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listWorkspaceMembers>>>
-export type ListWorkspaceMembersQueryError = ErrorType<UnauthorizedResponse>
+export type ListWorkspaceMembersQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
 
 
-/** @summary List members of the active workspace */
-export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse>>(
+export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceMembers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listWorkspaceMembers>>,
@@ -2576,9 +1859,8 @@ export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWo
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceMembers>>, TError> }
-/** @summary List members of the active workspace */
-export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse>>(
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceMembers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listWorkspaceMembers>>,
@@ -2587,21 +1869,23 @@ export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWo
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceMembers>>, TError> }
-/** @summary List members of the active workspace */
-export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse>>(
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceMembers>>, TError> }
-/** @summary List members of the active workspace */
-export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse>>(
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List members and invitations in the active workspace
+ */
+
+export function useListWorkspaceMembers<TData = Awaited<ReturnType<typeof listWorkspaceMembers>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceMembers>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListWorkspaceMembersQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceMembers>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2621,17 +1905,31 @@ export const getUpdateWorkspaceMemberRoleUrl = (userId: string,) => {
 }
 
 /**
- * @summary Change a workspace member's role
+ * @summary Change a workspace member role
  */
 export const updateWorkspaceMemberRole = async (userId: string,
-    workspaceMemberRoleInput: WorkspaceMemberRoleInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceMember> => {
+    workspaceMemberRoleUpdate: WorkspaceMemberRoleUpdate, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceMemberRole> => {
 
-  return customFetch<WorkspaceMember>(getUpdateWorkspaceMemberRoleUrl(userId),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkspaceMemberRole>(getUpdateWorkspaceMemberRoleUrl(userId),
   {
     ...options,
     method: 'PATCH',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(workspaceMemberRoleInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(workspaceMemberRoleUpdate)
   }
 );}
 
@@ -2669,11 +1967,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type UpdateWorkspaceMemberRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateWorkspaceMemberRole>>>
-    export type UpdateWorkspaceMemberRoleMutationBody = BodyType<WorkspaceMemberRoleInput>
+    export type UpdateWorkspaceMemberRoleMutationBody = BodyType<WorkspaceMemberRoleUpdate>
     export type UpdateWorkspaceMemberRoleMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
-    export type UpdateWorkspaceMemberRoleMutationVariables = {userId: string;data: BodyType<WorkspaceMemberRoleInput>}
+    export type UpdateWorkspaceMemberRoleMutationVariables = {userId: string;data: BodyType<WorkspaceMemberRoleUpdate>}
 
-    /** @summary Change a workspace member's role */
+    /**
+ * @summary Change a workspace member role
+ */
 export const useUpdateWorkspaceMemberRole = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWorkspaceMemberRole>>, TError,UpdateWorkspaceMemberRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -2694,7 +1994,7 @@ export const getRemoveWorkspaceMemberUrl = (userId: string,) => {
 }
 
 /**
- * @summary Remove a member from the workspace
+ * @summary Remove a member from the active workspace
  */
 export const removeWorkspaceMember = async (userId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
 
@@ -2713,7 +2013,7 @@ export const removeWorkspaceMember = async (userId: string, options?: Parameters
 
 export const getRemoveWorkspaceMemberMutationKey = () => ['removeWorkspaceMember'] as const;
 
-export const getRemoveWorkspaceMemberMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+export const getRemoveWorkspaceMemberMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWorkspaceMember>>, TError,RemoveWorkspaceMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof removeWorkspaceMember>>, TError,RemoveWorkspaceMemberMutationVariables, TContext> => {
 
@@ -2742,11 +2042,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RemoveWorkspaceMemberMutationResult = NonNullable<Awaited<ReturnType<typeof removeWorkspaceMember>>>
 
-    export type RemoveWorkspaceMemberMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type RemoveWorkspaceMemberMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
     export type RemoveWorkspaceMemberMutationVariables = {userId: string}
 
-    /** @summary Remove a member from the workspace */
-export const useRemoveWorkspaceMember = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    /**
+ * @summary Remove a member from the active workspace
+ */
+export const useRemoveWorkspaceMember = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWorkspaceMember>>, TError,RemoveWorkspaceMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof removeWorkspaceMember>>,
@@ -2757,20 +2059,20 @@ export const useRemoveWorkspaceMember = <TError = ErrorType<UnauthorizedResponse
       return useMutation(getRemoveWorkspaceMemberMutationOptions(options), queryClient);
     }
 
-export const getGetWorkspaceKybUrl = () => {
+export const getGetWorkspaceBillingContactUrl = () => {
 
 
 
 
-  return `/api/workspace/kyb`
+  return `/api/workspace/billing-contact`
 }
 
 /**
- * @summary Read the workspace business verification profile
+ * @summary Get the active ISP workspace billing contact
  */
-export const getWorkspaceKyb = async ( options?: Parameters<typeof customFetch>[1]): Promise<BusinessProfile> => {
+export const getWorkspaceBillingContact = async ( options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceBillingContact> => {
 
-  return customFetch<BusinessProfile>(getGetWorkspaceKybUrl(),
+  return customFetch<WorkspaceBillingContact>(getGetWorkspaceBillingContactUrl(),
   {
     ...options,
     method: 'GET'
@@ -2783,72 +2085,71 @@ export const getWorkspaceKyb = async ( options?: Parameters<typeof customFetch>[
 
 
 
-export const getGetWorkspaceKybQueryKey = () => {
-    const queryKey = [
-    `/api/workspace/kyb`
+export const getGetWorkspaceBillingContactQueryKey = () => {
+    return [
+    `/api/workspace/billing-contact`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWorkspaceKyb>>, ErrorType<UnauthorizedResponse>>;
     }
 
 
-export const getGetWorkspaceKybQueryOptions = <TData = Awaited<ReturnType<typeof getWorkspaceKyb>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetWorkspaceBillingContactQueryOptions = <TData = Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetWorkspaceKybQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkspaceBillingContactQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspaceKyb>>> = ({ signal }) => getWorkspaceKyb({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspaceBillingContact>>> = ({ signal }) => getWorkspaceBillingContact({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceKyb>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceKyb>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetWorkspaceKybQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkspaceKyb>>>
-export type GetWorkspaceKybQueryError = ErrorType<UnauthorizedResponse>
+export type GetWorkspaceBillingContactQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkspaceBillingContact>>>
+export type GetWorkspaceBillingContactQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
 
 
-/** @summary Read the workspace business verification profile */
-export function useGetWorkspaceKyb<TData = Awaited<ReturnType<typeof getWorkspaceKyb>>, TError = ErrorType<UnauthorizedResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceKyb>>, TError, TData>> & Pick<
+export function useGetWorkspaceBillingContact<TData = Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getWorkspaceKyb>>,
+          Awaited<ReturnType<typeof getWorkspaceBillingContact>>,
           TError,
-          Awaited<ReturnType<typeof getWorkspaceKyb>>
+          Awaited<ReturnType<typeof getWorkspaceBillingContact>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceKyb>>, TError> }
-/** @summary Read the workspace business verification profile */
-export function useGetWorkspaceKyb<TData = Awaited<ReturnType<typeof getWorkspaceKyb>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceKyb>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkspaceBillingContact<TData = Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getWorkspaceKyb>>,
+          Awaited<ReturnType<typeof getWorkspaceBillingContact>>,
           TError,
-          Awaited<ReturnType<typeof getWorkspaceKyb>>
+          Awaited<ReturnType<typeof getWorkspaceBillingContact>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceKyb>>, TError> }
-/** @summary Read the workspace business verification profile */
-export function useGetWorkspaceKyb<TData = Awaited<ReturnType<typeof getWorkspaceKyb>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkspaceBillingContact<TData = Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceKyb>>, TError> }
-/** @summary Read the workspace business verification profile */
-export function useGetWorkspaceKyb<TData = Awaited<ReturnType<typeof getWorkspaceKyb>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the active ISP workspace billing contact
+ */
+
+export function useGetWorkspaceBillingContact<TData = Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingContact>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceKyb>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetWorkspaceKybQueryOptions(options)
+  const queryOptions = getGetWorkspaceBillingContactQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceKyb>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2859,97 +2160,39 @@ export function useGetWorkspaceKyb<TData = Awaited<ReturnType<typeof getWorkspac
 
 
 
-export const getSubmitWorkspaceKybUrl = () => {
+export const getRequestWorkspaceBillingContactUrl = () => {
 
 
 
 
-  return `/api/workspace/kyb`
+  return `/api/workspace/billing-contact`
 }
 
 /**
- * @summary Submit business verification details
+ * @summary Request email verification for the ISP billing contact
  */
-export const submitWorkspaceKyb = async (businessProfileInput: BusinessProfileInput, options?: Parameters<typeof customFetch>[1]): Promise<BusinessProfile> => {
+export const requestWorkspaceBillingContact = async (workspaceBillingContactInput: WorkspaceBillingContactInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceBillingContact> => {
 
-  return customFetch<BusinessProfile>(getSubmitWorkspaceKybUrl(),
-  {
-    ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(businessProfileInput)
-  }
-);}
-
-
-
-
-
-export const getSubmitWorkspaceKybMutationKey = () => ['submitWorkspaceKyb'] as const;
-
-export const getSubmitWorkspaceKybMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitWorkspaceKyb>>, TError,SubmitWorkspaceKybMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof submitWorkspaceKyb>>, TError,SubmitWorkspaceKybMutationVariables, TContext> => {
-
-const mutationKey = getSubmitWorkspaceKybMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitWorkspaceKyb>>, SubmitWorkspaceKybMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  submitWorkspaceKyb(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SubmitWorkspaceKybMutationResult = NonNullable<Awaited<ReturnType<typeof submitWorkspaceKyb>>>
-    export type SubmitWorkspaceKybMutationBody = BodyType<BusinessProfileInput>
-    export type SubmitWorkspaceKybMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type SubmitWorkspaceKybMutationVariables = {data: BodyType<BusinessProfileInput>}
-
-    /** @summary Submit business verification details */
-export const useSubmitWorkspaceKyb = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitWorkspaceKyb>>, TError,SubmitWorkspaceKybMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof submitWorkspaceKyb>>,
-        TError,
-        SubmitWorkspaceKybMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSubmitWorkspaceKybMutationOptions(options), queryClient);
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
     }
-
-export const getImportProviderInventoryUrl = () => {
-
-
-
-
-  return `/api/provider/inventory/import`
-}
-
-/**
- * @summary Bulk import parsed ODP records and auto-generate ports
- */
-export const importProviderInventory = async (providerInventoryImportInput: ProviderInventoryImportInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderInventoryImportResult> => {
-
-  return customFetch<ProviderInventoryImportResult>(getImportProviderInventoryUrl(),
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkspaceBillingContact>(getRequestWorkspaceBillingContactUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(providerInventoryImportInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(workspaceBillingContactInput)
   }
 );}
 
@@ -2957,13 +2200,13 @@ export const importProviderInventory = async (providerInventoryImportInput: Prov
 
 
 
-export const getImportProviderInventoryMutationKey = () => ['importProviderInventory'] as const;
+export const getRequestWorkspaceBillingContactMutationKey = () => ['requestWorkspaceBillingContact'] as const;
 
-export const getImportProviderInventoryMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext> => {
+export const getRequestWorkspaceBillingContactMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWorkspaceBillingContact>>, TError,RequestWorkspaceBillingContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestWorkspaceBillingContact>>, TError,RequestWorkspaceBillingContactMutationVariables, TContext> => {
 
-const mutationKey = getImportProviderInventoryMutationKey();
+const mutationKey = getRequestWorkspaceBillingContactMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -2973,10 +2216,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importProviderInventory>>, ImportProviderInventoryMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestWorkspaceBillingContact>>, RequestWorkspaceBillingContactMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  importProviderInventory(data,requestOptions)
+          return  requestWorkspaceBillingContact(data,requestOptions)
         }
 
 
@@ -2986,37 +2229,120 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type ImportProviderInventoryMutationResult = NonNullable<Awaited<ReturnType<typeof importProviderInventory>>>
-    export type ImportProviderInventoryMutationBody = BodyType<ProviderInventoryImportInput>
-    export type ImportProviderInventoryMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type ImportProviderInventoryMutationVariables = {data: BodyType<ProviderInventoryImportInput>}
+    export type RequestWorkspaceBillingContactMutationResult = NonNullable<Awaited<ReturnType<typeof requestWorkspaceBillingContact>>>
+    export type RequestWorkspaceBillingContactMutationBody = BodyType<WorkspaceBillingContactInput>
+    export type RequestWorkspaceBillingContactMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>
+    export type RequestWorkspaceBillingContactMutationVariables = {data: BodyType<WorkspaceBillingContactInput>}
 
-    /** @summary Bulk import parsed ODP records and auto-generate ports */
-export const useImportProviderInventory = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /**
+ * @summary Request email verification for the ISP billing contact
+ */
+export const useRequestWorkspaceBillingContact = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWorkspaceBillingContact>>, TError,RequestWorkspaceBillingContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof importProviderInventory>>,
+        Awaited<ReturnType<typeof requestWorkspaceBillingContact>>,
         TError,
-        ImportProviderInventoryMutationVariables,
+        RequestWorkspaceBillingContactMutationVariables,
         TContext
       > => {
-      return useMutation(getImportProviderInventoryMutationOptions(options), queryClient);
+      return useMutation(getRequestWorkspaceBillingContactMutationOptions(options), queryClient);
     }
 
-export const getListWorkspaceInvitationsUrl = () => {
+export const getRemoveWorkspaceBillingContactUrl = () => {
 
 
 
 
-  return `/api/workspace/invitations`
+  return `/api/workspace/billing-contact`
 }
 
 /**
- * @summary List workspace invitations
+ * @summary Remove the active ISP billing contact
  */
-export const listWorkspaceInvitations = async ( options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitation[]> => {
+export const removeWorkspaceBillingContact = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
 
-  return customFetch<WorkspaceInvitation[]>(getListWorkspaceInvitationsUrl(),
+  return customFetch<void>(getRemoveWorkspaceBillingContactUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveWorkspaceBillingContactMutationKey = () => ['removeWorkspaceBillingContact'] as const;
+
+export const getRemoveWorkspaceBillingContactMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWorkspaceBillingContact>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeWorkspaceBillingContact>>, TError,void, TContext> => {
+
+const mutationKey = getRemoveWorkspaceBillingContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeWorkspaceBillingContact>>, void> = () => {
+
+
+          return  removeWorkspaceBillingContact(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveWorkspaceBillingContactMutationResult = NonNullable<Awaited<ReturnType<typeof removeWorkspaceBillingContact>>>
+
+    export type RemoveWorkspaceBillingContactMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+    /**
+ * @summary Remove the active ISP billing contact
+ */
+export const useRemoveWorkspaceBillingContact = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWorkspaceBillingContact>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeWorkspaceBillingContact>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRemoveWorkspaceBillingContactMutationOptions(options), queryClient);
+    }
+
+export const getVerifyWorkspaceBillingContactUrl = (params: VerifyWorkspaceBillingContactParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/workspace/billing-contact/verify?${stringifiedParams}` : `/api/workspace/billing-contact/verify`
+}
+
+/**
+ * @summary Verify an ISP billing contact from its email link
+ */
+export const verifyWorkspaceBillingContact = async (params: VerifyWorkspaceBillingContactParams, options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getVerifyWorkspaceBillingContactUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3029,72 +2355,71 @@ export const listWorkspaceInvitations = async ( options?: Parameters<typeof cust
 
 
 
-export const getListWorkspaceInvitationsQueryKey = () => {
-    const queryKey = [
-    `/api/workspace/invitations`
+export const getVerifyWorkspaceBillingContactQueryKey = (params?: VerifyWorkspaceBillingContactParams,) => {
+    return [
+    `/api/workspace/billing-contact/verify`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listWorkspaceInvitations>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
     }
 
 
-export const getListWorkspaceInvitationsQueryOptions = <TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getVerifyWorkspaceBillingContactQueryOptions = <TData = Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError = ErrorType<void>>(params: VerifyWorkspaceBillingContactParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListWorkspaceInvitationsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getVerifyWorkspaceBillingContactQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWorkspaceInvitations>>> = ({ signal }) => listWorkspaceInvitations({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>> = ({ signal }) => verifyWorkspaceBillingContact(params, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ListWorkspaceInvitationsQueryResult = NonNullable<Awaited<ReturnType<typeof listWorkspaceInvitations>>>
-export type ListWorkspaceInvitationsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+export type VerifyWorkspaceBillingContactQueryResult = NonNullable<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>>
+export type VerifyWorkspaceBillingContactQueryError = ErrorType<void>
 
 
-/** @summary List workspace invitations */
-export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>> & Pick<
+export function useVerifyWorkspaceBillingContact<TData = Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError = ErrorType<void>>(
+ params: VerifyWorkspaceBillingContactParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listWorkspaceInvitations>>,
+          Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>,
           TError,
-          Awaited<ReturnType<typeof listWorkspaceInvitations>>
+          Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError> }
-/** @summary List workspace invitations */
-export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useVerifyWorkspaceBillingContact<TData = Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError = ErrorType<void>>(
+ params: VerifyWorkspaceBillingContactParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listWorkspaceInvitations>>,
+          Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>,
           TError,
-          Awaited<ReturnType<typeof listWorkspaceInvitations>>
+          Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError> }
-/** @summary List workspace invitations */
-export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useVerifyWorkspaceBillingContact<TData = Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError = ErrorType<void>>(
+ params: VerifyWorkspaceBillingContactParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError> }
-/** @summary List workspace invitations */
-export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Verify an ISP billing contact from its email link
+ */
+
+export function useVerifyWorkspaceBillingContact<TData = Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError = ErrorType<void>>(
+ params: VerifyWorkspaceBillingContactParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListWorkspaceInvitationsQueryOptions(options)
+  const queryOptions = getVerifyWorkspaceBillingContactQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaceInvitations>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3104,6 +2429,195 @@ export function useListWorkspaceInvitations<TData = Awaited<ReturnType<typeof li
 
 
 
+
+export const getGetWorkspaceBillingReminderScheduleUrl = () => {
+
+
+
+
+  return `/api/workspace/billing-reminder-schedule`
+}
+
+/**
+ * @summary Get the active ISP workspace invoice reminder schedule
+ */
+export const getWorkspaceBillingReminderSchedule = async ( options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceBillingReminderSchedule> => {
+
+  return customFetch<WorkspaceBillingReminderSchedule>(getGetWorkspaceBillingReminderScheduleUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWorkspaceBillingReminderScheduleQueryKey = () => {
+    return [
+    `/api/workspace/billing-reminder-schedule`
+    ] as const;
+    }
+
+
+export const getGetWorkspaceBillingReminderScheduleQueryOptions = <TData = Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkspaceBillingReminderScheduleQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>> = ({ signal }) => getWorkspaceBillingReminderSchedule({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWorkspaceBillingReminderScheduleQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>>
+export type GetWorkspaceBillingReminderScheduleQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetWorkspaceBillingReminderSchedule<TData = Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkspaceBillingReminderSchedule<TData = Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkspaceBillingReminderSchedule<TData = Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the active ISP workspace invoice reminder schedule
+ */
+
+export function useGetWorkspaceBillingReminderSchedule<TData = Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceBillingReminderSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWorkspaceBillingReminderScheduleQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateWorkspaceBillingReminderScheduleUrl = () => {
+
+
+
+
+  return `/api/workspace/billing-reminder-schedule`
+}
+
+/**
+ * @summary Update the active ISP workspace invoice reminder schedule
+ */
+export const updateWorkspaceBillingReminderSchedule = async (workspaceBillingReminderScheduleInput: WorkspaceBillingReminderScheduleInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceBillingReminderSchedule> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkspaceBillingReminderSchedule>(getUpdateWorkspaceBillingReminderScheduleUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(workspaceBillingReminderScheduleInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateWorkspaceBillingReminderScheduleMutationKey = () => ['updateWorkspaceBillingReminderSchedule'] as const;
+
+export const getUpdateWorkspaceBillingReminderScheduleMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWorkspaceBillingReminderSchedule>>, TError,UpdateWorkspaceBillingReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateWorkspaceBillingReminderSchedule>>, TError,UpdateWorkspaceBillingReminderScheduleMutationVariables, TContext> => {
+
+const mutationKey = getUpdateWorkspaceBillingReminderScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateWorkspaceBillingReminderSchedule>>, UpdateWorkspaceBillingReminderScheduleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateWorkspaceBillingReminderSchedule(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateWorkspaceBillingReminderScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof updateWorkspaceBillingReminderSchedule>>>
+    export type UpdateWorkspaceBillingReminderScheduleMutationBody = BodyType<WorkspaceBillingReminderScheduleInput>
+    export type UpdateWorkspaceBillingReminderScheduleMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type UpdateWorkspaceBillingReminderScheduleMutationVariables = {data: BodyType<WorkspaceBillingReminderScheduleInput>}
+
+    /**
+ * @summary Update the active ISP workspace invoice reminder schedule
+ */
+export const useUpdateWorkspaceBillingReminderSchedule = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWorkspaceBillingReminderSchedule>>, TError,UpdateWorkspaceBillingReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateWorkspaceBillingReminderSchedule>>,
+        TError,
+        UpdateWorkspaceBillingReminderScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateWorkspaceBillingReminderScheduleMutationOptions(options), queryClient);
+    }
 
 export const getCreateWorkspaceInvitationUrl = () => {
 
@@ -3114,15 +2628,29 @@ export const getCreateWorkspaceInvitationUrl = () => {
 }
 
 /**
- * @summary Invite a teammate to the workspace
+ * @summary Invite a user to the active workspace
  */
-export const createWorkspaceInvitation = async (workspaceInvitationInput: WorkspaceInvitationInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitationCreated> => {
+export const createWorkspaceInvitation = async (workspaceInvitationInput: WorkspaceInvitationInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitation> => {
 
-  return customFetch<WorkspaceInvitationCreated>(getCreateWorkspaceInvitationUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkspaceInvitation>(getCreateWorkspaceInvitationUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(workspaceInvitationInput)
   }
 );}
@@ -3133,7 +2661,7 @@ export const createWorkspaceInvitation = async (workspaceInvitationInput: Worksp
 
 export const getCreateWorkspaceInvitationMutationKey = () => ['createWorkspaceInvitation'] as const;
 
-export const getCreateWorkspaceInvitationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+export const getCreateWorkspaceInvitationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | Error>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWorkspaceInvitation>>, TError,CreateWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createWorkspaceInvitation>>, TError,CreateWorkspaceInvitationMutationVariables, TContext> => {
 
@@ -3162,11 +2690,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateWorkspaceInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof createWorkspaceInvitation>>>
     export type CreateWorkspaceInvitationMutationBody = BodyType<WorkspaceInvitationInput>
-    export type CreateWorkspaceInvitationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>
+    export type CreateWorkspaceInvitationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | Error>
     export type CreateWorkspaceInvitationMutationVariables = {data: BodyType<WorkspaceInvitationInput>}
 
-    /** @summary Invite a teammate to the workspace */
-export const useCreateWorkspaceInvitation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    /**
+ * @summary Invite a user to the active workspace
+ */
+export const useCreateWorkspaceInvitation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | Error>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWorkspaceInvitation>>, TError,CreateWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createWorkspaceInvitation>>,
@@ -3186,7 +2716,7 @@ export const getRevokeWorkspaceInvitationUrl = (id: string,) => {
 }
 
 /**
- * @summary Revoke a pending invitation
+ * @summary Revoke a pending workspace invitation
  */
 export const revokeWorkspaceInvitation = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
 
@@ -3237,7 +2767,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RevokeWorkspaceInvitationMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
     export type RevokeWorkspaceInvitationMutationVariables = {id: string}
 
-    /** @summary Revoke a pending invitation */
+    /**
+ * @summary Revoke a pending workspace invitation
+ */
 export const useRevokeWorkspaceInvitation = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeWorkspaceInvitation>>, TError,RevokeWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -3254,15 +2786,15 @@ export const getResendWorkspaceInvitationUrl = (id: string,) => {
 
 
 
-  return `/api/workspace/invitations/${id}`
+  return `/api/workspace/invitations/${id}/resend`
 }
 
 /**
- * @summary Resend a failed or expired invitation with a fresh token
+ * @summary Resend a failed or expired workspace invitation
  */
-export const resendWorkspaceInvitation = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitationCreated> => {
+export const resendWorkspaceInvitation = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitation> => {
 
-  return customFetch<WorkspaceInvitationCreated>(getResendWorkspaceInvitationUrl(id),
+  return customFetch<WorkspaceInvitation>(getResendWorkspaceInvitationUrl(id),
   {
     ...options,
     method: 'POST'
@@ -3277,7 +2809,7 @@ export const resendWorkspaceInvitation = async (id: string, options?: Parameters
 
 export const getResendWorkspaceInvitationMutationKey = () => ['resendWorkspaceInvitation'] as const;
 
-export const getResendWorkspaceInvitationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+export const getResendWorkspaceInvitationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | Error>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendWorkspaceInvitation>>, TError,ResendWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof resendWorkspaceInvitation>>, TError,ResendWorkspaceInvitationMutationVariables, TContext> => {
 
@@ -3306,11 +2838,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ResendWorkspaceInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof resendWorkspaceInvitation>>>
 
-    export type ResendWorkspaceInvitationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type ResendWorkspaceInvitationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | Error>
     export type ResendWorkspaceInvitationMutationVariables = {id: string}
 
-    /** @summary Resend a failed or expired invitation with a fresh token */
-export const useResendWorkspaceInvitation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    /**
+ * @summary Resend a failed or expired workspace invitation
+ */
+export const useResendWorkspaceInvitation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | Error>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendWorkspaceInvitation>>, TError,ResendWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof resendWorkspaceInvitation>>,
@@ -3330,16 +2864,30 @@ export const getAcceptWorkspaceInvitationUrl = () => {
 }
 
 /**
- * @summary Accept an invitation into the workspace
+ * @summary Accept a workspace invitation
  */
-export const acceptWorkspaceInvitation = async (workspaceInvitationAcceptInput: WorkspaceInvitationAcceptInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceInvitationAcceptResult> => {
+export const acceptWorkspaceInvitation = async (acceptWorkspaceInvitationInput: AcceptWorkspaceInvitationInput, options?: Parameters<typeof customFetch>[1]): Promise<AcceptedWorkspaceInvitation> => {
 
-  return customFetch<WorkspaceInvitationAcceptResult>(getAcceptWorkspaceInvitationUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AcceptedWorkspaceInvitation>(getAcceptWorkspaceInvitationUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(workspaceInvitationAcceptInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(acceptWorkspaceInvitationInput)
   }
 );}
 
@@ -3349,7 +2897,7 @@ export const acceptWorkspaceInvitation = async (workspaceInvitationAcceptInput: 
 
 export const getAcceptWorkspaceInvitationMutationKey = () => ['acceptWorkspaceInvitation'] as const;
 
-export const getAcceptWorkspaceInvitationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>,
+export const getAcceptWorkspaceInvitationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>, TError,AcceptWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>, TError,AcceptWorkspaceInvitationMutationVariables, TContext> => {
 
@@ -3377,12 +2925,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type AcceptWorkspaceInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>>
-    export type AcceptWorkspaceInvitationMutationBody = BodyType<WorkspaceInvitationAcceptInput>
-    export type AcceptWorkspaceInvitationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>
-    export type AcceptWorkspaceInvitationMutationVariables = {data: BodyType<WorkspaceInvitationAcceptInput>}
+    export type AcceptWorkspaceInvitationMutationBody = BodyType<AcceptWorkspaceInvitationInput>
+    export type AcceptWorkspaceInvitationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type AcceptWorkspaceInvitationMutationVariables = {data: BodyType<AcceptWorkspaceInvitationInput>}
 
-    /** @summary Accept an invitation into the workspace */
-export const useAcceptWorkspaceInvitation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>,
+    /**
+ * @summary Accept a workspace invitation
+ */
+export const useAcceptWorkspaceInvitation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptWorkspaceInvitation>>, TError,AcceptWorkspaceInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof acceptWorkspaceInvitation>>,
@@ -3393,92 +2943,20 @@ export const useAcceptWorkspaceInvitation = <TError = ErrorType<BadRequestRespon
       return useMutation(getAcceptWorkspaceInvitationMutationOptions(options), queryClient);
     }
 
-export const getVerifyWorkspaceBillingContactUrl = () => {
+export const getGetDashboardUrl = () => {
 
 
 
 
-  return `/api/workspace/billing-contacts/verify`
+  return `/api/dashboard`
 }
 
 /**
- * @summary Verify a pending billing email change using a token (POST-only to prevent email scanners from auto-consuming verification links)
+ * @summary Get workspace metrics and recent activity
  */
-export const verifyWorkspaceBillingContact = async (workspaceBillingContactVerifyInput: WorkspaceBillingContactVerifyInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkspaceBillingContactVerifyResult> => {
+export const getDashboard = async ( options?: Parameters<typeof customFetch>[1]): Promise<DashboardSummary> => {
 
-  return customFetch<WorkspaceBillingContactVerifyResult>(getVerifyWorkspaceBillingContactUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(workspaceBillingContactVerifyInput)
-  }
-);}
-
-
-
-
-
-export const getVerifyWorkspaceBillingContactMutationKey = () => ['verifyWorkspaceBillingContact'] as const;
-
-export const getVerifyWorkspaceBillingContactMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError,VerifyWorkspaceBillingContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError,VerifyWorkspaceBillingContactMutationVariables, TContext> => {
-
-const mutationKey = getVerifyWorkspaceBillingContactMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, VerifyWorkspaceBillingContactMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  verifyWorkspaceBillingContact(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type VerifyWorkspaceBillingContactMutationResult = NonNullable<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>>
-    export type VerifyWorkspaceBillingContactMutationBody = BodyType<WorkspaceBillingContactVerifyInput>
-    export type VerifyWorkspaceBillingContactMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>
-    export type VerifyWorkspaceBillingContactMutationVariables = {data: BodyType<WorkspaceBillingContactVerifyInput>}
-
-    /** @summary Verify a pending billing email change using a token (POST-only to prevent email scanners from auto-consuming verification links) */
-export const useVerifyWorkspaceBillingContact = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>, TError,VerifyWorkspaceBillingContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof verifyWorkspaceBillingContact>>,
-        TError,
-        VerifyWorkspaceBillingContactMutationVariables,
-        TContext
-      > => {
-      return useMutation(getVerifyWorkspaceBillingContactMutationOptions(options), queryClient);
-    }
-
-export const getListReminderSchedulesUrl = () => {
-
-
-
-
-  return `/api/workspace/reminder-schedules`
-}
-
-/**
- * @summary List invoice reminder schedules for the workspace
- */
-export const listReminderSchedules = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReminderSchedule[]> => {
-
-  return customFetch<ReminderSchedule[]>(getListReminderSchedulesUrl(),
+  return customFetch<DashboardSummary>(getGetDashboardUrl(),
   {
     ...options,
     method: 'GET'
@@ -3491,72 +2969,71 @@ export const listReminderSchedules = async ( options?: Parameters<typeof customF
 
 
 
-export const getListReminderSchedulesQueryKey = () => {
-    const queryKey = [
-    `/api/workspace/reminder-schedules`
+export const getGetDashboardQueryKey = () => {
+    return [
+    `/api/dashboard`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listReminderSchedules>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
     }
 
 
-export const getListReminderSchedulesQueryOptions = <TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListReminderSchedulesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetDashboardQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReminderSchedules>>> = ({ signal }) => listReminderSchedules({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboard>>> = ({ signal }) => getDashboard({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ListReminderSchedulesQueryResult = NonNullable<Awaited<ReturnType<typeof listReminderSchedules>>>
-export type ListReminderSchedulesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+export type GetDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof getDashboard>>>
+export type GetDashboardQueryError = ErrorType<UnauthorizedResponse>
 
 
-/** @summary List invoice reminder schedules for the workspace */
-export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>> & Pick<
+export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listReminderSchedules>>,
+          Awaited<ReturnType<typeof getDashboard>>,
           TError,
-          Awaited<ReturnType<typeof listReminderSchedules>>
+          Awaited<ReturnType<typeof getDashboard>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> }
-/** @summary List invoice reminder schedules for the workspace */
-export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listReminderSchedules>>,
+          Awaited<ReturnType<typeof getDashboard>>,
           TError,
-          Awaited<ReturnType<typeof listReminderSchedules>>
+          Awaited<ReturnType<typeof getDashboard>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> }
-/** @summary List invoice reminder schedules for the workspace */
-export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> }
-/** @summary List invoice reminder schedules for the workspace */
-export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listReminderSchedules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReminderSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get workspace metrics and recent activity
+ */
+
+export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListReminderSchedulesQueryOptions(options)
+  const queryOptions = getGetDashboardQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminderSchedules>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3567,164 +3044,28 @@ export function useListReminderSchedules<TData = Awaited<ReturnType<typeof listR
 
 
 
-export const getCreateReminderScheduleUrl = () => {
+export const getListMarketplaceInventoryUrl = (params?: ListMarketplaceInventoryParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
-
-
-  return `/api/workspace/reminder-schedules`
-}
-
-/**
- * @summary Create or update an invoice reminder schedule checkpoint
- */
-export const createReminderSchedule = async (reminderScheduleInput: ReminderScheduleInput, options?: Parameters<typeof customFetch>[1]): Promise<ReminderSchedule> => {
-
-  return customFetch<ReminderSchedule>(getCreateReminderScheduleUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(reminderScheduleInput)
-  }
-);}
-
-
-
-
-
-export const getCreateReminderScheduleMutationKey = () => ['createReminderSchedule'] as const;
-
-export const getCreateReminderScheduleMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReminderSchedule>>, TError,CreateReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createReminderSchedule>>, TError,CreateReminderScheduleMutationVariables, TContext> => {
-
-const mutationKey = getCreateReminderScheduleMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createReminderSchedule>>, CreateReminderScheduleMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  createReminderSchedule(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateReminderScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof createReminderSchedule>>>
-    export type CreateReminderScheduleMutationBody = BodyType<ReminderScheduleInput>
-    export type CreateReminderScheduleMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type CreateReminderScheduleMutationVariables = {data: BodyType<ReminderScheduleInput>}
-
-    /** @summary Create or update an invoice reminder schedule checkpoint */
-export const useCreateReminderSchedule = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReminderSchedule>>, TError,CreateReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createReminderSchedule>>,
-        TError,
-        CreateReminderScheduleMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateReminderScheduleMutationOptions(options), queryClient);
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
     }
+  });
 
-export const getDeleteReminderScheduleUrl = (checkpointName: string,) => {
+  const stringifiedParams = normalizedParams.toString();
 
-
-
-
-  return `/api/workspace/reminder-schedules/${checkpointName}`
+  return stringifiedParams.length > 0 ? `/api/marketplace?${stringifiedParams}` : `/api/marketplace`
 }
 
 /**
- * @summary Delete an invoice reminder schedule checkpoint
+ * @deprecated
+ * @summary Deprecated unmasked marketplace search
  */
-export const deleteReminderSchedule = async (checkpointName: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+export const listMarketplaceInventory = async (params?: ListMarketplaceInventoryParams, options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
 
-  return customFetch<void>(getDeleteReminderScheduleUrl(checkpointName),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-
-export const getDeleteReminderScheduleMutationKey = () => ['deleteReminderSchedule'] as const;
-
-export const getDeleteReminderScheduleMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteReminderSchedule>>, TError,DeleteReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteReminderSchedule>>, TError,DeleteReminderScheduleMutationVariables, TContext> => {
-
-const mutationKey = getDeleteReminderScheduleMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteReminderSchedule>>, DeleteReminderScheduleMutationVariables> = (props) => {
-          const {checkpointName} = props ?? {};
-
-          return  deleteReminderSchedule(checkpointName,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DeleteReminderScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteReminderSchedule>>>
-
-    export type DeleteReminderScheduleMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type DeleteReminderScheduleMutationVariables = {checkpointName: string}
-
-    /** @summary Delete an invoice reminder schedule checkpoint */
-export const useDeleteReminderSchedule = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteReminderSchedule>>, TError,DeleteReminderScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof deleteReminderSchedule>>,
-        TError,
-        DeleteReminderScheduleMutationVariables,
-        TContext
-      > => {
-      return useMutation(getDeleteReminderScheduleMutationOptions(options), queryClient);
-    }
-
-export const getListAdminKybUrl = () => {
-
-
-
-
-  return `/api/admin/kyb`
-}
-
-/**
- * @summary List business verification submissions
- */
-export const listAdminKyb = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminKybRecord[]> => {
-
-  return customFetch<AdminKybRecord[]>(getListAdminKybUrl(),
+  return customFetch<unknown>(getListMarketplaceInventoryUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3737,72 +3078,72 @@ export const listAdminKyb = async ( options?: Parameters<typeof customFetch>[1])
 
 
 
-export const getListAdminKybQueryKey = () => {
-    const queryKey = [
-    `/api/admin/kyb`
+export const getListMarketplaceInventoryQueryKey = (params?: ListMarketplaceInventoryParams,) => {
+    return [
+    `/api/marketplace`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminKyb>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
     }
 
 
-export const getListAdminKybQueryOptions = <TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListMarketplaceInventoryQueryOptions = <TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<ListMarketplaceInventory410>>(params?: ListMarketplaceInventoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListAdminKybQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListMarketplaceInventoryQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminKyb>>> = ({ signal }) => listAdminKyb({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMarketplaceInventory>>> = ({ signal }) => listMarketplaceInventory(params, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminKyb>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ListAdminKybQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminKyb>>>
-export type ListAdminKybQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+export type ListMarketplaceInventoryQueryResult = NonNullable<Awaited<ReturnType<typeof listMarketplaceInventory>>>
+export type ListMarketplaceInventoryQueryError = ErrorType<ListMarketplaceInventory410>
 
 
-/** @summary List business verification submissions */
-export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>> & Pick<
+export function useListMarketplaceInventory<TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<ListMarketplaceInventory410>>(
+ params: undefined |  ListMarketplaceInventoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listAdminKyb>>,
+          Awaited<ReturnType<typeof listMarketplaceInventory>>,
           TError,
-          Awaited<ReturnType<typeof listAdminKyb>>
+          Awaited<ReturnType<typeof listMarketplaceInventory>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminKyb>>, TError> }
-/** @summary List business verification submissions */
-export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMarketplaceInventory<TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<ListMarketplaceInventory410>>(
+ params?: ListMarketplaceInventoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listAdminKyb>>,
+          Awaited<ReturnType<typeof listMarketplaceInventory>>,
           TError,
-          Awaited<ReturnType<typeof listAdminKyb>>
+          Awaited<ReturnType<typeof listMarketplaceInventory>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminKyb>>, TError> }
-/** @summary List business verification submissions */
-export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMarketplaceInventory<TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<ListMarketplaceInventory410>>(
+ params?: ListMarketplaceInventoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminKyb>>, TError> }
-/** @summary List business verification submissions */
-export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminKyb>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @deprecated
+ * @summary Deprecated unmasked marketplace search
+ */
+
+export function useListMarketplaceInventory<TData = Awaited<ReturnType<typeof listMarketplaceInventory>>, TError = ErrorType<ListMarketplaceInventory410>>(
+ params?: ListMarketplaceInventoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketplaceInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminKyb>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListAdminKybQueryOptions(options)
+  const queryOptions = getListMarketplaceInventoryQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminKyb>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3813,26 +3154,25 @@ export function useListAdminKyb<TData = Awaited<ReturnType<typeof listAdminKyb>>
 
 
 
-export const getReviewAdminKybUrl = (organizationId: string,) => {
+export const getGetProviderInventoryUrl = () => {
 
 
 
 
-  return `/api/admin/kyb/${organizationId}/review`
+  return `/api/provider/inventory`
 }
 
 /**
- * @summary Approve or reject a business verification
+ * @summary List provider-owned demarcations, groups, and ODPs
  */
-export const reviewAdminKyb = async (organizationId: string,
-    adminKybReviewInput: AdminKybReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<BusinessProfile> => {
+export const getProviderInventory = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderInventory> => {
 
-  return customFetch<BusinessProfile>(getReviewAdminKybUrl(organizationId),
+  return customFetch<ProviderInventory>(getGetProviderInventoryUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(adminKybReviewInput)
+    method: 'GET'
+
+
   }
 );}
 
@@ -3840,13 +3180,128 @@ export const reviewAdminKyb = async (organizationId: string,
 
 
 
-export const getReviewAdminKybMutationKey = () => ['reviewAdminKyb'] as const;
+export const getGetProviderInventoryQueryKey = () => {
+    return [
+    `/api/provider/inventory`
+    ] as const;
+    }
 
-export const getReviewAdminKybMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAdminKyb>>, TError,ReviewAdminKybMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof reviewAdminKyb>>, TError,ReviewAdminKybMutationVariables, TContext> => {
 
-const mutationKey = getReviewAdminKybMutationKey();
+export const getGetProviderInventoryQueryOptions = <TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProviderInventoryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProviderInventory>>> = ({ signal }) => getProviderInventory({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProviderInventoryQueryResult = NonNullable<Awaited<ReturnType<typeof getProviderInventory>>>
+export type GetProviderInventoryQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetProviderInventory<TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviderInventory>>,
+          TError,
+          Awaited<ReturnType<typeof getProviderInventory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProviderInventory<TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviderInventory>>,
+          TError,
+          Awaited<ReturnType<typeof getProviderInventory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProviderInventory<TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List provider-owned demarcations, groups, and ODPs
+ */
+
+export function useGetProviderInventory<TData = Awaited<ReturnType<typeof getProviderInventory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderInventory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProviderInventoryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDemarcationUrl = () => {
+
+
+
+
+  return `/api/provider/demarcations`
+}
+
+/**
+ * @summary Create a demarcation point
+ */
+export const createDemarcation = async (demarcationInput: DemarcationInput, options?: Parameters<typeof customFetch>[1]): Promise<DemarcationPoint> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DemarcationPoint>(getCreateDemarcationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(demarcationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDemarcationMutationKey = () => ['createDemarcation'] as const;
+
+export const getCreateDemarcationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDemarcation>>, TError,CreateDemarcationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDemarcation>>, TError,CreateDemarcationMutationVariables, TContext> => {
+
+const mutationKey = getCreateDemarcationMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -3856,10 +3311,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewAdminKyb>>, ReviewAdminKybMutationVariables> = (props) => {
-          const {organizationId,data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDemarcation>>, CreateDemarcationMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-          return  reviewAdminKyb(organizationId,data,requestOptions)
+          return  createDemarcation(data,requestOptions)
         }
 
 
@@ -3869,24 +3324,1617 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type ReviewAdminKybMutationResult = NonNullable<Awaited<ReturnType<typeof reviewAdminKyb>>>
-    export type ReviewAdminKybMutationBody = BodyType<AdminKybReviewInput>
-    export type ReviewAdminKybMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type ReviewAdminKybMutationVariables = {organizationId: string;data: BodyType<AdminKybReviewInput>}
+    export type CreateDemarcationMutationResult = NonNullable<Awaited<ReturnType<typeof createDemarcation>>>
+    export type CreateDemarcationMutationBody = BodyType<DemarcationInput>
+    export type CreateDemarcationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type CreateDemarcationMutationVariables = {data: BodyType<DemarcationInput>}
 
-    /** @summary Approve or reject a business verification */
-export const useReviewAdminKyb = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAdminKyb>>, TError,ReviewAdminKybMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /**
+ * @summary Create a demarcation point
+ */
+export const useCreateDemarcation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDemarcation>>, TError,CreateDemarcationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof reviewAdminKyb>>,
+        Awaited<ReturnType<typeof createDemarcation>>,
         TError,
-        ReviewAdminKybMutationVariables,
+        CreateDemarcationMutationVariables,
         TContext
       > => {
-      return useMutation(getReviewAdminKybMutationOptions(options), queryClient);
+      return useMutation(getCreateDemarcationMutationOptions(options), queryClient);
     }
 
-export const getGetCoverageUrl = (params: GetCoverageParams,) => {
+export const getCreateOdpUrl = () => {
+
+
+
+
+  return `/api/provider/odps`
+}
+
+/**
+ * @summary Create an ODP and its port capacity
+ */
+export const createOdp = async (odpInput: OdpInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderOdp> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProviderOdp>(getCreateOdpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(odpInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOdpMutationKey = () => ['createOdp'] as const;
+
+export const getCreateOdpMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOdp>>, TError,CreateOdpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOdp>>, TError,CreateOdpMutationVariables, TContext> => {
+
+const mutationKey = getCreateOdpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOdp>>, CreateOdpMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOdp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOdpMutationResult = NonNullable<Awaited<ReturnType<typeof createOdp>>>
+    export type CreateOdpMutationBody = BodyType<OdpInput>
+    export type CreateOdpMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type CreateOdpMutationVariables = {data: BodyType<OdpInput>}
+
+    /**
+ * @summary Create an ODP and its port capacity
+ */
+export const useCreateOdp = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOdp>>, TError,CreateOdpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOdp>>,
+        TError,
+        CreateOdpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOdpMutationOptions(options), queryClient);
+    }
+
+export const getUpdateOdpUrl = (id: string,) => {
+
+
+
+
+  return `/api/provider/odps/${id}`
+}
+
+/**
+ * @summary Update ODP capacity, location, or availability
+ */
+export const updateOdp = async (id: string,
+    odpUpdate: OdpUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ProviderOdp> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProviderOdp>(getUpdateOdpUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(odpUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateOdpMutationKey = () => ['updateOdp'] as const;
+
+export const getUpdateOdpMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdp>>, TError,UpdateOdpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOdp>>, TError,UpdateOdpMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOdpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOdp>>, UpdateOdpMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOdp(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOdpMutationResult = NonNullable<Awaited<ReturnType<typeof updateOdp>>>
+    export type UpdateOdpMutationBody = BodyType<OdpUpdate>
+    export type UpdateOdpMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateOdpMutationVariables = {id: string;data: BodyType<OdpUpdate>}
+
+    /**
+ * @summary Update ODP capacity, location, or availability
+ */
+export const useUpdateOdp = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdp>>, TError,UpdateOdpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOdp>>,
+        TError,
+        UpdateOdpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOdpMutationOptions(options), queryClient);
+    }
+
+export const getCreateOdpGroupUrl = () => {
+
+
+
+
+  return `/api/provider/groups`
+}
+
+/**
+ * @summary Create an ODP group linked to demarcations and ODPs
+ */
+export const createOdpGroup = async (odpGroupInput: OdpGroupInput, options?: Parameters<typeof customFetch>[1]): Promise<OdpGroup> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OdpGroup>(getCreateOdpGroupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(odpGroupInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOdpGroupMutationKey = () => ['createOdpGroup'] as const;
+
+export const getCreateOdpGroupMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOdpGroup>>, TError,CreateOdpGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOdpGroup>>, TError,CreateOdpGroupMutationVariables, TContext> => {
+
+const mutationKey = getCreateOdpGroupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOdpGroup>>, CreateOdpGroupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOdpGroup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOdpGroupMutationResult = NonNullable<Awaited<ReturnType<typeof createOdpGroup>>>
+    export type CreateOdpGroupMutationBody = BodyType<OdpGroupInput>
+    export type CreateOdpGroupMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type CreateOdpGroupMutationVariables = {data: BodyType<OdpGroupInput>}
+
+    /**
+ * @summary Create an ODP group linked to demarcations and ODPs
+ */
+export const useCreateOdpGroup = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOdpGroup>>, TError,CreateOdpGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOdpGroup>>,
+        TError,
+        CreateOdpGroupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOdpGroupMutationOptions(options), queryClient);
+    }
+
+export const getSetPriceRuleUrl = () => {
+
+
+
+
+  return `/api/provider/prices`
+}
+
+/**
+ * @summary Set a recurring group, ODP, or port price
+ */
+export const setPriceRule = async (priceRuleInput: PriceRuleInput, options?: Parameters<typeof customFetch>[1]): Promise<PriceRule> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PriceRule>(getSetPriceRuleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(priceRuleInput)
+  }
+);}
+
+
+
+
+
+export const getSetPriceRuleMutationKey = () => ['setPriceRule'] as const;
+
+export const getSetPriceRuleMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPriceRule>>, TError,SetPriceRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setPriceRule>>, TError,SetPriceRuleMutationVariables, TContext> => {
+
+const mutationKey = getSetPriceRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPriceRule>>, SetPriceRuleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setPriceRule(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPriceRuleMutationResult = NonNullable<Awaited<ReturnType<typeof setPriceRule>>>
+    export type SetPriceRuleMutationBody = BodyType<PriceRuleInput>
+    export type SetPriceRuleMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type SetPriceRuleMutationVariables = {data: BodyType<PriceRuleInput>}
+
+    /**
+ * @summary Set a recurring group, ODP, or port price
+ */
+export const useSetPriceRule = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPriceRule>>, TError,SetPriceRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPriceRule>>,
+        TError,
+        SetPriceRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPriceRuleMutationOptions(options), queryClient);
+    }
+
+export const getListSubscriptionsUrl = () => {
+
+
+
+
+  return `/api/subscriptions`
+}
+
+/**
+ * @summary List subscriptions in the active ISP workspace
+ */
+export const listSubscriptions = async ( options?: Parameters<typeof customFetch>[1]): Promise<Subscription[]> => {
+
+  return customFetch<Subscription[]>(getListSubscriptionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSubscriptionsQueryKey = () => {
+    return [
+    `/api/subscriptions`
+    ] as const;
+    }
+
+
+export const getListSubscriptionsQueryOptions = <TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSubscriptionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSubscriptions>>> = ({ signal }) => listSubscriptions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSubscriptionsQueryResult = NonNullable<Awaited<ReturnType<typeof listSubscriptions>>>
+export type ListSubscriptionsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListSubscriptions<TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSubscriptions>>,
+          TError,
+          Awaited<ReturnType<typeof listSubscriptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSubscriptions<TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSubscriptions>>,
+          TError,
+          Awaited<ReturnType<typeof listSubscriptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSubscriptions<TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List subscriptions in the active ISP workspace
+ */
+
+export function useListSubscriptions<TData = Awaited<ReturnType<typeof listSubscriptions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSubscriptionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSubscriptionUrl = () => {
+
+
+
+
+  return `/api/subscriptions`
+}
+
+/**
+ * @deprecated
+ * @summary Deprecated direct activation
+ */
+export const createSubscription = async (subscriptionInput: SubscriptionInput, options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<unknown>(getCreateSubscriptionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(subscriptionInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSubscriptionMutationKey = () => ['createSubscription'] as const;
+
+export const getCreateSubscriptionMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | CreateSubscription410>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext> => {
+
+const mutationKey = getCreateSubscriptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSubscription>>, CreateSubscriptionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSubscription(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof createSubscription>>>
+    export type CreateSubscriptionMutationBody = BodyType<SubscriptionInput>
+    export type CreateSubscriptionMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | CreateSubscription410>
+    export type CreateSubscriptionMutationVariables = {data: BodyType<SubscriptionInput>}
+
+    /**
+ * @deprecated
+ * @summary Deprecated direct activation
+ */
+export const useCreateSubscription = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | CreateSubscription410>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSubscription>>,
+        TError,
+        CreateSubscriptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSubscriptionMutationOptions(options), queryClient);
+    }
+
+export const getUpdateSubscriptionUrl = (id: string,) => {
+
+
+
+
+  return `/api/subscriptions/${id}`
+}
+
+/**
+ * @summary Cancel or reactivate a subscription
+ */
+export const updateSubscription = async (id: string,
+    subscriptionUpdate: SubscriptionUpdate, options?: Parameters<typeof customFetch>[1]): Promise<Subscription> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Subscription>(getUpdateSubscriptionUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(subscriptionUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateSubscriptionMutationKey = () => ['updateSubscription'] as const;
+
+export const getUpdateSubscriptionMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSubscription>>, TError,UpdateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSubscription>>, TError,UpdateSubscriptionMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSubscriptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSubscription>>, UpdateSubscriptionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSubscription(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof updateSubscription>>>
+    export type UpdateSubscriptionMutationBody = BodyType<SubscriptionUpdate>
+    export type UpdateSubscriptionMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateSubscriptionMutationVariables = {id: string;data: BodyType<SubscriptionUpdate>}
+
+    /**
+ * @summary Cancel or reactivate a subscription
+ */
+export const useUpdateSubscription = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSubscription>>, TError,UpdateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateSubscription>>,
+        TError,
+        UpdateSubscriptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSubscriptionMutationOptions(options), queryClient);
+    }
+
+export const getListInvoicesUrl = () => {
+
+
+
+
+  return `/api/invoices`
+}
+
+/**
+ * @summary List invoices in the active workspace
+ */
+export const listInvoices = async ( options?: Parameters<typeof customFetch>[1]): Promise<Invoice[]> => {
+
+  return customFetch<Invoice[]>(getListInvoicesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInvoicesQueryKey = () => {
+    return [
+    `/api/invoices`
+    ] as const;
+    }
+
+
+export const getListInvoicesQueryOptions = <TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInvoicesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvoices>>> = ({ signal }) => listInvoices({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListInvoicesQueryResult = NonNullable<Awaited<ReturnType<typeof listInvoices>>>
+export type ListInvoicesQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useListInvoices<TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvoices>>,
+          TError,
+          Awaited<ReturnType<typeof listInvoices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvoices<TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvoices>>,
+          TError,
+          Awaited<ReturnType<typeof listInvoices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvoices<TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List invoices in the active workspace
+ */
+
+export function useListInvoices<TData = Awaited<ReturnType<typeof listInvoices>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInvoicesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateInvoiceReminderUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}/reminders`
+}
+
+/**
+ * @summary Record a manual invoice reminder
+ */
+export const createInvoiceReminder = async (id: string,
+    reminderInput?: ReminderInput, options?: Parameters<typeof customFetch>[1]): Promise<Invoice> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Invoice>(getCreateInvoiceReminderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reminderInput)
+  }
+);}
+
+
+
+
+
+export const getCreateInvoiceReminderMutationKey = () => ['createInvoiceReminder'] as const;
+
+export const getCreateInvoiceReminderMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvoiceReminder>>, TError,CreateInvoiceReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createInvoiceReminder>>, TError,CreateInvoiceReminderMutationVariables, TContext> => {
+
+const mutationKey = getCreateInvoiceReminderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createInvoiceReminder>>, CreateInvoiceReminderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createInvoiceReminder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateInvoiceReminderMutationResult = NonNullable<Awaited<ReturnType<typeof createInvoiceReminder>>>
+    export type CreateInvoiceReminderMutationBody = BodyType<ReminderInput> | undefined
+    export type CreateInvoiceReminderMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type CreateInvoiceReminderMutationVariables = {id: string;data?: BodyType<ReminderInput>}
+
+    /**
+ * @summary Record a manual invoice reminder
+ */
+export const useCreateInvoiceReminder = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvoiceReminder>>, TError,CreateInvoiceReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createInvoiceReminder>>,
+        TError,
+        CreateInvoiceReminderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateInvoiceReminderMutationOptions(options), queryClient);
+    }
+
+export const getUpdateInvoiceUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}`
+}
+
+/**
+ * @deprecated
+ * @summary Retired; payment status is set by bank-transfer review
+ */
+export const updateInvoice = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getUpdateInvoiceUrl(id),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+
+export const getUpdateInvoiceMutationKey = () => ['updateInvoice'] as const;
+
+export const getUpdateInvoiceMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvoice>>, TError,UpdateInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateInvoice>>, TError,UpdateInvoiceMutationVariables, TContext> => {
+
+const mutationKey = getUpdateInvoiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateInvoice>>, UpdateInvoiceMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  updateInvoice(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof updateInvoice>>>
+
+    export type UpdateInvoiceMutationError = ErrorType<Error>
+    export type UpdateInvoiceMutationVariables = {id: string}
+
+    /**
+ * @deprecated
+ * @summary Retired; payment status is set by bank-transfer review
+ */
+export const useUpdateInvoice = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvoice>>, TError,UpdateInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateInvoice>>,
+        TError,
+        UpdateInvoiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateInvoiceMutationOptions(options), queryClient);
+    }
+
+export const getSubmitInvoicePaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}/payments`
+}
+
+/**
+ * @summary Submit a bank-transfer reference for an invoice
+ */
+export const submitInvoicePayment = async (id: string,
+    bankTransferClaimInput: BankTransferClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<BankTransferClaim> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BankTransferClaim>(getSubmitInvoicePaymentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bankTransferClaimInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitInvoicePaymentMutationKey = () => ['submitInvoicePayment'] as const;
+
+export const getSubmitInvoicePaymentMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitInvoicePayment>>, TError,SubmitInvoicePaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitInvoicePayment>>, TError,SubmitInvoicePaymentMutationVariables, TContext> => {
+
+const mutationKey = getSubmitInvoicePaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitInvoicePayment>>, SubmitInvoicePaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  submitInvoicePayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitInvoicePaymentMutationResult = NonNullable<Awaited<ReturnType<typeof submitInvoicePayment>>>
+    export type SubmitInvoicePaymentMutationBody = BodyType<BankTransferClaimInput>
+    export type SubmitInvoicePaymentMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type SubmitInvoicePaymentMutationVariables = {id: string;data: BodyType<BankTransferClaimInput>}
+
+    /**
+ * @summary Submit a bank-transfer reference for an invoice
+ */
+export const useSubmitInvoicePayment = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitInvoicePayment>>, TError,SubmitInvoicePaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitInvoicePayment>>,
+        TError,
+        SubmitInvoicePaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitInvoicePaymentMutationOptions(options), queryClient);
+    }
+
+export const getReviewInvoicePaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoice-payments/${id}/review`
+}
+
+/**
+ * @summary Confirm or reject a bank-transfer claim
+ */
+export const reviewInvoicePayment = async (id: string,
+    bankTransferReviewInput: BankTransferReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<BankTransferClaim> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BankTransferClaim>(getReviewInvoicePaymentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bankTransferReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewInvoicePaymentMutationKey = () => ['reviewInvoicePayment'] as const;
+
+export const getReviewInvoicePaymentMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewInvoicePayment>>, TError,ReviewInvoicePaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewInvoicePayment>>, TError,ReviewInvoicePaymentMutationVariables, TContext> => {
+
+const mutationKey = getReviewInvoicePaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewInvoicePayment>>, ReviewInvoicePaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewInvoicePayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewInvoicePaymentMutationResult = NonNullable<Awaited<ReturnType<typeof reviewInvoicePayment>>>
+    export type ReviewInvoicePaymentMutationBody = BodyType<BankTransferReviewInput>
+    export type ReviewInvoicePaymentMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type ReviewInvoicePaymentMutationVariables = {id: string;data: BodyType<BankTransferReviewInput>}
+
+    /**
+ * @summary Confirm or reject a bank-transfer claim
+ */
+export const useReviewInvoicePayment = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewInvoicePayment>>, TError,ReviewInvoicePaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewInvoicePayment>>,
+        TError,
+        ReviewInvoicePaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewInvoicePaymentMutationOptions(options), queryClient);
+    }
+
+export const getRecordInvoicePaymentRefundUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoice-payments/${id}/refunds`
+}
+
+/**
+ * @summary Record a verified refund for a confirmed invoice payment
+ */
+export const recordInvoicePaymentRefund = async (id: string,
+    invoicePaymentRefundInput: InvoicePaymentRefundInput, options?: Parameters<typeof customFetch>[1]): Promise<InvoicePaymentRefund> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<InvoicePaymentRefund>(getRecordInvoicePaymentRefundUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(invoicePaymentRefundInput)
+  }
+);}
+
+
+
+
+
+export const getRecordInvoicePaymentRefundMutationKey = () => ['recordInvoicePaymentRefund'] as const;
+
+export const getRecordInvoicePaymentRefundMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordInvoicePaymentRefund>>, TError,RecordInvoicePaymentRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordInvoicePaymentRefund>>, TError,RecordInvoicePaymentRefundMutationVariables, TContext> => {
+
+const mutationKey = getRecordInvoicePaymentRefundMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordInvoicePaymentRefund>>, RecordInvoicePaymentRefundMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  recordInvoicePaymentRefund(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordInvoicePaymentRefundMutationResult = NonNullable<Awaited<ReturnType<typeof recordInvoicePaymentRefund>>>
+    export type RecordInvoicePaymentRefundMutationBody = BodyType<InvoicePaymentRefundInput>
+    export type RecordInvoicePaymentRefundMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type RecordInvoicePaymentRefundMutationVariables = {id: string;data: BodyType<InvoicePaymentRefundInput>}
+
+    /**
+ * @summary Record a verified refund for a confirmed invoice payment
+ */
+export const useRecordInvoicePaymentRefund = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordInvoicePaymentRefund>>, TError,RecordInvoicePaymentRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordInvoicePaymentRefund>>,
+        TError,
+        RecordInvoicePaymentRefundMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordInvoicePaymentRefundMutationOptions(options), queryClient);
+    }
+
+export const getRetryInvoicePaymentNotificationUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoice-payments/${id}/notification/retry`
+}
+
+/**
+ * @summary Retry a failed bank-transfer decision email
+ */
+export const retryInvoicePaymentNotification = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<BankTransferNotification> => {
+
+  return customFetch<BankTransferNotification>(getRetryInvoicePaymentNotificationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryInvoicePaymentNotificationMutationKey = () => ['retryInvoicePaymentNotification'] as const;
+
+export const getRetryInvoicePaymentNotificationMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryInvoicePaymentNotification>>, TError,RetryInvoicePaymentNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryInvoicePaymentNotification>>, TError,RetryInvoicePaymentNotificationMutationVariables, TContext> => {
+
+const mutationKey = getRetryInvoicePaymentNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryInvoicePaymentNotification>>, RetryInvoicePaymentNotificationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryInvoicePaymentNotification(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryInvoicePaymentNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof retryInvoicePaymentNotification>>>
+
+    export type RetryInvoicePaymentNotificationMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type RetryInvoicePaymentNotificationMutationVariables = {id: string}
+
+    /**
+ * @summary Retry a failed bank-transfer decision email
+ */
+export const useRetryInvoicePaymentNotification = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryInvoicePaymentNotification>>, TError,RetryInvoicePaymentNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryInvoicePaymentNotification>>,
+        TError,
+        RetryInvoicePaymentNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryInvoicePaymentNotificationMutationOptions(options), queryClient);
+    }
+
+export const getGetBusinessProfileUrl = () => {
+
+
+
+
+  return `/api/workspace/kyb`
+}
+
+/**
+ * @summary Get the active workspace's verification profile
+ */
+export const getBusinessProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+  return customFetch<OperationRecord>(getGetBusinessProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBusinessProfileQueryKey = () => {
+    return [
+    `/api/workspace/kyb`
+    ] as const;
+    }
+
+
+export const getGetBusinessProfileQueryOptions = <TData = Awaited<ReturnType<typeof getBusinessProfile>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBusinessProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBusinessProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBusinessProfile>>> = ({ signal }) => getBusinessProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBusinessProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBusinessProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getBusinessProfile>>>
+export type GetBusinessProfileQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useGetBusinessProfile<TData = Awaited<ReturnType<typeof getBusinessProfile>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBusinessProfile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBusinessProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getBusinessProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBusinessProfile<TData = Awaited<ReturnType<typeof getBusinessProfile>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBusinessProfile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBusinessProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getBusinessProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBusinessProfile<TData = Awaited<ReturnType<typeof getBusinessProfile>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBusinessProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the active workspace's verification profile
+ */
+
+export function useGetBusinessProfile<TData = Awaited<ReturnType<typeof getBusinessProfile>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBusinessProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBusinessProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateBusinessProfileUrl = () => {
+
+
+
+
+  return `/api/workspace/kyb`
+}
+
+/**
+ * @summary Save business verification details
+ */
+export const updateBusinessProfile = async (operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getUpdateBusinessProfileUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateBusinessProfileMutationKey = () => ['updateBusinessProfile'] as const;
+
+export const getUpdateBusinessProfileMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBusinessProfile>>, TError,UpdateBusinessProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateBusinessProfile>>, TError,UpdateBusinessProfileMutationVariables, TContext> => {
+
+const mutationKey = getUpdateBusinessProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBusinessProfile>>, UpdateBusinessProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateBusinessProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateBusinessProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateBusinessProfile>>>
+    export type UpdateBusinessProfileMutationBody = BodyType<OperationInput>
+    export type UpdateBusinessProfileMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type UpdateBusinessProfileMutationVariables = {data: BodyType<OperationInput>}
+
+    /**
+ * @summary Save business verification details
+ */
+export const useUpdateBusinessProfile = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBusinessProfile>>, TError,UpdateBusinessProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateBusinessProfile>>,
+        TError,
+        UpdateBusinessProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateBusinessProfileMutationOptions(options), queryClient);
+    }
+
+export const getSubmitBusinessProfileUrl = () => {
+
+
+
+
+  return `/api/workspace/kyb`
+}
+
+/**
+ * @summary Submit the active workspace for verification
+ */
+export const submitBusinessProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+  return customFetch<OperationRecord>(getSubmitBusinessProfileUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSubmitBusinessProfileMutationKey = () => ['submitBusinessProfile'] as const;
+
+export const getSubmitBusinessProfileMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitBusinessProfile>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitBusinessProfile>>, TError,void, TContext> => {
+
+const mutationKey = getSubmitBusinessProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitBusinessProfile>>, void> = () => {
+
+
+          return  submitBusinessProfile(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitBusinessProfileMutationResult = NonNullable<Awaited<ReturnType<typeof submitBusinessProfile>>>
+
+    export type SubmitBusinessProfileMutationError = ErrorType<UnauthorizedResponse>
+
+
+    /**
+ * @summary Submit the active workspace for verification
+ */
+export const useSubmitBusinessProfile = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitBusinessProfile>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitBusinessProfile>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSubmitBusinessProfileMutationOptions(options), queryClient);
+    }
+
+export const getImportProviderInventoryUrl = () => {
+
+
+
+
+  return `/api/provider/inventory/import`
+}
+
+/**
+ * @summary Validate and import parsed geospatial ODP records
+ */
+export const importProviderInventory = async (operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getImportProviderInventoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getImportProviderInventoryMutationKey = () => ['importProviderInventory'] as const;
+
+export const getImportProviderInventoryMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext> => {
+
+const mutationKey = getImportProviderInventoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importProviderInventory>>, ImportProviderInventoryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importProviderInventory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportProviderInventoryMutationResult = NonNullable<Awaited<ReturnType<typeof importProviderInventory>>>
+    export type ImportProviderInventoryMutationBody = BodyType<OperationInput>
+    export type ImportProviderInventoryMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type ImportProviderInventoryMutationVariables = {data: BodyType<OperationInput>}
+
+    /**
+ * @summary Validate and import parsed geospatial ODP records
+ */
+export const useImportProviderInventory = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProviderInventory>>, TError,ImportProviderInventoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importProviderInventory>>,
+        TError,
+        ImportProviderInventoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportProviderInventoryMutationOptions(options), queryClient);
+    }
+
+export const getSearchCoverageUrl = (params: SearchCoverageParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -3902,11 +4950,11 @@ export const getGetCoverageUrl = (params: GetCoverageParams,) => {
 }
 
 /**
- * @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs)
+ * @summary Find nearby available ODP capacity without exposing exact infrastructure details
  */
-export const getCoverage = async (params: GetCoverageParams, options?: Parameters<typeof customFetch>[1]): Promise<CoverageListing[]> => {
+export const searchCoverage = async (params: SearchCoverageParams, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
 
-  return customFetch<CoverageListing[]>(getGetCoverageUrl(params),
+  return customFetch<OperationRecord[]>(getSearchCoverageUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3919,72 +4967,71 @@ export const getCoverage = async (params: GetCoverageParams, options?: Parameter
 
 
 
-export const getGetCoverageQueryKey = (params?: GetCoverageParams,) => {
-    const queryKey = [
+export const getSearchCoverageQueryKey = (params?: SearchCoverageParams,) => {
+    return [
     `/api/coverage`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCoverage>>, ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>;
     }
 
 
-export const getGetCoverageQueryOptions = <TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(params: GetCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getSearchCoverageQueryOptions = <TData = Awaited<ReturnType<typeof searchCoverage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(params: SearchCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetCoverageQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getSearchCoverageQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoverage>>> = ({ signal }) => getCoverage(params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchCoverage>>> = ({ signal }) => searchCoverage(params, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCoverage>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchCoverage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetCoverageQueryResult = NonNullable<Awaited<ReturnType<typeof getCoverage>>>
-export type GetCoverageQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+export type SearchCoverageQueryResult = NonNullable<Awaited<ReturnType<typeof searchCoverage>>>
+export type SearchCoverageQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
 
 
-/** @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs) */
-export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
- params: GetCoverageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>> & Pick<
+export function useSearchCoverage<TData = Awaited<ReturnType<typeof searchCoverage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ params: SearchCoverageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCoverage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getCoverage>>,
+          Awaited<ReturnType<typeof searchCoverage>>,
           TError,
-          Awaited<ReturnType<typeof getCoverage>>
+          Awaited<ReturnType<typeof searchCoverage>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCoverage>>, TError> }
-/** @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs) */
-export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
- params: GetCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchCoverage<TData = Awaited<ReturnType<typeof searchCoverage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ params: SearchCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCoverage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getCoverage>>,
+          Awaited<ReturnType<typeof searchCoverage>>,
           TError,
-          Awaited<ReturnType<typeof getCoverage>>
+          Awaited<ReturnType<typeof searchCoverage>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCoverage>>, TError> }
-/** @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs) */
-export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
- params: GetCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchCoverage<TData = Awaited<ReturnType<typeof searchCoverage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ params: SearchCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCoverage>>, TError> }
-/** @summary Find serviceable ODPs near a coordinate (KYB-approved ISPs) */
-export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
- params: GetCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Find nearby available ODP capacity without exposing exact infrastructure details
+ */
+
+export function useSearchCoverage<TData = Awaited<ReturnType<typeof searchCoverage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ params: SearchCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCoverage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCoverage>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetCoverageQueryOptions(params,options)
+  const queryOptions = getSearchCoverageQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCoverage>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3995,7 +5042,7 @@ export function useGetCoverage<TData = Awaited<ReturnType<typeof getCoverage>>, 
 
 
 
-export const getBulkCoverageUrl = () => {
+export const getCheckBulkCoverageUrl = () => {
 
 
 
@@ -4004,16 +5051,30 @@ export const getBulkCoverageUrl = () => {
 }
 
 /**
- * @summary Match many lead locations to nearby serviceable ODPs
+ * @summary Match up to 5,000 lead coordinates to nearby provider coverage
  */
-export const bulkCoverage = async (coverageBulkInput: CoverageBulkInput, options?: Parameters<typeof customFetch>[1]): Promise<CoverageBulkResult[]> => {
+export const checkBulkCoverage = async (operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
 
-  return customFetch<CoverageBulkResult[]>(getBulkCoverageUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord[]>(getCheckBulkCoverageUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(coverageBulkInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
   }
 );}
 
@@ -4021,13 +5082,13 @@ export const bulkCoverage = async (coverageBulkInput: CoverageBulkInput, options
 
 
 
-export const getBulkCoverageMutationKey = () => ['bulkCoverage'] as const;
+export const getCheckBulkCoverageMutationKey = () => ['checkBulkCoverage'] as const;
 
-export const getBulkCoverageMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCoverage>>, TError,BulkCoverageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof bulkCoverage>>, TError,BulkCoverageMutationVariables, TContext> => {
+export const getCheckBulkCoverageMutationOptions = <TError = ErrorType<BadRequestResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkBulkCoverage>>, TError,CheckBulkCoverageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkBulkCoverage>>, TError,CheckBulkCoverageMutationVariables, TContext> => {
 
-const mutationKey = getBulkCoverageMutationKey();
+const mutationKey = getCheckBulkCoverageMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -4037,10 +5098,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkCoverage>>, BulkCoverageMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkBulkCoverage>>, CheckBulkCoverageMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  bulkCoverage(data,requestOptions)
+          return  checkBulkCoverage(data,requestOptions)
         }
 
 
@@ -4050,37 +5111,39 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type BulkCoverageMutationResult = NonNullable<Awaited<ReturnType<typeof bulkCoverage>>>
-    export type BulkCoverageMutationBody = BodyType<CoverageBulkInput>
-    export type BulkCoverageMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type BulkCoverageMutationVariables = {data: BodyType<CoverageBulkInput>}
+    export type CheckBulkCoverageMutationResult = NonNullable<Awaited<ReturnType<typeof checkBulkCoverage>>>
+    export type CheckBulkCoverageMutationBody = BodyType<OperationInput>
+    export type CheckBulkCoverageMutationError = ErrorType<BadRequestResponse | ForbiddenResponse>
+    export type CheckBulkCoverageMutationVariables = {data: BodyType<OperationInput>}
 
-    /** @summary Match many lead locations to nearby serviceable ODPs */
-export const useBulkCoverage = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCoverage>>, TError,BulkCoverageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /**
+ * @summary Match up to 5,000 lead coordinates to nearby provider coverage
+ */
+export const useCheckBulkCoverage = <TError = ErrorType<BadRequestResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkBulkCoverage>>, TError,CheckBulkCoverageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof bulkCoverage>>,
+        Awaited<ReturnType<typeof checkBulkCoverage>>,
         TError,
-        BulkCoverageMutationVariables,
+        CheckBulkCoverageMutationVariables,
         TContext
       > => {
-      return useMutation(getBulkCoverageMutationOptions(options), queryClient);
+      return useMutation(getCheckBulkCoverageMutationOptions(options), queryClient);
     }
 
-export const getExportProviderSettlementUrl = (id: string,) => {
+export const getListReservationsUrl = () => {
 
 
 
 
-  return `/api/operations/settlements/${id}/export`
+  return `/api/reservations`
 }
 
 /**
- * @summary Download provider settlement report as CSV
+ * @summary List reservations visible to the active workspace
  */
-export const exportProviderSettlement = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+export const listReservations = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
 
-  return customFetch<string>(getExportProviderSettlementUrl(id),
+  return customFetch<OperationRecord[]>(getListReservationsUrl(),
   {
     ...options,
     method: 'GET'
@@ -4093,72 +5156,71 @@ export const exportProviderSettlement = async (id: string, options?: Parameters<
 
 
 
-export const getExportProviderSettlementQueryKey = (id: string,) => {
-    const queryKey = [
-    `/api/operations/settlements/${id}/export`
+export const getListReservationsQueryKey = () => {
+    return [
+    `/api/reservations`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>;
     }
 
 
-export const getExportProviderSettlementQueryOptions = <TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListReservationsQueryOptions = <TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getExportProviderSettlementQueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getListReservationsQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportProviderSettlement>>> = ({ signal }) => exportProviderSettlement(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReservations>>> = ({ signal }) => listReservations({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ExportProviderSettlementQueryResult = NonNullable<Awaited<ReturnType<typeof exportProviderSettlement>>>
-export type ExportProviderSettlementQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+export type ListReservationsQueryResult = NonNullable<Awaited<ReturnType<typeof listReservations>>>
+export type ListReservationsQueryError = ErrorType<UnauthorizedResponse>
 
 
-/** @summary Download provider settlement report as CSV */
-export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>> & Pick<
+export function useListReservations<TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof exportProviderSettlement>>,
+          Awaited<ReturnType<typeof listReservations>>,
           TError,
-          Awaited<ReturnType<typeof exportProviderSettlement>>
+          Awaited<ReturnType<typeof listReservations>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> }
-/** @summary Download provider settlement report as CSV */
-export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReservations<TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof exportProviderSettlement>>,
+          Awaited<ReturnType<typeof listReservations>>,
           TError,
-          Awaited<ReturnType<typeof exportProviderSettlement>>
+          Awaited<ReturnType<typeof listReservations>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> }
-/** @summary Download provider settlement report as CSV */
-export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReservations<TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> }
-/** @summary Download provider settlement report as CSV */
-export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof exportProviderSettlement>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderSettlement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List reservations visible to the active workspace
+ */
+
+export function useListReservations<TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getExportProviderSettlementQueryOptions(id,options)
+  const queryOptions = getListReservationsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderSettlement>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4169,339 +5231,39 @@ export function useExportProviderSettlement<TData = Awaited<ReturnType<typeof ex
 
 
 
-export const getExportWalletTopupsUrl = () => {
+export const getCreateReservationUrl = () => {
 
 
 
 
-  return `/api/admin/wallet/export`
+  return `/api/reservations`
 }
 
 /**
- * @summary Export wallet top-up requests and review decisions as CSV
+ * @summary Atomically reserve a priced port for a limited time
  */
-export const exportWalletTopups = async ( options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+export const createReservation = async (operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
 
-  return customFetch<string>(getExportWalletTopupsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getExportWalletTopupsQueryKey = () => {
-    const queryKey = [
-    `/api/admin/wallet/export`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportWalletTopups>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
     }
-
-
-export const getExportWalletTopupsQueryOptions = <TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getExportWalletTopupsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportWalletTopups>>> = ({ signal }) => exportWalletTopups({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> }
-}
-
-export type ExportWalletTopupsQueryResult = NonNullable<Awaited<ReturnType<typeof exportWalletTopups>>>
-export type ExportWalletTopupsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
-
-
-/** @summary Export wallet top-up requests and review decisions as CSV */
-export function useExportWalletTopups<TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof exportWalletTopups>>,
-          TError,
-          Awaited<ReturnType<typeof exportWalletTopups>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> }
-/** @summary Export wallet top-up requests and review decisions as CSV */
-export function useExportWalletTopups<TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof exportWalletTopups>>,
-          TError,
-          Awaited<ReturnType<typeof exportWalletTopups>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> }
-/** @summary Export wallet top-up requests and review decisions as CSV */
-export function useExportWalletTopups<TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> }
-/** @summary Export wallet top-up requests and review decisions as CSV */
-export function useExportWalletTopups<TData = Awaited<ReturnType<typeof exportWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> } {
-
-  const queryOptions = getExportWalletTopupsQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportWalletTopups>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getExportReferralRewardsUrl = () => {
-
-
-
-
-  return `/api/admin/referrals/export`
-}
-
-/**
- * @summary Export referral rewards as CSV
- */
-export const exportReferralRewards = async ( options?: Parameters<typeof customFetch>[1]): Promise<string> => {
-
-  return customFetch<string>(getExportReferralRewardsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getExportReferralRewardsQueryKey = () => {
-    const queryKey = [
-    `/api/admin/referrals/export`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportReferralRewards>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
     }
-
-
-export const getExportReferralRewardsQueryOptions = <TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getExportReferralRewardsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportReferralRewards>>> = ({ signal }) => exportReferralRewards({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> }
-}
-
-export type ExportReferralRewardsQueryResult = NonNullable<Awaited<ReturnType<typeof exportReferralRewards>>>
-export type ExportReferralRewardsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
-
-
-/** @summary Export referral rewards as CSV */
-export function useExportReferralRewards<TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof exportReferralRewards>>,
-          TError,
-          Awaited<ReturnType<typeof exportReferralRewards>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> }
-/** @summary Export referral rewards as CSV */
-export function useExportReferralRewards<TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof exportReferralRewards>>,
-          TError,
-          Awaited<ReturnType<typeof exportReferralRewards>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> }
-/** @summary Export referral rewards as CSV */
-export function useExportReferralRewards<TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> }
-/** @summary Export referral rewards as CSV */
-export function useExportReferralRewards<TData = Awaited<ReturnType<typeof exportReferralRewards>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportReferralRewards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> } {
-
-  const queryOptions = getExportReferralRewardsQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportReferralRewards>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getExportProviderFeesUrl = (params?: ExportProviderFeesParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/admin/provider-fees/export?${stringifiedParams}` : `/api/admin/provider-fees/export`
-}
-
-/**
- * @summary Export provider fee receivables as CSV with optional provider and date filters
- */
-export const exportProviderFees = async (params?: ExportProviderFeesParams, options?: Parameters<typeof customFetch>[1]): Promise<string> => {
-
-  return customFetch<string>(getExportProviderFeesUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getExportProviderFeesQueryKey = (params?: ExportProviderFeesParams,) => {
-    const queryKey = [
-    `/api/admin/provider-fees/export`, ...(params ? [params] : [])
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportProviderFees>>, ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>;
-    }
-
-
-export const getExportProviderFeesQueryOptions = <TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(params?: ExportProviderFeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getExportProviderFeesQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportProviderFees>>> = ({ signal }) => exportProviderFees(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> }
-}
-
-export type ExportProviderFeesQueryResult = NonNullable<Awaited<ReturnType<typeof exportProviderFees>>>
-export type ExportProviderFeesQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-
-
-/** @summary Export provider fee receivables as CSV with optional provider and date filters */
-export function useExportProviderFees<TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
- params: undefined |  ExportProviderFeesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof exportProviderFees>>,
-          TError,
-          Awaited<ReturnType<typeof exportProviderFees>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> }
-/** @summary Export provider fee receivables as CSV with optional provider and date filters */
-export function useExportProviderFees<TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
- params?: ExportProviderFeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof exportProviderFees>>,
-          TError,
-          Awaited<ReturnType<typeof exportProviderFees>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> }
-/** @summary Export provider fee receivables as CSV with optional provider and date filters */
-export function useExportProviderFees<TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
- params?: ExportProviderFeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> }
-/** @summary Export provider fee receivables as CSV with optional provider and date filters */
-export function useExportProviderFees<TData = Awaited<ReturnType<typeof exportProviderFees>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
- params?: ExportProviderFeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportProviderFees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> } {
-
-  const queryOptions = getExportProviderFeesQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportProviderFees>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getRecordInvoiceRefundUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/invoice-payments/${id}/refund`
-}
-
-/**
- * @summary Record a manual invoice refund without erasing payment history
- */
-export const recordInvoiceRefund = async (id: string,
-    invoiceRefundInput: InvoiceRefundInput, options?: Parameters<typeof customFetch>[1]): Promise<InvoiceRefundResult> => {
-
-  return customFetch<InvoiceRefundResult>(getRecordInvoiceRefundUrl(id),
+    return headers;
+  };
+return customFetch<OperationRecord>(getCreateReservationUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(invoiceRefundInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
   }
 );}
 
@@ -4509,13 +5271,13 @@ export const recordInvoiceRefund = async (id: string,
 
 
 
-export const getRecordInvoiceRefundMutationKey = () => ['recordInvoiceRefund'] as const;
+export const getCreateReservationMutationKey = () => ['createReservation'] as const;
 
-export const getRecordInvoiceRefundMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordInvoiceRefund>>, TError,RecordInvoiceRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof recordInvoiceRefund>>, TError,RecordInvoiceRefundMutationVariables, TContext> => {
+export const getCreateReservationMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReservation>>, TError,CreateReservationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createReservation>>, TError,CreateReservationMutationVariables, TContext> => {
 
-const mutationKey = getRecordInvoiceRefundMutationKey();
+const mutationKey = getCreateReservationMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -4525,10 +5287,200 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordInvoiceRefund>>, RecordInvoiceRefundMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createReservation>>, CreateReservationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createReservation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateReservationMutationResult = NonNullable<Awaited<ReturnType<typeof createReservation>>>
+    export type CreateReservationMutationBody = BodyType<OperationInput>
+    export type CreateReservationMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ConflictResponse>
+    export type CreateReservationMutationVariables = {data: BodyType<OperationInput>}
+
+    /**
+ * @summary Atomically reserve a priced port for a limited time
+ */
+export const useCreateReservation = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReservation>>, TError,CreateReservationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createReservation>>,
+        TError,
+        CreateReservationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateReservationMutationOptions(options), queryClient);
+    }
+
+export const getListOrdersUrl = () => {
+
+
+
+
+  return `/api/orders`
+}
+
+/**
+ * @summary List workflow orders in the active workspace
+ */
+export const listOrders = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
+
+  return customFetch<OperationRecord[]>(getListOrdersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrdersQueryKey = () => {
+    return [
+    `/api/orders`
+    ] as const;
+    }
+
+
+export const getListOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrdersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrders>>> = ({ signal }) => listOrders({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listOrders>>>
+export type ListOrdersQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List workflow orders in the active workspace
+ */
+
+export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOrdersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDispatchOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}/dispatch`
+}
+
+/**
+ * @summary Assign a field technician and reveal the exact service location
+ */
+export const dispatchOrder = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getDispatchOrderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getDispatchOrderMutationKey = () => ['dispatchOrder'] as const;
+
+export const getDispatchOrderMutationOptions = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dispatchOrder>>, TError,DispatchOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof dispatchOrder>>, TError,DispatchOrderMutationVariables, TContext> => {
+
+const mutationKey = getDispatchOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof dispatchOrder>>, DispatchOrderMutationVariables> = (props) => {
           const {id,data} = props ?? {};
 
-          return  recordInvoiceRefund(id,data,requestOptions)
+          return  dispatchOrder(id,data,requestOptions)
         }
 
 
@@ -4538,37 +5490,217 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type RecordInvoiceRefundMutationResult = NonNullable<Awaited<ReturnType<typeof recordInvoiceRefund>>>
-    export type RecordInvoiceRefundMutationBody = BodyType<InvoiceRefundInput>
-    export type RecordInvoiceRefundMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
-    export type RecordInvoiceRefundMutationVariables = {id: string;data: BodyType<InvoiceRefundInput>}
+    export type DispatchOrderMutationResult = NonNullable<Awaited<ReturnType<typeof dispatchOrder>>>
+    export type DispatchOrderMutationBody = BodyType<OperationInput>
+    export type DispatchOrderMutationError = ErrorType<ForbiddenResponse | NotFoundResponse>
+    export type DispatchOrderMutationVariables = {id: string;data: BodyType<OperationInput>}
 
-    /** @summary Record a manual invoice refund without erasing payment history */
-export const useRecordInvoiceRefund = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordInvoiceRefund>>, TError,RecordInvoiceRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /**
+ * @summary Assign a field technician and reveal the exact service location
+ */
+export const useDispatchOrder = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dispatchOrder>>, TError,DispatchOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof recordInvoiceRefund>>,
+        Awaited<ReturnType<typeof dispatchOrder>>,
         TError,
-        RecordInvoiceRefundMutationVariables,
+        DispatchOrderMutationVariables,
         TContext
       > => {
-      return useMutation(getRecordInvoiceRefundMutationOptions(options), queryClient);
+      return useMutation(getDispatchOrderMutationOptions(options), queryClient);
     }
 
-export const getListProviderFeeExportPresetsUrl = () => {
+export const getReviewOrderHandoverUrl = (id: string,) => {
 
 
 
 
-  return `/api/admin/provider-fees/presets`
+  return `/api/orders/${id}/handover`
 }
 
 /**
- * @summary List saved provider fee export filter presets
+ * @summary Accept installation handover or request rework
  */
-export const listProviderFeeExportPresets = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset[]> => {
+export const reviewOrderHandover = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
 
-  return customFetch<ProviderFeeExportPreset[]>(getListProviderFeeExportPresetsUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getReviewOrderHandoverUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getReviewOrderHandoverMutationKey = () => ['reviewOrderHandover'] as const;
+
+export const getReviewOrderHandoverMutationOptions = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewOrderHandover>>, TError,ReviewOrderHandoverMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewOrderHandover>>, TError,ReviewOrderHandoverMutationVariables, TContext> => {
+
+const mutationKey = getReviewOrderHandoverMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewOrderHandover>>, ReviewOrderHandoverMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewOrderHandover(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewOrderHandoverMutationResult = NonNullable<Awaited<ReturnType<typeof reviewOrderHandover>>>
+    export type ReviewOrderHandoverMutationBody = BodyType<OperationInput>
+    export type ReviewOrderHandoverMutationError = ErrorType<ForbiddenResponse | NotFoundResponse>
+    export type ReviewOrderHandoverMutationVariables = {id: string;data: BodyType<OperationInput>}
+
+    /**
+ * @summary Accept installation handover or request rework
+ */
+export const useReviewOrderHandover = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewOrderHandover>>, TError,ReviewOrderHandoverMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewOrderHandover>>,
+        TError,
+        ReviewOrderHandoverMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewOrderHandoverMutationOptions(options), queryClient);
+    }
+
+export const getProvisionOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}/provision`
+}
+
+/**
+ * @summary Queue OLT provisioning or create a manual NOC task
+ */
+export const provisionOrder = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getProvisionOrderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getProvisionOrderMutationKey = () => ['provisionOrder'] as const;
+
+export const getProvisionOrderMutationOptions = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof provisionOrder>>, TError,ProvisionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof provisionOrder>>, TError,ProvisionOrderMutationVariables, TContext> => {
+
+const mutationKey = getProvisionOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof provisionOrder>>, ProvisionOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  provisionOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProvisionOrderMutationResult = NonNullable<Awaited<ReturnType<typeof provisionOrder>>>
+    export type ProvisionOrderMutationBody = BodyType<OperationInput>
+    export type ProvisionOrderMutationError = ErrorType<ForbiddenResponse | NotFoundResponse>
+    export type ProvisionOrderMutationVariables = {id: string;data: BodyType<OperationInput>}
+
+    /**
+ * @summary Queue OLT provisioning or create a manual NOC task
+ */
+export const useProvisionOrder = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof provisionOrder>>, TError,ProvisionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof provisionOrder>>,
+        TError,
+        ProvisionOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProvisionOrderMutationOptions(options), queryClient);
+    }
+
+export const getListFieldWorkOrdersUrl = () => {
+
+
+
+
+  return `/api/field/work-orders`
+}
+
+/**
+ * @summary List work orders assigned to the signed-in technician
+ */
+export const listFieldWorkOrders = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
+
+  return customFetch<OperationRecord[]>(getListFieldWorkOrdersUrl(),
   {
     ...options,
     method: 'GET'
@@ -4581,72 +5713,71 @@ export const listProviderFeeExportPresets = async ( options?: Parameters<typeof 
 
 
 
-export const getListProviderFeeExportPresetsQueryKey = () => {
-    const queryKey = [
-    `/api/admin/provider-fees/presets`
+export const getListFieldWorkOrdersQueryKey = () => {
+    return [
+    `/api/field/work-orders`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, ErrorType<UnauthorizedResponse | ForbiddenResponse>>;
     }
 
 
-export const getListProviderFeeExportPresetsQueryOptions = <TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListFieldWorkOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listFieldWorkOrders>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFieldWorkOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListProviderFeeExportPresetsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListFieldWorkOrdersQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProviderFeeExportPresets>>> = ({ signal }) => listProviderFeeExportPresets({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFieldWorkOrders>>> = ({ signal }) => listFieldWorkOrders({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFieldWorkOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ListProviderFeeExportPresetsQueryResult = NonNullable<Awaited<ReturnType<typeof listProviderFeeExportPresets>>>
-export type ListProviderFeeExportPresetsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+export type ListFieldWorkOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listFieldWorkOrders>>>
+export type ListFieldWorkOrdersQueryError = ErrorType<UnauthorizedResponse>
 
 
-/** @summary List saved provider fee export filter presets */
-export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>> & Pick<
+export function useListFieldWorkOrders<TData = Awaited<ReturnType<typeof listFieldWorkOrders>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFieldWorkOrders>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listProviderFeeExportPresets>>,
+          Awaited<ReturnType<typeof listFieldWorkOrders>>,
           TError,
-          Awaited<ReturnType<typeof listProviderFeeExportPresets>>
+          Awaited<ReturnType<typeof listFieldWorkOrders>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> }
-/** @summary List saved provider fee export filter presets */
-export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListFieldWorkOrders<TData = Awaited<ReturnType<typeof listFieldWorkOrders>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFieldWorkOrders>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listProviderFeeExportPresets>>,
+          Awaited<ReturnType<typeof listFieldWorkOrders>>,
           TError,
-          Awaited<ReturnType<typeof listProviderFeeExportPresets>>
+          Awaited<ReturnType<typeof listFieldWorkOrders>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> }
-/** @summary List saved provider fee export filter presets */
-export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListFieldWorkOrders<TData = Awaited<ReturnType<typeof listFieldWorkOrders>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFieldWorkOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> }
-/** @summary List saved provider fee export filter presets */
-export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List work orders assigned to the signed-in technician
+ */
+
+export function useListFieldWorkOrders<TData = Awaited<ReturnType<typeof listFieldWorkOrders>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFieldWorkOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListProviderFeeExportPresetsQueryOptions(options)
+  const queryOptions = getListFieldWorkOrdersQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProviderFeeExportPresets>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4657,25 +5788,40 @@ export function useListProviderFeeExportPresets<TData = Awaited<ReturnType<typeo
 
 
 
-export const getCreateProviderFeeExportPresetUrl = () => {
+export const getSubmitInstallationProofUrl = (id: string,) => {
 
 
 
 
-  return `/api/admin/provider-fees/presets`
+  return `/api/field/work-orders/${id}/proofs`
 }
 
 /**
- * @summary Create a saved provider fee export filter preset
+ * @summary Save installation photo metadata and optical readings
  */
-export const createProviderFeeExportPreset = async (providerFeeExportPresetInput: ProviderFeeExportPresetInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset> => {
+export const submitInstallationProof = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
 
-  return customFetch<ProviderFeeExportPreset>(getCreateProviderFeeExportPresetUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getSubmitInstallationProofUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(providerFeeExportPresetInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
   }
 );}
 
@@ -4683,13 +5829,13 @@ export const createProviderFeeExportPreset = async (providerFeeExportPresetInput
 
 
 
-export const getCreateProviderFeeExportPresetMutationKey = () => ['createProviderFeeExportPreset'] as const;
+export const getSubmitInstallationProofMutationKey = () => ['submitInstallationProof'] as const;
 
-export const getCreateProviderFeeExportPresetMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext> => {
+export const getSubmitInstallationProofMutationOptions = <TError = ErrorType<ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitInstallationProof>>, TError,SubmitInstallationProofMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitInstallationProof>>, TError,SubmitInstallationProofMutationVariables, TContext> => {
 
-const mutationKey = getCreateProviderFeeExportPresetMutationKey();
+const mutationKey = getSubmitInstallationProofMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -4699,10 +5845,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, CreateProviderFeeExportPresetMutationVariables> = (props) => {
-          const {data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitInstallationProof>>, SubmitInstallationProofMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
 
-          return  createProviderFeeExportPreset(data,requestOptions)
+          return  submitInstallationProof(id,data,requestOptions)
         }
 
 
@@ -4712,43 +5858,1460 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CreateProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof createProviderFeeExportPreset>>>
-    export type CreateProviderFeeExportPresetMutationBody = BodyType<ProviderFeeExportPresetInput>
-    export type CreateProviderFeeExportPresetMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
-    export type CreateProviderFeeExportPresetMutationVariables = {data: BodyType<ProviderFeeExportPresetInput>}
+    export type SubmitInstallationProofMutationResult = NonNullable<Awaited<ReturnType<typeof submitInstallationProof>>>
+    export type SubmitInstallationProofMutationBody = BodyType<OperationInput>
+    export type SubmitInstallationProofMutationError = ErrorType<ForbiddenResponse>
+    export type SubmitInstallationProofMutationVariables = {id: string;data: BodyType<OperationInput>}
 
-    /** @summary Create a saved provider fee export filter preset */
-export const useCreateProviderFeeExportPreset = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProviderFeeExportPreset>>, TError,CreateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /**
+ * @summary Save installation photo metadata and optical readings
+ */
+export const useSubmitInstallationProof = <TError = ErrorType<ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitInstallationProof>>, TError,SubmitInstallationProofMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createProviderFeeExportPreset>>,
+        Awaited<ReturnType<typeof submitInstallationProof>>,
         TError,
-        CreateProviderFeeExportPresetMutationVariables,
+        SubmitInstallationProofMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateProviderFeeExportPresetMutationOptions(options), queryClient);
+      return useMutation(getSubmitInstallationProofMutationOptions(options), queryClient);
     }
 
-export const getUpdateProviderFeeExportPresetUrl = (id: string,) => {
+export const getUploadFieldEvidenceUrl = (id: string,) => {
 
 
 
 
-  return `/api/admin/provider-fees/presets/${id}`
+  return `/api/field/work-orders/${id}/uploads`
 }
 
 /**
- * @summary Rename a saved provider fee export filter preset
+ * @summary Upload a field evidence image to Fibra's persistent file volume
  */
-export const updateProviderFeeExportPreset = async (id: string,
-    providerFeeExportPresetInput: ProviderFeeExportPresetInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeExportPreset> => {
+export const uploadFieldEvidence = async (id: string,
+    uploadFieldEvidenceBody: Blob, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
 
-  return customFetch<ProviderFeeExportPreset>(getUpdateProviderFeeExportPresetUrl(id),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getUploadFieldEvidenceUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'image/jpeg', ...getHeaders(options?.headers) },
+    body: uploadFieldEvidenceBody
+  }
+);}
+
+
+
+
+
+export const getUploadFieldEvidenceMutationKey = () => ['uploadFieldEvidence'] as const;
+
+export const getUploadFieldEvidenceMutationOptions = <TError = ErrorType<ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadFieldEvidence>>, TError,UploadFieldEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadFieldEvidence>>, TError,UploadFieldEvidenceMutationVariables, TContext> => {
+
+const mutationKey = getUploadFieldEvidenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadFieldEvidence>>, UploadFieldEvidenceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadFieldEvidence(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadFieldEvidenceMutationResult = NonNullable<Awaited<ReturnType<typeof uploadFieldEvidence>>>
+    export type UploadFieldEvidenceMutationBody = BodyType<Blob>
+    export type UploadFieldEvidenceMutationError = ErrorType<ForbiddenResponse>
+    export type UploadFieldEvidenceMutationVariables = {id: string;data: BodyType<Blob>}
+
+    /**
+ * @summary Upload a field evidence image to Fibra's persistent file volume
+ */
+export const useUploadFieldEvidence = <TError = ErrorType<ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadFieldEvidence>>, TError,UploadFieldEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadFieldEvidence>>,
+        TError,
+        UploadFieldEvidenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadFieldEvidenceMutationOptions(options), queryClient);
+    }
+
+export const getReportFieldExceptionUrl = (id: string,) => {
+
+
+
+
+  return `/api/field/work-orders/${id}/exceptions`
+}
+
+/**
+ * @summary Report a site exception and pause field SLA time
+ */
+export const reportFieldException = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getReportFieldExceptionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getReportFieldExceptionMutationKey = () => ['reportFieldException'] as const;
+
+export const getReportFieldExceptionMutationOptions = <TError = ErrorType<ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportFieldException>>, TError,ReportFieldExceptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reportFieldException>>, TError,ReportFieldExceptionMutationVariables, TContext> => {
+
+const mutationKey = getReportFieldExceptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reportFieldException>>, ReportFieldExceptionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reportFieldException(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReportFieldExceptionMutationResult = NonNullable<Awaited<ReturnType<typeof reportFieldException>>>
+    export type ReportFieldExceptionMutationBody = BodyType<OperationInput>
+    export type ReportFieldExceptionMutationError = ErrorType<ForbiddenResponse>
+    export type ReportFieldExceptionMutationVariables = {id: string;data: BodyType<OperationInput>}
+
+    /**
+ * @summary Report a site exception and pause field SLA time
+ */
+export const useReportFieldException = <TError = ErrorType<ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportFieldException>>, TError,ReportFieldExceptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reportFieldException>>,
+        TError,
+        ReportFieldExceptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReportFieldExceptionMutationOptions(options), queryClient);
+    }
+
+export const getGetFieldEvidenceUrl = (key: string,) => {
+
+
+
+
+  return `/api/field/uploads/${key}`
+}
+
+/**
+ * @summary Retrieve an installation image after verifying order access
+ */
+export const getFieldEvidence = async (key: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetFieldEvidenceUrl(key),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFieldEvidenceQueryKey = (key: string,) => {
+    return [
+    `/api/field/uploads/${key}`
+    ] as const;
+    }
+
+
+export const getGetFieldEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof getFieldEvidence>>, TError = ErrorType<ForbiddenResponse | NotFoundResponse>>(key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFieldEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFieldEvidenceQueryKey(key);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFieldEvidence>>> = ({ signal }) => getFieldEvidence(key, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFieldEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFieldEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof getFieldEvidence>>>
+export type GetFieldEvidenceQueryError = ErrorType<ForbiddenResponse | NotFoundResponse>
+
+
+export function useGetFieldEvidence<TData = Awaited<ReturnType<typeof getFieldEvidence>>, TError = ErrorType<ForbiddenResponse | NotFoundResponse>>(
+ key: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFieldEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFieldEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof getFieldEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFieldEvidence<TData = Awaited<ReturnType<typeof getFieldEvidence>>, TError = ErrorType<ForbiddenResponse | NotFoundResponse>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFieldEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFieldEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof getFieldEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFieldEvidence<TData = Awaited<ReturnType<typeof getFieldEvidence>>, TError = ErrorType<ForbiddenResponse | NotFoundResponse>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFieldEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Retrieve an installation image after verifying order access
+ */
+
+export function useGetFieldEvidence<TData = Awaited<ReturnType<typeof getFieldEvidence>>, TError = ErrorType<ForbiddenResponse | NotFoundResponse>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFieldEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFieldEvidenceQueryOptions(key,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListTicketsUrl = () => {
+
+
+
+
+  return `/api/tickets`
+}
+
+/**
+ * @summary List circuit tickets visible to the active workspace
+ */
+export const listTickets = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
+
+  return customFetch<OperationRecord[]>(getListTicketsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTicketsQueryKey = () => {
+    return [
+    `/api/tickets`
+    ] as const;
+    }
+
+
+export const getListTicketsQueryOptions = <TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTicketsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTickets>>> = ({ signal }) => listTickets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof listTickets>>>
+export type ListTicketsQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTickets>>,
+          TError,
+          Awaited<ReturnType<typeof listTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTickets>>,
+          TError,
+          Awaited<ReturnType<typeof listTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List circuit tickets visible to the active workspace
+ */
+
+export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListTicketsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateTicketUrl = () => {
+
+
+
+
+  return `/api/tickets`
+}
+
+/**
+ * @summary Open a ticket against an active circuit
+ */
+export const createTicket = async (operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getCreateTicketUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateTicketMutationKey = () => ['createTicket'] as const;
+
+export const getCreateTicketMutationOptions = <TError = ErrorType<BadRequestResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTicket>>, TError,CreateTicketMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTicket>>, TError,CreateTicketMutationVariables, TContext> => {
+
+const mutationKey = getCreateTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTicket>>, CreateTicketMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createTicket(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTicketMutationResult = NonNullable<Awaited<ReturnType<typeof createTicket>>>
+    export type CreateTicketMutationBody = BodyType<OperationInput>
+    export type CreateTicketMutationError = ErrorType<BadRequestResponse>
+    export type CreateTicketMutationVariables = {data: BodyType<OperationInput>}
+
+    /**
+ * @summary Open a ticket against an active circuit
+ */
+export const useCreateTicket = <TError = ErrorType<BadRequestResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTicket>>, TError,CreateTicketMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createTicket>>,
+        TError,
+        CreateTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateTicketMutationOptions(options), queryClient);
+    }
+
+export const getGetWalletUrl = () => {
+
+
+
+
+  return `/api/wallet`
+}
+
+/**
+ * @summary Read prepaid wallet balance and append-only ledger
+ */
+export const getWallet = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+  return customFetch<OperationRecord>(getGetWalletUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWalletQueryKey = () => {
+    return [
+    `/api/wallet`
+    ] as const;
+    }
+
+
+export const getGetWalletQueryOptions = <TData = Awaited<ReturnType<typeof getWallet>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWalletQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWallet>>> = ({ signal }) => getWallet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWalletQueryResult = NonNullable<Awaited<ReturnType<typeof getWallet>>>
+export type GetWalletQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useGetWallet<TData = Awaited<ReturnType<typeof getWallet>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWallet>>,
+          TError,
+          Awaited<ReturnType<typeof getWallet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWallet<TData = Awaited<ReturnType<typeof getWallet>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWallet>>,
+          TError,
+          Awaited<ReturnType<typeof getWallet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWallet<TData = Awaited<ReturnType<typeof getWallet>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read prepaid wallet balance and append-only ledger
+ */
+
+export function useGetWallet<TData = Awaited<ReturnType<typeof getWallet>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWalletQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateWalletTopupUrl = () => {
+
+
+
+
+  return `/api/wallet/topups`
+}
+
+/**
+ * @summary Submit a bank transfer for wallet credit review
+ */
+export const createWalletTopup = async (operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getCreateWalletTopupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateWalletTopupMutationKey = () => ['createWalletTopup'] as const;
+
+export const getCreateWalletTopupMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWalletTopup>>, TError,CreateWalletTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWalletTopup>>, TError,CreateWalletTopupMutationVariables, TContext> => {
+
+const mutationKey = getCreateWalletTopupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWalletTopup>>, CreateWalletTopupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWalletTopup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWalletTopupMutationResult = NonNullable<Awaited<ReturnType<typeof createWalletTopup>>>
+    export type CreateWalletTopupMutationBody = BodyType<OperationInput>
+    export type CreateWalletTopupMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type CreateWalletTopupMutationVariables = {data: BodyType<OperationInput>}
+
+    /**
+ * @summary Submit a bank transfer for wallet credit review
+ */
+export const useCreateWalletTopup = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWalletTopup>>, TError,CreateWalletTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createWalletTopup>>,
+        TError,
+        CreateWalletTopupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateWalletTopupMutationOptions(options), queryClient);
+    }
+
+export const getGetProviderSettingsUrl = () => {
+
+
+
+
+  return `/api/provider/settings`
+}
+
+/**
+ * @summary Read drop limits, reservation TTL, and NOC mode
+ */
+export const getProviderSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+  return customFetch<OperationRecord>(getGetProviderSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProviderSettingsQueryKey = () => {
+    return [
+    `/api/provider/settings`
+    ] as const;
+    }
+
+
+export const getGetProviderSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProviderSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProviderSettings>>> = ({ signal }) => getProviderSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProviderSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getProviderSettings>>>
+export type GetProviderSettingsQueryError = ErrorType<unknown>
+
+
+export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviderSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getProviderSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviderSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getProviderSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read drop limits, reservation TTL, and NOC mode
+ */
+
+export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProviderSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateProviderSettingsUrl = () => {
+
+
+
+
+  return `/api/provider/settings`
+}
+
+/**
+ * @summary Update provider capacity and provisioning preferences
+ */
+export const updateProviderSettings = async (operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getUpdateProviderSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateProviderSettingsMutationKey = () => ['updateProviderSettings'] as const;
+
+export const getUpdateProviderSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderSettings>>, TError,UpdateProviderSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProviderSettings>>, TError,UpdateProviderSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProviderSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProviderSettings>>, UpdateProviderSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateProviderSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProviderSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateProviderSettings>>>
+    export type UpdateProviderSettingsMutationBody = BodyType<OperationInput>
+    export type UpdateProviderSettingsMutationError = ErrorType<unknown>
+    export type UpdateProviderSettingsMutationVariables = {data: BodyType<OperationInput>}
+
+    /**
+ * @summary Update provider capacity and provisioning preferences
+ */
+export const useUpdateProviderSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderSettings>>, TError,UpdateProviderSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProviderSettings>>,
+        TError,
+        UpdateProviderSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProviderSettingsMutationOptions(options), queryClient);
+    }
+
+export const getListProviderSettlementsUrl = () => {
+
+
+
+
+  return `/api/provider/settlements`
+}
+
+/**
+ * @summary List provider settlements with their contributing paid invoices
+ */
+export const listProviderSettlements = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderSettlement[]> => {
+
+  return customFetch<ProviderSettlement[]>(getListProviderSettlementsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProviderSettlementsQueryKey = () => {
+    return [
+    `/api/provider/settlements`
+    ] as const;
+    }
+
+
+export const getListProviderSettlementsQueryOptions = <TData = Awaited<ReturnType<typeof listProviderSettlements>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderSettlements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProviderSettlementsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProviderSettlements>>> = ({ signal }) => listProviderSettlements({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProviderSettlements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProviderSettlementsQueryResult = NonNullable<Awaited<ReturnType<typeof listProviderSettlements>>>
+export type ListProviderSettlementsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListProviderSettlements<TData = Awaited<ReturnType<typeof listProviderSettlements>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderSettlements>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProviderSettlements>>,
+          TError,
+          Awaited<ReturnType<typeof listProviderSettlements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProviderSettlements<TData = Awaited<ReturnType<typeof listProviderSettlements>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderSettlements>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProviderSettlements>>,
+          TError,
+          Awaited<ReturnType<typeof listProviderSettlements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProviderSettlements<TData = Awaited<ReturnType<typeof listProviderSettlements>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderSettlements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List provider settlements with their contributing paid invoices
+ */
+
+export function useListProviderSettlements<TData = Awaited<ReturnType<typeof listProviderSettlements>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderSettlements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProviderSettlementsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListProviderFeeReceivablesUrl = () => {
+
+
+
+
+  return `/api/provider/fee-receivables`
+}
+
+/**
+ * @summary List commissions owed by this provider for confirmed direct invoices
+ */
+export const listProviderFeeReceivables = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
+
+  return customFetch<OperationRecord[]>(getListProviderFeeReceivablesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProviderFeeReceivablesQueryKey = () => {
+    return [
+    `/api/provider/fee-receivables`
+    ] as const;
+    }
+
+
+export const getListProviderFeeReceivablesQueryOptions = <TData = Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProviderFeeReceivablesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProviderFeeReceivables>>> = ({ signal }) => listProviderFeeReceivables({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProviderFeeReceivablesQueryResult = NonNullable<Awaited<ReturnType<typeof listProviderFeeReceivables>>>
+export type ListProviderFeeReceivablesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListProviderFeeReceivables<TData = Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProviderFeeReceivables>>,
+          TError,
+          Awaited<ReturnType<typeof listProviderFeeReceivables>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProviderFeeReceivables<TData = Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProviderFeeReceivables>>,
+          TError,
+          Awaited<ReturnType<typeof listProviderFeeReceivables>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProviderFeeReceivables<TData = Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List commissions owed by this provider for confirmed direct invoices
+ */
+
+export function useListProviderFeeReceivables<TData = Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProviderFeeReceivables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProviderFeeReceivablesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitProviderFeePaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/provider/fee-receivables/${id}/payments`
+}
+
+/**
+ * @summary Record a provider commission transfer reference for review
+ */
+export const submitProviderFeePayment = async (id: string,
+    bankTransferClaimInput: BankTransferClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getSubmitProviderFeePaymentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bankTransferClaimInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitProviderFeePaymentMutationKey = () => ['submitProviderFeePayment'] as const;
+
+export const getSubmitProviderFeePaymentMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitProviderFeePayment>>, TError,SubmitProviderFeePaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitProviderFeePayment>>, TError,SubmitProviderFeePaymentMutationVariables, TContext> => {
+
+const mutationKey = getSubmitProviderFeePaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitProviderFeePayment>>, SubmitProviderFeePaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  submitProviderFeePayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitProviderFeePaymentMutationResult = NonNullable<Awaited<ReturnType<typeof submitProviderFeePayment>>>
+    export type SubmitProviderFeePaymentMutationBody = BodyType<BankTransferClaimInput>
+    export type SubmitProviderFeePaymentMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type SubmitProviderFeePaymentMutationVariables = {id: string;data: BodyType<BankTransferClaimInput>}
+
+    /**
+ * @summary Record a provider commission transfer reference for review
+ */
+export const useSubmitProviderFeePayment = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitProviderFeePayment>>, TError,SubmitProviderFeePaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitProviderFeePayment>>,
+        TError,
+        SubmitProviderFeePaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitProviderFeePaymentMutationOptions(options), queryClient);
+    }
+
+export const getPayProviderFeeWithWalletUrl = (id: string,) => {
+
+
+
+
+  return `/api/provider/fee-receivables/${id}/wallet-payment`
+}
+
+/**
+ * @summary Pay an outstanding Fibra provider fee from wallet credit
+ */
+export const payProviderFeeWithWallet = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+  return customFetch<OperationRecord>(getPayProviderFeeWithWalletUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPayProviderFeeWithWalletMutationKey = () => ['payProviderFeeWithWallet'] as const;
+
+export const getPayProviderFeeWithWalletMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payProviderFeeWithWallet>>, TError,PayProviderFeeWithWalletMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof payProviderFeeWithWallet>>, TError,PayProviderFeeWithWalletMutationVariables, TContext> => {
+
+const mutationKey = getPayProviderFeeWithWalletMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payProviderFeeWithWallet>>, PayProviderFeeWithWalletMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  payProviderFeeWithWallet(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PayProviderFeeWithWalletMutationResult = NonNullable<Awaited<ReturnType<typeof payProviderFeeWithWallet>>>
+
+    export type PayProviderFeeWithWalletMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type PayProviderFeeWithWalletMutationVariables = {id: string}
+
+    /**
+ * @summary Pay an outstanding Fibra provider fee from wallet credit
+ */
+export const usePayProviderFeeWithWallet = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payProviderFeeWithWallet>>, TError,PayProviderFeeWithWalletMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof payProviderFeeWithWallet>>,
+        TError,
+        PayProviderFeeWithWalletMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPayProviderFeeWithWalletMutationOptions(options), queryClient);
+    }
+
+export const getSubmitProviderFeeDisputeUrl = (id: string,) => {
+
+
+
+
+  return `/api/provider/fee-receivables/${id}/disputes`
+}
+
+/**
+ * @summary Dispute an outstanding provider commission receivable
+ */
+export const submitProviderFeeDispute = async (id: string,
+    providerFeeDisputeInput: ProviderFeeDisputeInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getSubmitProviderFeeDisputeUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(providerFeeDisputeInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitProviderFeeDisputeMutationKey = () => ['submitProviderFeeDispute'] as const;
+
+export const getSubmitProviderFeeDisputeMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitProviderFeeDispute>>, TError,SubmitProviderFeeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitProviderFeeDispute>>, TError,SubmitProviderFeeDisputeMutationVariables, TContext> => {
+
+const mutationKey = getSubmitProviderFeeDisputeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitProviderFeeDispute>>, SubmitProviderFeeDisputeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  submitProviderFeeDispute(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitProviderFeeDisputeMutationResult = NonNullable<Awaited<ReturnType<typeof submitProviderFeeDispute>>>
+    export type SubmitProviderFeeDisputeMutationBody = BodyType<ProviderFeeDisputeInput>
+    export type SubmitProviderFeeDisputeMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type SubmitProviderFeeDisputeMutationVariables = {id: string;data: BodyType<ProviderFeeDisputeInput>}
+
+    /**
+ * @summary Dispute an outstanding provider commission receivable
+ */
+export const useSubmitProviderFeeDispute = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitProviderFeeDispute>>, TError,SubmitProviderFeeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitProviderFeeDispute>>,
+        TError,
+        SubmitProviderFeeDisputeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitProviderFeeDisputeMutationOptions(options), queryClient);
+    }
+
+export const getListKybProfilesUrl = () => {
+
+
+
+
+  return `/api/admin/kyb`
+}
+
+/**
+ * @summary Review submitted provider and ISP business profiles
+ */
+export const listKybProfiles = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
+
+  return customFetch<OperationRecord[]>(getListKybProfilesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListKybProfilesQueryKey = () => {
+    return [
+    `/api/admin/kyb`
+    ] as const;
+    }
+
+
+export const getListKybProfilesQueryOptions = <TData = Awaited<ReturnType<typeof listKybProfiles>>, TError = ErrorType<ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listKybProfiles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListKybProfilesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listKybProfiles>>> = ({ signal }) => listKybProfiles({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listKybProfiles>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListKybProfilesQueryResult = NonNullable<Awaited<ReturnType<typeof listKybProfiles>>>
+export type ListKybProfilesQueryError = ErrorType<ForbiddenResponse>
+
+
+export function useListKybProfiles<TData = Awaited<ReturnType<typeof listKybProfiles>>, TError = ErrorType<ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listKybProfiles>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listKybProfiles>>,
+          TError,
+          Awaited<ReturnType<typeof listKybProfiles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListKybProfiles<TData = Awaited<ReturnType<typeof listKybProfiles>>, TError = ErrorType<ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listKybProfiles>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listKybProfiles>>,
+          TError,
+          Awaited<ReturnType<typeof listKybProfiles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListKybProfiles<TData = Awaited<ReturnType<typeof listKybProfiles>>, TError = ErrorType<ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listKybProfiles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Review submitted provider and ISP business profiles
+ */
+
+export function useListKybProfiles<TData = Awaited<ReturnType<typeof listKybProfiles>>, TError = ErrorType<ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listKybProfiles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListKybProfilesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReviewKybProfileUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/kyb/${id}`
+}
+
+/**
+ * @summary Approve or reject a business profile
+ */
+export const reviewKybProfile = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getReviewKybProfileUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(providerFeeExportPresetInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
   }
 );}
 
@@ -4756,13 +7319,13 @@ export const updateProviderFeeExportPreset = async (id: string,
 
 
 
-export const getUpdateProviderFeeExportPresetMutationKey = () => ['updateProviderFeeExportPreset'] as const;
+export const getReviewKybProfileMutationKey = () => ['reviewKybProfile'] as const;
 
-export const getUpdateProviderFeeExportPresetMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext> => {
+export const getReviewKybProfileMutationOptions = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewKybProfile>>, TError,ReviewKybProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewKybProfile>>, TError,ReviewKybProfileMutationVariables, TContext> => {
 
-const mutationKey = getUpdateProviderFeeExportPresetMutationKey();
+const mutationKey = getReviewKybProfileMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -4772,10 +7335,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, UpdateProviderFeeExportPresetMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewKybProfile>>, ReviewKybProfileMutationVariables> = (props) => {
           const {id,data} = props ?? {};
 
-          return  updateProviderFeeExportPreset(id,data,requestOptions)
+          return  reviewKybProfile(id,data,requestOptions)
         }
 
 
@@ -4785,40 +7348,42 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type UpdateProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>>
-    export type UpdateProviderFeeExportPresetMutationBody = BodyType<ProviderFeeExportPresetInput>
-    export type UpdateProviderFeeExportPresetMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type UpdateProviderFeeExportPresetMutationVariables = {id: string;data: BodyType<ProviderFeeExportPresetInput>}
+    export type ReviewKybProfileMutationResult = NonNullable<Awaited<ReturnType<typeof reviewKybProfile>>>
+    export type ReviewKybProfileMutationBody = BodyType<OperationInput>
+    export type ReviewKybProfileMutationError = ErrorType<ForbiddenResponse | NotFoundResponse>
+    export type ReviewKybProfileMutationVariables = {id: string;data: BodyType<OperationInput>}
 
-    /** @summary Rename a saved provider fee export filter preset */
-export const useUpdateProviderFeeExportPreset = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProviderFeeExportPreset>>, TError,UpdateProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /**
+ * @summary Approve or reject a business profile
+ */
+export const useReviewKybProfile = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewKybProfile>>, TError,ReviewKybProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateProviderFeeExportPreset>>,
+        Awaited<ReturnType<typeof reviewKybProfile>>,
         TError,
-        UpdateProviderFeeExportPresetMutationVariables,
+        ReviewKybProfileMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateProviderFeeExportPresetMutationOptions(options), queryClient);
+      return useMutation(getReviewKybProfileMutationOptions(options), queryClient);
     }
 
-export const getDeleteProviderFeeExportPresetUrl = (id: string,) => {
+export const getListAdminSettlementsUrl = () => {
 
 
 
 
-  return `/api/admin/provider-fees/presets/${id}`
+  return `/api/admin/settlements`
 }
 
 /**
- * @summary Remove a saved provider fee export filter preset
+ * @summary Review pending supplier clearing statements
  */
-export const deleteProviderFeeExportPreset = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+export const listAdminSettlements = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
 
-  return customFetch<void>(getDeleteProviderFeeExportPresetUrl(id),
+  return customFetch<OperationRecord[]>(getListAdminSettlementsUrl(),
   {
     ...options,
-    method: 'DELETE'
+    method: 'GET'
 
 
   }
@@ -4828,72 +7393,115 @@ export const deleteProviderFeeExportPreset = async (id: string, options?: Parame
 
 
 
-export const getDeleteProviderFeeExportPresetMutationKey = () => ['deleteProviderFeeExportPreset'] as const;
-
-export const getDeleteProviderFeeExportPresetMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext> => {
-
-const mutationKey = getDeleteProviderFeeExportPresetMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, DeleteProviderFeeExportPresetMutationVariables> = (props) => {
-          const {id} = props ?? {};
-
-          return  deleteProviderFeeExportPreset(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DeleteProviderFeeExportPresetMutationResult = NonNullable<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>>
-
-    export type DeleteProviderFeeExportPresetMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
-    export type DeleteProviderFeeExportPresetMutationVariables = {id: string}
-
-    /** @summary Remove a saved provider fee export filter preset */
-export const useDeleteProviderFeeExportPreset = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>, TError,DeleteProviderFeeExportPresetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof deleteProviderFeeExportPreset>>,
-        TError,
-        DeleteProviderFeeExportPresetMutationVariables,
-        TContext
-      > => {
-      return useMutation(getDeleteProviderFeeExportPresetMutationOptions(options), queryClient);
+export const getListAdminSettlementsQueryKey = () => {
+    return [
+    `/api/admin/settlements`
+    ] as const;
     }
 
-export const getResolveProviderFeeDisputeUrl = (id: string,) => {
+
+export const getListAdminSettlementsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminSettlements>>, TError = ErrorType<ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSettlements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminSettlementsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminSettlements>>> = ({ signal }) => listAdminSettlements({ signal, ...requestOptions });
 
 
 
 
-  return `/api/admin/provider-fees/disputes/${id}/resolve`
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminSettlements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminSettlementsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminSettlements>>>
+export type ListAdminSettlementsQueryError = ErrorType<ForbiddenResponse>
+
+
+export function useListAdminSettlements<TData = Awaited<ReturnType<typeof listAdminSettlements>>, TError = ErrorType<ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSettlements>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminSettlements>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminSettlements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminSettlements<TData = Awaited<ReturnType<typeof listAdminSettlements>>, TError = ErrorType<ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSettlements>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminSettlements>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminSettlements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminSettlements<TData = Awaited<ReturnType<typeof listAdminSettlements>>, TError = ErrorType<ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSettlements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Review pending supplier clearing statements
+ */
+
+export function useListAdminSettlements<TData = Awaited<ReturnType<typeof listAdminSettlements>>, TError = ErrorType<ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSettlements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminSettlementsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReviewProviderFeePaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/provider-fee-payments/${id}/review`
 }
 
 /**
- * @summary Resolve a provider fee dispute (uphold or dismiss)
+ * @summary Confirm or reject a provider's commission transfer
  */
-export const resolveProviderFeeDispute = async (id: string,
-    providerFeeDisputeResolveInput: ProviderFeeDisputeResolveInput, options?: Parameters<typeof customFetch>[1]): Promise<ProviderFeeDisputeResolveResult> => {
+export const reviewProviderFeePayment = async (id: string,
+    bankTransferReviewInput: BankTransferReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
 
-  return customFetch<ProviderFeeDisputeResolveResult>(getResolveProviderFeeDisputeUrl(id),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getReviewProviderFeePaymentUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(providerFeeDisputeResolveInput)
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bankTransferReviewInput)
   }
 );}
 
@@ -4901,13 +7509,13 @@ export const resolveProviderFeeDispute = async (id: string,
 
 
 
-export const getResolveProviderFeeDisputeMutationKey = () => ['resolveProviderFeeDispute'] as const;
+export const getReviewProviderFeePaymentMutationKey = () => ['reviewProviderFeePayment'] as const;
 
-export const getResolveProviderFeeDisputeMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveProviderFeeDispute>>, TError,ResolveProviderFeeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof resolveProviderFeeDispute>>, TError,ResolveProviderFeeDisputeMutationVariables, TContext> => {
+export const getReviewProviderFeePaymentMutationOptions = <TError = ErrorType<BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProviderFeePayment>>, TError,ReviewProviderFeePaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewProviderFeePayment>>, TError,ReviewProviderFeePaymentMutationVariables, TContext> => {
 
-const mutationKey = getResolveProviderFeeDisputeMutationKey();
+const mutationKey = getReviewProviderFeePaymentMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -4917,10 +7525,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveProviderFeeDispute>>, ResolveProviderFeeDisputeMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewProviderFeePayment>>, ReviewProviderFeePaymentMutationVariables> = (props) => {
           const {id,data} = props ?? {};
 
-          return  resolveProviderFeeDispute(id,data,requestOptions)
+          return  reviewProviderFeePayment(id,data,requestOptions)
         }
 
 
@@ -4930,20 +7538,1059 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type ResolveProviderFeeDisputeMutationResult = NonNullable<Awaited<ReturnType<typeof resolveProviderFeeDispute>>>
-    export type ResolveProviderFeeDisputeMutationBody = BodyType<ProviderFeeDisputeResolveInput>
-    export type ResolveProviderFeeDisputeMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
-    export type ResolveProviderFeeDisputeMutationVariables = {id: string;data: BodyType<ProviderFeeDisputeResolveInput>}
+    export type ReviewProviderFeePaymentMutationResult = NonNullable<Awaited<ReturnType<typeof reviewProviderFeePayment>>>
+    export type ReviewProviderFeePaymentMutationBody = BodyType<BankTransferReviewInput>
+    export type ReviewProviderFeePaymentMutationError = ErrorType<BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type ReviewProviderFeePaymentMutationVariables = {id: string;data: BodyType<BankTransferReviewInput>}
 
-    /** @summary Resolve a provider fee dispute (uphold or dismiss) */
-export const useResolveProviderFeeDispute = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveProviderFeeDispute>>, TError,ResolveProviderFeeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /**
+ * @summary Confirm or reject a provider's commission transfer
+ */
+export const useReviewProviderFeePayment = <TError = ErrorType<BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProviderFeePayment>>, TError,ReviewProviderFeePaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof resolveProviderFeeDispute>>,
+        Awaited<ReturnType<typeof reviewProviderFeePayment>>,
         TError,
-        ResolveProviderFeeDisputeMutationVariables,
+        ReviewProviderFeePaymentMutationVariables,
         TContext
       > => {
-      return useMutation(getResolveProviderFeeDisputeMutationOptions(options), queryClient);
+      return useMutation(getReviewProviderFeePaymentMutationOptions(options), queryClient);
     }
+
+export const getReviewProviderFeeDisputeUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/provider-fee-disputes/${id}/review`
+}
+
+/**
+ * @summary Resolve a provider commission dispute
+ */
+export const reviewProviderFeeDispute = async (id: string,
+    providerFeeDisputeReviewInput: ProviderFeeDisputeReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getReviewProviderFeeDisputeUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(providerFeeDisputeReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewProviderFeeDisputeMutationKey = () => ['reviewProviderFeeDispute'] as const;
+
+export const getReviewProviderFeeDisputeMutationOptions = <TError = ErrorType<BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProviderFeeDispute>>, TError,ReviewProviderFeeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewProviderFeeDispute>>, TError,ReviewProviderFeeDisputeMutationVariables, TContext> => {
+
+const mutationKey = getReviewProviderFeeDisputeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewProviderFeeDispute>>, ReviewProviderFeeDisputeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewProviderFeeDispute(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewProviderFeeDisputeMutationResult = NonNullable<Awaited<ReturnType<typeof reviewProviderFeeDispute>>>
+    export type ReviewProviderFeeDisputeMutationBody = BodyType<ProviderFeeDisputeReviewInput>
+    export type ReviewProviderFeeDisputeMutationError = ErrorType<BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type ReviewProviderFeeDisputeMutationVariables = {id: string;data: BodyType<ProviderFeeDisputeReviewInput>}
+
+    /**
+ * @summary Resolve a provider commission dispute
+ */
+export const useReviewProviderFeeDispute = <TError = ErrorType<BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProviderFeeDispute>>, TError,ReviewProviderFeeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewProviderFeeDispute>>,
+        TError,
+        ReviewProviderFeeDisputeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewProviderFeeDisputeMutationOptions(options), queryClient);
+    }
+
+export const getGetPlatformPaymentSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/payment-settings`
+}
+
+/**
+ * @summary Read Fibra bank-transfer account details
+ */
+export const getPlatformPaymentSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaymentAccount> => {
+
+  return customFetch<PaymentAccount>(getGetPlatformPaymentSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformPaymentSettingsQueryKey = () => {
+    return [
+    `/api/admin/payment-settings`
+    ] as const;
+    }
+
+
+export const getGetPlatformPaymentSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformPaymentSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformPaymentSettings>>> = ({ signal }) => getPlatformPaymentSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformPaymentSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformPaymentSettings>>>
+export type GetPlatformPaymentSettingsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetPlatformPaymentSettings<TData = Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformPaymentSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformPaymentSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformPaymentSettings<TData = Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformPaymentSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformPaymentSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformPaymentSettings<TData = Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read Fibra bank-transfer account details
+ */
+
+export function useGetPlatformPaymentSettings<TData = Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformPaymentSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformPaymentSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdatePlatformPaymentSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/payment-settings`
+}
+
+/**
+ * @summary Configure Fibra bank-transfer account details
+ */
+export const updatePlatformPaymentSettings = async (paymentAccountInput: PaymentAccountInput, options?: Parameters<typeof customFetch>[1]): Promise<PaymentAccount> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PaymentAccount>(getUpdatePlatformPaymentSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(paymentAccountInput)
+  }
+);}
+
+
+
+
+
+export const getUpdatePlatformPaymentSettingsMutationKey = () => ['updatePlatformPaymentSettings'] as const;
+
+export const getUpdatePlatformPaymentSettingsMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlatformPaymentSettings>>, TError,UpdatePlatformPaymentSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePlatformPaymentSettings>>, TError,UpdatePlatformPaymentSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePlatformPaymentSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePlatformPaymentSettings>>, UpdatePlatformPaymentSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updatePlatformPaymentSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePlatformPaymentSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updatePlatformPaymentSettings>>>
+    export type UpdatePlatformPaymentSettingsMutationBody = BodyType<PaymentAccountInput>
+    export type UpdatePlatformPaymentSettingsMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type UpdatePlatformPaymentSettingsMutationVariables = {data: BodyType<PaymentAccountInput>}
+
+    /**
+ * @summary Configure Fibra bank-transfer account details
+ */
+export const useUpdatePlatformPaymentSettings = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlatformPaymentSettings>>, TError,UpdatePlatformPaymentSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePlatformPaymentSettings>>,
+        TError,
+        UpdatePlatformPaymentSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePlatformPaymentSettingsMutationOptions(options), queryClient);
+    }
+
+export const getReleaseSettlementUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/settlements/${id}/release`
+}
+
+/**
+ * @summary Mark a supplier bank transfer as reconciled and released
+ */
+export const releaseSettlement = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getReleaseSettlementUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getReleaseSettlementMutationKey = () => ['releaseSettlement'] as const;
+
+export const getReleaseSettlementMutationOptions = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof releaseSettlement>>, TError,ReleaseSettlementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof releaseSettlement>>, TError,ReleaseSettlementMutationVariables, TContext> => {
+
+const mutationKey = getReleaseSettlementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof releaseSettlement>>, ReleaseSettlementMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  releaseSettlement(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReleaseSettlementMutationResult = NonNullable<Awaited<ReturnType<typeof releaseSettlement>>>
+    export type ReleaseSettlementMutationBody = BodyType<OperationInput>
+    export type ReleaseSettlementMutationError = ErrorType<ForbiddenResponse | NotFoundResponse>
+    export type ReleaseSettlementMutationVariables = {id: string;data: BodyType<OperationInput>}
+
+    /**
+ * @summary Mark a supplier bank transfer as reconciled and released
+ */
+export const useReleaseSettlement = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof releaseSettlement>>, TError,ReleaseSettlementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof releaseSettlement>>,
+        TError,
+        ReleaseSettlementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReleaseSettlementMutationOptions(options), queryClient);
+    }
+
+export const getCreditIspWalletUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/wallets/${id}/credit`
+}
+
+/**
+ * @summary Record an externally confirmed ISP wallet top-up
+ */
+export const creditIspWallet = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getCreditIspWalletUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getCreditIspWalletMutationKey = () => ['creditIspWallet'] as const;
+
+export const getCreditIspWalletMutationOptions = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof creditIspWallet>>, TError,CreditIspWalletMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof creditIspWallet>>, TError,CreditIspWalletMutationVariables, TContext> => {
+
+const mutationKey = getCreditIspWalletMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof creditIspWallet>>, CreditIspWalletMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  creditIspWallet(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreditIspWalletMutationResult = NonNullable<Awaited<ReturnType<typeof creditIspWallet>>>
+    export type CreditIspWalletMutationBody = BodyType<OperationInput>
+    export type CreditIspWalletMutationError = ErrorType<ForbiddenResponse | NotFoundResponse>
+    export type CreditIspWalletMutationVariables = {id: string;data: BodyType<OperationInput>}
+
+    /**
+ * @summary Record an externally confirmed ISP wallet top-up
+ */
+export const useCreditIspWallet = <TError = ErrorType<ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof creditIspWallet>>, TError,CreditIspWalletMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof creditIspWallet>>,
+        TError,
+        CreditIspWalletMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreditIspWalletMutationOptions(options), queryClient);
+    }
+
+export const getListAdminWalletTopupsUrl = () => {
+
+
+
+
+  return `/api/admin/wallet-topups`
+}
+
+/**
+ * @summary List tenant wallet top-up requests
+ */
+export const listAdminWalletTopups = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
+
+  return customFetch<OperationRecord[]>(getListAdminWalletTopupsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminWalletTopupsQueryKey = () => {
+    return [
+    `/api/admin/wallet-topups`
+    ] as const;
+    }
+
+
+export const getListAdminWalletTopupsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminWalletTopupsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminWalletTopups>>> = ({ signal }) => listAdminWalletTopups({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminWalletTopups>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminWalletTopupsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminWalletTopups>>>
+export type ListAdminWalletTopupsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListAdminWalletTopups<TData = Awaited<ReturnType<typeof listAdminWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminWalletTopups>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminWalletTopups>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminWalletTopups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminWalletTopups<TData = Awaited<ReturnType<typeof listAdminWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminWalletTopups>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminWalletTopups>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminWalletTopups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminWalletTopups<TData = Awaited<ReturnType<typeof listAdminWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List tenant wallet top-up requests
+ */
+
+export function useListAdminWalletTopups<TData = Awaited<ReturnType<typeof listAdminWalletTopups>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminWalletTopups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminWalletTopupsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminWalletReferralExportsUrl = () => {
+
+
+
+
+  return `/api/admin/wallet-referral-exports`
+}
+
+/**
+ * @summary Export wallet ledger, top-ups, and referral rewards
+ */
+export const getAdminWalletReferralExports = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminWalletReferralExports> => {
+
+  return customFetch<AdminWalletReferralExports>(getGetAdminWalletReferralExportsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminWalletReferralExportsQueryKey = () => {
+    return [
+    `/api/admin/wallet-referral-exports`
+    ] as const;
+    }
+
+
+export const getGetAdminWalletReferralExportsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminWalletReferralExportsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminWalletReferralExports>>> = ({ signal }) => getAdminWalletReferralExports({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminWalletReferralExportsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminWalletReferralExports>>>
+export type GetAdminWalletReferralExportsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetAdminWalletReferralExports<TData = Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminWalletReferralExports>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminWalletReferralExports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminWalletReferralExports<TData = Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminWalletReferralExports>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminWalletReferralExports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminWalletReferralExports<TData = Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Export wallet ledger, top-ups, and referral rewards
+ */
+
+export function useGetAdminWalletReferralExports<TData = Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWalletReferralExports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminWalletReferralExportsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReviewWalletTopupUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/wallet-topups/${id}/review`
+}
+
+/**
+ * @summary Confirm or reject a wallet bank transfer
+ */
+export const reviewWalletTopup = async (id: string,
+    operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getReviewWalletTopupUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getReviewWalletTopupMutationKey = () => ['reviewWalletTopup'] as const;
+
+export const getReviewWalletTopupMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewWalletTopup>>, TError,ReviewWalletTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewWalletTopup>>, TError,ReviewWalletTopupMutationVariables, TContext> => {
+
+const mutationKey = getReviewWalletTopupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewWalletTopup>>, ReviewWalletTopupMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewWalletTopup(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewWalletTopupMutationResult = NonNullable<Awaited<ReturnType<typeof reviewWalletTopup>>>
+    export type ReviewWalletTopupMutationBody = BodyType<OperationInput>
+    export type ReviewWalletTopupMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type ReviewWalletTopupMutationVariables = {id: string;data: BodyType<OperationInput>}
+
+    /**
+ * @summary Confirm or reject a wallet bank transfer
+ */
+export const useReviewWalletTopup = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewWalletTopup>>, TError,ReviewWalletTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewWalletTopup>>,
+        TError,
+        ReviewWalletTopupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewWalletTopupMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminReferralSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/referral-settings`
+}
+
+/**
+ * @summary Read configured referral rewards
+ */
+export const getAdminReferralSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+  return customFetch<OperationRecord>(getGetAdminReferralSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminReferralSettingsQueryKey = () => {
+    return [
+    `/api/admin/referral-settings`
+    ] as const;
+    }
+
+
+export const getGetAdminReferralSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminReferralSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminReferralSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminReferralSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminReferralSettings>>> = ({ signal }) => getAdminReferralSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminReferralSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminReferralSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminReferralSettings>>>
+export type GetAdminReferralSettingsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetAdminReferralSettings<TData = Awaited<ReturnType<typeof getAdminReferralSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminReferralSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminReferralSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminReferralSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminReferralSettings<TData = Awaited<ReturnType<typeof getAdminReferralSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminReferralSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminReferralSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminReferralSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminReferralSettings<TData = Awaited<ReturnType<typeof getAdminReferralSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminReferralSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read configured referral rewards
+ */
+
+export function useGetAdminReferralSettings<TData = Awaited<ReturnType<typeof getAdminReferralSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminReferralSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminReferralSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminReferralSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/referral-settings`
+}
+
+/**
+ * @summary Configure referral reward amounts
+ */
+export const updateAdminReferralSettings = async (operationInput: OperationInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationRecord>(getUpdateAdminReferralSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminReferralSettingsMutationKey = () => ['updateAdminReferralSettings'] as const;
+
+export const getUpdateAdminReferralSettingsMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminReferralSettings>>, TError,UpdateAdminReferralSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminReferralSettings>>, TError,UpdateAdminReferralSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminReferralSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminReferralSettings>>, UpdateAdminReferralSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminReferralSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminReferralSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminReferralSettings>>>
+    export type UpdateAdminReferralSettingsMutationBody = BodyType<OperationInput>
+    export type UpdateAdminReferralSettingsMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type UpdateAdminReferralSettingsMutationVariables = {data: BodyType<OperationInput>}
+
+    /**
+ * @summary Configure referral reward amounts
+ */
+export const useUpdateAdminReferralSettings = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminReferralSettings>>, TError,UpdateAdminReferralSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminReferralSettings>>,
+        TError,
+        UpdateAdminReferralSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminReferralSettingsMutationOptions(options), queryClient);
+    }
+
+export const getListAdminReferralsUrl = () => {
+
+
+
+
+  return `/api/admin/referrals`
+}
+
+/**
+ * @summary List referral attributions and reward status
+ */
+export const listAdminReferrals = async ( options?: Parameters<typeof customFetch>[1]): Promise<OperationRecord[]> => {
+
+  return customFetch<OperationRecord[]>(getListAdminReferralsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminReferralsQueryKey = () => {
+    return [
+    `/api/admin/referrals`
+    ] as const;
+    }
+
+
+export const getListAdminReferralsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferrals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminReferralsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminReferrals>>> = ({ signal }) => listAdminReferrals({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminReferrals>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminReferralsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminReferrals>>>
+export type ListAdminReferralsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListAdminReferrals<TData = Awaited<ReturnType<typeof listAdminReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferrals>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminReferrals>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminReferrals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminReferrals<TData = Awaited<ReturnType<typeof listAdminReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferrals>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminReferrals>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminReferrals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminReferrals<TData = Awaited<ReturnType<typeof listAdminReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferrals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List referral attributions and reward status
+ */
+
+export function useListAdminReferrals<TData = Awaited<ReturnType<typeof listAdminReferrals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferrals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminReferralsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 

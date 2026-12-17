@@ -6,12 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Workspace } from './workspace';
+import type { WorkspaceMembership } from './workspaceMembership';
 
 export interface WorkspaceContext {
   userId: string;
   /** @nullable */
   email: string | null;
   workspace: Workspace | null;
+  workspaces: WorkspaceMembership[];
   /** @nullable */
   role: string | null;
   needsOnboarding: boolean;

@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "CKF-dNPzMNa82rhdOTur8"
+uri = "file://docs/pending-tasks-plan.md"
+type = "text"
+title = "Fibra Pending, Queued, and Draft Task Plans"
+description = "Compiled full plans for all 24 active, queued, and draft Fibra tasks."
+logical_id = "b33fbd0c-585a-4611-926d-1761a0d3ef72"
+content_hash = "sha256:394473baa66025315f9dd62476191052381f22ad8b07d03d1c928294fd587f03"
+size = 24213
+mtime_ms = 1796979140739
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:4577b3d2-4301-4c9a-a821-873caaf947b7/b33fbd0c-585a-4611-926d-1761a0d3ef72/99fe1da4-ed36-491e-bd87-26fd7e1b6d66"
+storage_version_token = "1796979142914138"
+content_type = "text/markdown"

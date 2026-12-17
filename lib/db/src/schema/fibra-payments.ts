@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { invoicesTable, organizationsTable } from "./fibra";
 
@@ -25,6 +25,25 @@ export const fibraInvoicePaymentClaimsTable = pgTable(
       .where(sql`${table.status} = 'pending'`),
     index("fibra_invoice_payment_claim_org_idx").on(table.payerOrganizationId, table.submittedAt),
     index("fibra_invoice_payment_claim_status_idx").on(table.status, table.submittedAt),
+  ],
+);
+
+export const fibraInvoicePaymentRefundsTable = pgTable(
+  "fibra_invoice_payment_refunds",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    claimId: uuid("claim_id")
+      .notNull()
+      .references(() => fibraInvoicePaymentClaimsTable.id, { onDelete: "cascade" }),
+    amount: numeric("amount", { precision: 14, scale: 2, mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    bankReference: text("bank_reference").notNull(),
+    note: text("note").notNull(),
+    recordedByUserId: text("recorded_by_user_id").notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("fibra_invoice_payment_refund_claim_idx").on(table.claimId, table.recordedAt),
   ],
 );
 
@@ -136,72 +155,5 @@ export const fibraProviderFeeDisputesTable = pgTable(
       .where(sql`${table.status} = 'pending'`),
     index("fibra_provider_fee_dispute_receivable_idx").on(table.receivableId, table.submittedAt),
     index("fibra_provider_fee_dispute_status_idx").on(table.status, table.submittedAt),
-  ],
-);
-
-export const fibraInvoiceRefundsTable = pgTable(
-  "fibra_invoice_refunds",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    invoicePaymentClaimId: uuid("invoice_payment_claim_id")
-      .notNull()
-      .references(() => fibraInvoicePaymentClaimsTable.id, { onDelete: "restrict" }),
-    amount: numeric("amount", { precision: 14, scale: 2, mode: "number" }).notNull(),
-    currency: text("currency").notNull().default("IDR"),
-    bankReference: text("bank_reference").notNull(),
-    note: text("note"),
-    refundedByUserId: text("refunded_by_user_id").notNull(),
-    refundedAt: timestamp("refunded_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index("fibra_invoice_refunds_claim_idx").on(table.invoicePaymentClaimId),
-  ],
-);
-
-export const fibraProviderFeeExportPresetsTable = pgTable(
-  "fibra_provider_fee_export_presets",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id").references(
-      () => organizationsTable.id,
-      { onDelete: "cascade" },
-    ),
-    name: text("name").notNull(),
-    providerOrganizationId: uuid("provider_organization_id").references(
-      () => organizationsTable.id,
-      { onDelete: "set null" },
-    ),
-    startDate: date("start_date", { mode: "string" }),
-    endDate: date("end_date", { mode: "string" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index("fibra_provider_fee_export_presets_org_idx").on(
-      table.organizationId,
-      table.createdAt,
-    ),
-  ],
-);
-
-export const fibraNotificationsTable = pgTable(
-  "fibra_notifications",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizationsTable.id, { onDelete: "cascade" }),
-    type: text("type").notNull(),
-    title: text("title").notNull(),
-    message: text("message").notNull(),
-    referenceType: text("reference_type"),
-    referenceId: text("reference_id"),
-    isRead: boolean("is_read").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    readAt: timestamp("read_at", { withTimezone: true }),
-  },
-  (table) => [
-    index("fibra_notifications_org_idx").on(table.organizationId, table.createdAt),
-    index("fibra_notifications_org_unread_idx").on(table.organizationId, table.isRead),
   ],
 );

@@ -14,8 +14,6 @@ export interface Subscription {
   odpId: string;
   odpName: string;
   providerName: string;
-  ispName?: string;
-  createdAt?: Date;
   monthlyPrice: number;
   currency: string;
   status: SubscriptionStatus;

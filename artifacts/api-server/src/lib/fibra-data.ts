@@ -27,8 +27,8 @@ export async function isPlatformSuperadmin(userId: string): Promise<boolean> {
   return Boolean(row);
 }
 
-export async function getWorkspaceForUser(userId: string): Promise<WorkspaceContext | null> {
-  const [row] = await db
+export async function getWorkspacesForUser(userId: string): Promise<WorkspaceContext[]> {
+  const rows = await db
     .select({
       id: organizationsTable.id,
       name: organizationsTable.name,
@@ -38,11 +38,17 @@ export async function getWorkspaceForUser(userId: string): Promise<WorkspaceCont
     .from(membershipsTable)
     .innerJoin(organizationsTable, eq(membershipsTable.organizationId, organizationsTable.id))
     .where(eq(membershipsTable.userId, userId))
-    .orderBy(asc(membershipsTable.createdAt))
-    .limit(1);
+    .orderBy(asc(membershipsTable.createdAt));
 
-  if (!row || (row.kind !== "provider" && row.kind !== "isp")) return null;
-  return { ...row, kind: row.kind };
+  return rows.filter((row): row is typeof row & { kind: "provider" | "isp" } =>
+    row.kind === "provider" || row.kind === "isp",
+  );
+}
+
+export async function getWorkspaceForUser(userId: string, organizationId?: string | null): Promise<WorkspaceContext | null> {
+  const workspaces = await getWorkspacesForUser(userId);
+  if (organizationId) return workspaces.find((workspace) => workspace.id === organizationId) ?? null;
+  return workspaces[0] ?? null;
 }
 
 export type EffectivePrice = {

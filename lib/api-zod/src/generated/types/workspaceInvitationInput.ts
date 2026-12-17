@@ -8,6 +8,7 @@
 import type { WorkspaceInvitationInputRole } from './workspaceInvitationInputRole';
 
 export interface WorkspaceInvitationInput {
+  /** @maxLength 254 */
   email: string;
   role: WorkspaceInvitationInputRole;
 }

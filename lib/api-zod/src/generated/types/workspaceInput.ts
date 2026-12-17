@@ -14,4 +14,9 @@ export interface WorkspaceInput {
      */
   name: string;
   kind: WorkspaceInputKind;
+  /**
+     * @minLength 4
+     * @maxLength 32
+     */
+  referralCode?: string;
 }

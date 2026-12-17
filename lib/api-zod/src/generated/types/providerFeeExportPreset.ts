@@ -8,18 +8,19 @@
 
 export interface ProviderFeeExportPreset {
   id: string;
-  /** @nullable */
-  organizationId: string | null;
-  organizationName: string;
   name: string;
   /** @nullable */
-  providerOrganizationId?: string | null;
-  /** @nullable */
-  providerName?: string | null;
-  /** @nullable */
-  startDate?: Date | null;
-  /** @nullable */
-  endDate?: Date | null;
+  providerOrganizationId: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  fromDate: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  toDate: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

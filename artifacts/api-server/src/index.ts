@@ -1,6 +1,6 @@
 import app from "./app";
-import { startReservationExpiry } from "./lib/orders";
 import { logger } from "./lib/logger";
+import { startFibraJobs } from "./lib/fibra-jobs";
 
 const rawPort = process.env["PORT"];
 
@@ -11,6 +11,7 @@ if (!rawPort) {
 }
 
 const port = Number(rawPort);
+startFibraJobs();
 
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
@@ -23,5 +24,4 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
-  startReservationExpiry();
 });

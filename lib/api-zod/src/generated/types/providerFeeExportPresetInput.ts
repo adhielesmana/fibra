@@ -9,13 +9,19 @@
 export interface ProviderFeeExportPresetInput {
   /**
      * @minLength 1
-     * @maxLength 200
+     * @maxLength 80
      */
   name: string;
   /** @nullable */
-  providerOrganizationId?: string | null;
-  /** @nullable */
-  startDate?: Date | null;
-  /** @nullable */
-  endDate?: Date | null;
+  providerOrganizationId: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  fromDate: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  toDate: string | null;
 }

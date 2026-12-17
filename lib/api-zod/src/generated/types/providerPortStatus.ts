@@ -10,9 +10,7 @@ export type ProviderPortStatus = typeof ProviderPortStatus[keyof typeof Provider
 
 
 export const ProviderPortStatus = {
-  IDLE: 'IDLE',
-  RESERVED: 'RESERVED',
-  ACTIVE: 'ACTIVE',
-  FAULTY: 'FAULTY',
-  MAINTENANCE: 'MAINTENANCE',
+  available: 'available',
+  subscribed: 'subscribed',
+  offline: 'offline',
 } as const;

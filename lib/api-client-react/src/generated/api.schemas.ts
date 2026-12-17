@@ -5,12 +5,30 @@
  * Fibra FTTH marketplace API
  * OpenAPI spec version: 0.1.0
  */
-export interface HealthStatus {
-  status: string;
+export interface SignUpRequest {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 3
+     * @maxLength 64
+     * @pattern ^[a-zA-Z0-9_-]+$
+     */
+  username: string;
+  /**
+     * @minLength 8
+     * @maxLength 1024
+     */
+  password: string;
 }
 
-export interface Error {
-  error: string;
+export interface SignInRequest {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 1024
+     */
+  password: string;
 }
 
 export interface AuthUser {
@@ -23,24 +41,12 @@ export interface AuthSession {
   user: AuthUser | null;
 }
 
-export interface SignUpInput {
-  email: string;
-  /**
-     * @minLength 3
-     * @maxLength 64
-     */
-  username: string;
-  /**
-     * @minLength 8
-     * @maxLength 200
-     */
-  password: string;
+export interface HealthStatus {
+  status: string;
 }
 
-export interface SignInInput {
-  email: string;
-  /** @minLength 1 */
-  password: string;
+export interface Error {
+  error: string;
 }
 
 export type WorkspaceKind = typeof WorkspaceKind[keyof typeof WorkspaceKind];
@@ -57,15 +63,381 @@ export interface Workspace {
   kind: WorkspaceKind;
 }
 
+export type WorkspaceMembershipKind = typeof WorkspaceMembershipKind[keyof typeof WorkspaceMembershipKind];
+
+
+export const WorkspaceMembershipKind = {
+  provider: 'provider',
+  isp: 'isp',
+} as const;
+
+export type WorkspaceMembershipRole = typeof WorkspaceMembershipRole[keyof typeof WorkspaceMembershipRole];
+
+
+export const WorkspaceMembershipRole = {
+  owner: 'owner',
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface WorkspaceMembership {
+  id: string;
+  name: string;
+  kind: WorkspaceMembershipKind;
+  role: WorkspaceMembershipRole;
+}
+
 export interface WorkspaceContext {
   userId: string;
   /** @nullable */
   email: string | null;
   workspace: Workspace | null;
+  workspaces: WorkspaceMembership[];
   /** @nullable */
   role: string | null;
   needsOnboarding: boolean;
   isSuperadmin: boolean;
+}
+
+export type WorkspaceMemberRoleProperty = typeof WorkspaceMemberRoleProperty[keyof typeof WorkspaceMemberRoleProperty];
+
+
+export const WorkspaceMemberRoleProperty = {
+  owner: 'owner',
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface WorkspaceMember {
+  userId: string;
+  /** @nullable */
+  email: string | null;
+  role: WorkspaceMemberRoleProperty;
+  joinedAt: string;
+}
+
+export type WorkspaceInvitationRole = typeof WorkspaceInvitationRole[keyof typeof WorkspaceInvitationRole];
+
+
+export const WorkspaceInvitationRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export type WorkspaceInvitationStatus = typeof WorkspaceInvitationStatus[keyof typeof WorkspaceInvitationStatus];
+
+
+export const WorkspaceInvitationStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  revoked: 'revoked',
+  expired: 'expired',
+  delivery_failed: 'delivery_failed',
+} as const;
+
+export interface WorkspaceInvitation {
+  id: string;
+  email: string;
+  role: WorkspaceInvitationRole;
+  status: WorkspaceInvitationStatus;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface WorkspaceMembers {
+  members: WorkspaceMember[];
+  invitations: WorkspaceInvitation[];
+}
+
+export type WorkspaceMemberRoleRole = typeof WorkspaceMemberRoleRole[keyof typeof WorkspaceMemberRoleRole];
+
+
+export const WorkspaceMemberRoleRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface WorkspaceMemberRole {
+  userId: string;
+  role: WorkspaceMemberRoleRole;
+}
+
+export type WorkspaceMemberRoleUpdateRole = typeof WorkspaceMemberRoleUpdateRole[keyof typeof WorkspaceMemberRoleUpdateRole];
+
+
+export const WorkspaceMemberRoleUpdateRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface WorkspaceMemberRoleUpdate {
+  role: WorkspaceMemberRoleUpdateRole;
+}
+
+export interface WorkspaceBillingContact {
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  pendingEmail: string | null;
+}
+
+export interface WorkspaceBillingContactInput {
+  /** @maxLength 254 */
+  email: string;
+}
+
+export interface WorkspaceBillingReminderSchedule {
+  /**
+     * @items.minimum -30
+     * @items.maximum 365
+     */
+  checkpoints: number[];
+}
+
+export interface WorkspaceBillingReminderScheduleInput {
+  /**
+     * @minItems 1
+     * @maxItems 20
+     * @items.minimum -30
+     * @items.maximum 365
+     */
+  checkpoints: number[];
+}
+
+export type WorkspaceInvitationInputRole = typeof WorkspaceInvitationInputRole[keyof typeof WorkspaceInvitationInputRole];
+
+
+export const WorkspaceInvitationInputRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface WorkspaceInvitationInput {
+  /** @maxLength 254 */
+  email: string;
+  role: WorkspaceInvitationInputRole;
+}
+
+export interface AcceptWorkspaceInvitationInput {
+  /**
+     * @minLength 32
+     * @maxLength 128
+     */
+  token: string;
+}
+
+export interface AcceptedWorkspaceInvitation {
+  workspace: Workspace;
+  workspaces: WorkspaceMembership[];
+}
+
+export interface PaymentAccount {
+  /** @nullable */
+  bankName: string | null;
+  /** @nullable */
+  accountName: string | null;
+  /** @nullable */
+  accountNumber: string | null;
+}
+
+export interface PaymentAccountInput {
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  bankName: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  accountName: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  accountNumber: string | null;
+}
+
+export interface BankTransferClaimInput {
+  /**
+     * @minLength 3
+     * @maxLength 120
+     */
+  bankReference: string;
+}
+
+export type BankTransferReviewInputDecision = typeof BankTransferReviewInputDecision[keyof typeof BankTransferReviewInputDecision];
+
+
+export const BankTransferReviewInputDecision = {
+  confirmed: 'confirmed',
+  rejected: 'rejected',
+} as const;
+
+export interface BankTransferReviewInput {
+  decision: BankTransferReviewInputDecision;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface InvoicePaymentRefundInput {
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  /**
+     * @minLength 3
+     * @maxLength 180
+     */
+  bankReference: string;
+  /**
+     * @minLength 3
+     * @maxLength 1000
+     */
+  note: string;
+}
+
+export interface InvoicePaymentRefund {
+  id: string;
+  claimId: string;
+  amount: number;
+  currency: string;
+  bankReference: string;
+  note: string;
+  recordedByUserId: string;
+  recordedAt: string;
+}
+
+export interface ProviderFeeDisputeInput {
+  /**
+     * @minLength 10
+     * @maxLength 2000
+     */
+  reason: string;
+}
+
+export type ProviderFeeDisputeReviewInputDecision = typeof ProviderFeeDisputeReviewInputDecision[keyof typeof ProviderFeeDisputeReviewInputDecision];
+
+
+export const ProviderFeeDisputeReviewInputDecision = {
+  upheld: 'upheld',
+  dismissed: 'dismissed',
+} as const;
+
+export interface ProviderFeeDisputeReviewInput {
+  decision: ProviderFeeDisputeReviewInputDecision;
+  /**
+     * @minLength 3
+     * @maxLength 1000
+     */
+  note: string;
+}
+
+export type BankTransferClaimPaymentMode = typeof BankTransferClaimPaymentMode[keyof typeof BankTransferClaimPaymentMode];
+
+
+export const BankTransferClaimPaymentMode = {
+  fibra_managed: 'fibra_managed',
+  direct_to_provider: 'direct_to_provider',
+} as const;
+
+export type BankTransferClaimStatus = typeof BankTransferClaimStatus[keyof typeof BankTransferClaimStatus];
+
+
+export const BankTransferClaimStatus = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  rejected: 'rejected',
+} as const;
+
+export type BankTransferNotificationStatus = typeof BankTransferNotificationStatus[keyof typeof BankTransferNotificationStatus];
+
+
+export const BankTransferNotificationStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
+export interface BankTransferNotification {
+  id: string;
+  status: BankTransferNotificationStatus;
+  attemptCount: number;
+  /** @nullable */
+  nextAttemptAt: string | null;
+  /** @nullable */
+  deliveryErrorCode: string | null;
+  /** @nullable */
+  sentAt: string | null;
+  retryLimitAlertOpen: boolean;
+}
+
+export interface BankTransferClaim {
+  id: string;
+  invoiceId: string;
+  payerOrganizationId: string;
+  paymentMode: BankTransferClaimPaymentMode;
+  amount: number;
+  currency: string;
+  bankReference: string;
+  status: BankTransferClaimStatus;
+  submittedAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  reviewNote: string | null;
+  notification?: BankTransferNotification | null;
+}
+
+export type AdminTransferEmailAlertPaymentMode = typeof AdminTransferEmailAlertPaymentMode[keyof typeof AdminTransferEmailAlertPaymentMode];
+
+
+export const AdminTransferEmailAlertPaymentMode = {
+  fibra_managed: 'fibra_managed',
+  direct_to_provider: 'direct_to_provider',
+} as const;
+
+export type AdminTransferEmailAlertStatus = typeof AdminTransferEmailAlertStatus[keyof typeof AdminTransferEmailAlertStatus];
+
+
+export const AdminTransferEmailAlertStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  failed: 'failed',
+} as const;
+
+export interface AdminTransferEmailAlert {
+  notificationId: string;
+  claimId: string;
+  invoiceNumber: string;
+  bankReference: string;
+  paymentMode: AdminTransferEmailAlertPaymentMode;
+  deliveryErrorCode: string;
+  attemptCount: number;
+  status: AdminTransferEmailAlertStatus;
+}
+
+export type TransferEmailAttemptOutcome = typeof TransferEmailAttemptOutcome[keyof typeof TransferEmailAttemptOutcome];
+
+
+export const TransferEmailAttemptOutcome = {
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  interrupted: 'interrupted',
+} as const;
+
+export interface TransferEmailAttempt {
+  id: string;
+  attemptNumber: number;
+  outcome: TransferEmailAttemptOutcome;
+  attemptedAt: string;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  errorCode: string | null;
 }
 
 export interface AdminRecord { [key: string]: unknown }
@@ -84,7 +456,75 @@ export interface AdminData {
   subscriptions: AdminRecord[];
   invoices: AdminRecord[];
   reminders: AdminRecord[];
+  invoicePayments: AdminRecord[];
+  providerFeeReceivables: AdminRecord[];
+  providerFeePayments: AdminRecord[];
+  providerFeeDisputes: AdminRecord[];
+  businessProfiles: AdminRecord[];
+  reservations: AdminRecord[];
+  orders: AdminRecord[];
+  orderEvents: AdminRecord[];
+  workOrders: AdminRecord[];
+  installationProofs: AdminRecord[];
+  walletAccounts: AdminRecord[];
+  ledgerTransactions: AdminRecord[];
+  tickets: AdminRecord[];
+  ticketMessages: AdminRecord[];
+  providerSettings: AdminRecord[];
+  settlements: AdminRecord[];
   auditLogs: AdminRecord[];
+}
+
+export interface ProviderFeeExports {
+  providerFeeReceivables: AdminRecord[];
+  providerFeePayments: AdminRecord[];
+}
+
+export interface ProviderFeeExportPreset {
+  id: string;
+  name: string;
+  /** @nullable */
+  providerOrganizationId: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  fromDate: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  toDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProviderFeeExportPresetInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /** @nullable */
+  providerOrganizationId: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  fromDate: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  toDate: string | null;
+}
+
+export interface ProviderFeeExportPresetUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
 }
 
 export type WorkspaceInputKind = typeof WorkspaceInputKind[keyof typeof WorkspaceInputKind];
@@ -102,6 +542,11 @@ export interface WorkspaceInput {
      */
   name: string;
   kind: WorkspaceInputKind;
+  /**
+     * @minLength 4
+     * @maxLength 32
+     */
+  referralCode?: string;
 }
 
 export interface ActivityItem {
@@ -190,11 +635,9 @@ export type ProviderPortStatus = typeof ProviderPortStatus[keyof typeof Provider
 
 
 export const ProviderPortStatus = {
-  IDLE: 'IDLE',
-  RESERVED: 'RESERVED',
-  ACTIVE: 'ACTIVE',
-  FAULTY: 'FAULTY',
-  MAINTENANCE: 'MAINTENANCE',
+  available: 'available',
+  subscribed: 'subscribed',
+  offline: 'offline',
 } as const;
 
 /**
@@ -421,8 +864,6 @@ export interface Subscription {
   odpId: string;
   odpName: string;
   providerName: string;
-  ispName?: string;
-  createdAt?: string;
   monthlyPrice: number;
   currency: string;
   status: SubscriptionStatus;
@@ -451,12 +892,26 @@ export type InvoiceReminderChannel = typeof InvoiceReminderChannel[keyof typeof 
 
 export const InvoiceReminderChannel = {
   manual: 'manual',
+  email: 'email',
+} as const;
+
+export type InvoiceReminderDeliveryStatus = typeof InvoiceReminderDeliveryStatus[keyof typeof InvoiceReminderDeliveryStatus];
+
+
+export const InvoiceReminderDeliveryStatus = {
+  recorded: 'recorded',
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
 } as const;
 
 export interface InvoiceReminder {
   id: string;
-  sentAt: string;
+  /** @nullable */
+  sentAt: string | null;
   channel: InvoiceReminderChannel;
+  deliveryStatus: InvoiceReminderDeliveryStatus;
   /** @nullable */
   note: string | null;
 }
@@ -467,8 +922,17 @@ export type InvoiceStatus = typeof InvoiceStatus[keyof typeof InvoiceStatus];
 export const InvoiceStatus = {
   draft: 'draft',
   unpaid: 'unpaid',
+  payment_pending: 'payment_pending',
   paid: 'paid',
   overdue: 'overdue',
+} as const;
+
+export type InvoicePaymentMode = typeof InvoicePaymentMode[keyof typeof InvoicePaymentMode];
+
+
+export const InvoicePaymentMode = {
+  fibra_managed: 'fibra_managed',
+  direct_to_provider: 'direct_to_provider',
 } as const;
 
 export interface Invoice {
@@ -482,7 +946,59 @@ export interface Invoice {
   billingEnd: string;
   dueDate: string;
   status: InvoiceStatus;
+  paymentMode: InvoicePaymentMode;
+  paymentInstructions: PaymentAccount | null;
   reminders: InvoiceReminder[];
+  paymentClaims: BankTransferClaim[];
+}
+
+export type ProviderSettlementInvoiceStatus = typeof ProviderSettlementInvoiceStatus[keyof typeof ProviderSettlementInvoiceStatus];
+
+
+export const ProviderSettlementInvoiceStatus = {
+  paid: 'paid',
+} as const;
+
+export interface ProviderSettlementInvoice {
+  id: string;
+  invoiceNumber: string;
+  ispName: string;
+  serviceLabel: string;
+  amount: number;
+  originalAmount: number;
+  refundAmount: number;
+  currency: string;
+  billingStart: string;
+  billingEnd: string;
+  dueDate: string;
+  status: ProviderSettlementInvoiceStatus;
+}
+
+export type ProviderSettlementStatus = typeof ProviderSettlementStatus[keyof typeof ProviderSettlementStatus];
+
+
+export const ProviderSettlementStatus = {
+  pending: 'pending',
+  released: 'released',
+} as const;
+
+export interface ProviderSettlement {
+  id: string;
+  providerOrganizationId: string;
+  periodStart: string;
+  periodEnd: string;
+  grossAmount: number;
+  platformFee: number;
+  slaPenalty: number;
+  netAmount: number;
+  currency: string;
+  status: ProviderSettlementStatus;
+  /** @nullable */
+  bankReference: string | null;
+  /** @nullable */
+  releasedAt: string | null;
+  createdAt: string;
+  invoices: ProviderSettlementInvoice[];
 }
 
 export interface ReminderInput {
@@ -501,421 +1017,94 @@ export interface InvoiceUpdate {
   status: InvoiceUpdateStatus;
 }
 
-export type TicketSeverity = typeof TicketSeverity[keyof typeof TicketSeverity];
+export interface OperationRecord { [key: string]: unknown }
 
-
-export const TicketSeverity = {
-  P1: 'P1',
-  P2: 'P2',
-  P3: 'P3',
-} as const;
-
-export interface Ticket {
+export interface AdminWalletTopupExport {
   id: string;
-  ticketNumber: string;
-  orderId: string;
-  openedByOrganizationId: string;
-  providerOrganizationId: string;
-  severity: TicketSeverity;
-  status: string;
-  title: string;
-  description: string;
-  slaDeadlineAt: string;
-  /** @nullable */
-  resolvedAt?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export type TicketInputSeverity = typeof TicketInputSeverity[keyof typeof TicketInputSeverity];
-
-
-export const TicketInputSeverity = {
-  P1: 'P1',
-  P2: 'P2',
-  P3: 'P3',
-} as const;
-
-export interface TicketInput {
-  orderId: string;
-  /** @maxLength 180 */
-  title: string;
-  /** @maxLength 4000 */
-  description: string;
-  severity?: TicketInputSeverity;
-}
-
-export type ProviderSettingsProvisioningMode = typeof ProviderSettingsProvisioningMode[keyof typeof ProviderSettingsProvisioningMode];
-
-
-export const ProviderSettingsProvisioningMode = {
-  MANUAL_NOC: 'MANUAL_NOC',
-  AUTO_API: 'AUTO_API',
-} as const;
-
-export interface ProviderSettings {
-  organizationId: string;
-  provisioningMode: ProviderSettingsProvisioningMode;
-  /** @nullable */
-  oltVendor?: string | null;
-  paymentMode: string;
-  /** @nullable */
-  bankName?: string | null;
-  /** @nullable */
-  bankAccountName?: string | null;
-  /** @nullable */
-  bankAccountNumber?: string | null;
-  maxDropMeters: number;
-  reservationTtlHours: number;
-  capacityBuffer: number;
-  platformCommissionBps: number;
-  updatedAt: string;
-}
-
-export type ProviderSettingsInputProvisioningMode = typeof ProviderSettingsInputProvisioningMode[keyof typeof ProviderSettingsInputProvisioningMode];
-
-
-export const ProviderSettingsInputProvisioningMode = {
-  MANUAL_NOC: 'MANUAL_NOC',
-  AUTO_API: 'AUTO_API',
-} as const;
-
-export type ProviderSettingsInputPaymentMode = typeof ProviderSettingsInputPaymentMode[keyof typeof ProviderSettingsInputPaymentMode];
-
-
-export const ProviderSettingsInputPaymentMode = {
-  fibra_managed: 'fibra_managed',
-  direct_to_provider: 'direct_to_provider',
-} as const;
-
-export interface ProviderSettingsInput {
-  provisioningMode: ProviderSettingsInputProvisioningMode;
-  /** @nullable */
-  oltVendor?: string | null;
-  paymentMode?: ProviderSettingsInputPaymentMode;
-  /** @nullable */
-  bankName?: string | null;
-  /** @nullable */
-  bankAccountName?: string | null;
-  /** @nullable */
-  bankAccountNumber?: string | null;
-  maxDropMeters: number;
-  reservationTtlHours: number;
-  capacityBuffer: number;
-  platformCommissionBps: number;
-}
-
-export interface WorkspaceMember {
-  userId: string;
-  role: string;
-  createdAt: string;
-  username: string;
-  email: string;
-}
-
-export interface BusinessProfile {
-  organizationId: string;
-  /** @nullable */
-  legalName?: string | null;
-  /** @nullable */
-  registrationNumber?: string | null;
-  /** @nullable */
-  taxNumber?: string | null;
-  /** @nullable */
-  telecomLicense?: string | null;
-  /** @nullable */
-  asn?: string | null;
-  kybStatus: string;
-  /** @nullable */
-  submittedAt?: string | null;
-  /** @nullable */
-  reviewedAt?: string | null;
-  /** @nullable */
-  reviewedBy?: string | null;
-  /** @nullable */
-  reviewNote?: string | null;
-  updatedAt: string;
-}
-
-export interface BusinessProfileInput {
-  /** @maxLength 200 */
-  legalName: string;
-  /** @nullable */
-  registrationNumber?: string | null;
-  /** @nullable */
-  taxNumber?: string | null;
-  /** @nullable */
-  telecomLicense?: string | null;
-  /** @nullable */
-  asn?: string | null;
-}
-
-export interface ProviderInventoryImportRecord {
-  name: string;
-  code: string;
-  city: string;
-  demarcationId: string;
-  capacity: number;
-  latitude: number;
-  longitude: number;
-  address?: string;
-}
-
-export interface ProviderInventoryImportInput {
-  records: ProviderInventoryImportRecord[];
-}
-
-export interface ProviderInventoryImportError {
-  row: number;
-  error: string;
-}
-
-export interface ProviderInventoryImportResult {
-  imported: number;
-  rejected: number;
-  errors: ProviderInventoryImportError[];
-}
-
-export interface WorkspaceInvitation {
-  id: string;
-  email: string;
-  role: string;
-  status: string;
-  expiresAt: string;
-  createdAt: string;
-}
-
-export interface WorkspaceInvitationCreated {
-  id: string;
-  email: string;
-  role: string;
-  status: string;
-  expiresAt: string;
-  acceptToken: string;
-}
-
-export type WorkspaceInvitationInputRole = typeof WorkspaceInvitationInputRole[keyof typeof WorkspaceInvitationInputRole];
-
-
-export const WorkspaceInvitationInputRole = {
-  admin: 'admin',
-  member: 'member',
-  viewer: 'viewer',
-} as const;
-
-export interface WorkspaceInvitationInput {
-  email: string;
-  role: WorkspaceInvitationInputRole;
-}
-
-export type WorkspaceMemberRoleInputRole = typeof WorkspaceMemberRoleInputRole[keyof typeof WorkspaceMemberRoleInputRole];
-
-
-export const WorkspaceMemberRoleInputRole = {
-  owner: 'owner',
-  admin: 'admin',
-  member: 'member',
-} as const;
-
-export interface WorkspaceMemberRoleInput {
-  role: WorkspaceMemberRoleInputRole;
-}
-
-export interface WorkspaceInvitationAcceptInput {
-  token: string;
-}
-
-export interface WorkspaceInvitationAcceptResult {
-  organizationId: string;
-  role: string;
-}
-
-export interface WorkspaceBillingContactVerifyInput {
-  token: string;
-}
-
-export interface WorkspaceBillingContactVerifyResult {
-  verifiedEmail: string;
-}
-
-export interface AdminKybRecord {
   organizationId: string;
   organizationName: string;
-  /** @nullable */
-  legalName?: string | null;
-  /** @nullable */
-  registrationNumber?: string | null;
-  /** @nullable */
-  taxNumber?: string | null;
-  /** @nullable */
-  telecomLicense?: string | null;
-  /** @nullable */
-  asn?: string | null;
-  kybStatus: string;
-  /** @nullable */
-  submittedAt?: string | null;
-  /** @nullable */
-  reviewedAt?: string | null;
-  /** @nullable */
-  reviewNote?: string | null;
-}
-
-export type AdminKybReviewInputDecision = typeof AdminKybReviewInputDecision[keyof typeof AdminKybReviewInputDecision];
-
-
-export const AdminKybReviewInputDecision = {
-  approved: 'approved',
-  rejected: 'rejected',
-} as const;
-
-export interface AdminKybReviewInput {
-  decision: AdminKybReviewInputDecision;
-  /** @nullable */
-  note?: string | null;
-}
-
-export interface CoverageListing {
-  odpId: string;
-  name: string;
-  code: string;
-  city: string;
-  providerName: string;
-  availablePorts: number;
-  distanceMeters: number;
-}
-
-export interface CoverageBulkLead {
-  id?: string;
-  latitude: number;
-  longitude: number;
-}
-
-export interface CoverageBulkInput {
-  maxDropMeters?: number;
-  leads: CoverageBulkLead[];
-}
-
-export interface CoverageBulkResult {
-  id: string;
-  error?: string;
-  coverage: CoverageListing[];
-}
-
-export type InvoiceRefundInputCurrency = typeof InvoiceRefundInputCurrency[keyof typeof InvoiceRefundInputCurrency];
-
-
-export const InvoiceRefundInputCurrency = {
-  IDR: 'IDR',
-} as const;
-
-export interface InvoiceRefundInput {
-  /** @minimum 0 */
-  amount: number;
-  currency?: InvoiceRefundInputCurrency;
-  /**
-     * @minLength 3
-     * @maxLength 180
-     */
-  bankReference: string;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  note?: string | null;
-}
-
-export interface InvoiceRefundResult {
-  id: string;
-  invoicePaymentClaimId: string;
+  organizationKind: string;
   amount: number;
   currency: string;
   bankReference: string;
+  status: string;
+  submittedByUserId: string;
   /** @nullable */
-  note?: string | null;
-  refundedByUserId: string;
-  refundedAt: string;
+  reviewedByUserId: string | null;
+  /** @nullable */
+  reviewNote: string | null;
+  /** @nullable */
+  ledgerTransactionId: string | null;
+  /** @nullable */
+  ledgerReference: string | null;
+  submittedAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
 }
 
-export interface ProviderFeeExportPreset {
+export interface AdminWalletLedgerExport {
   id: string;
-  /** @nullable */
-  organizationId: string | null;
+  organizationId: string;
   organizationName: string;
-  name: string;
+  organizationKind: string;
+  type: string;
+  amount: number;
+  currency: string;
+  balanceAfter: number;
+  heldBalanceAfter: number;
   /** @nullable */
-  providerOrganizationId?: string | null;
+  reference: string | null;
+  actorUserId: string;
   /** @nullable */
-  providerName?: string | null;
+  idempotencyKey: string | null;
   /** @nullable */
-  startDate?: string | null;
-  /** @nullable */
-  endDate?: string | null;
+  orderId: string | null;
   createdAt: string;
-  updatedAt: string;
 }
 
-export interface ProviderFeeExportPresetInput {
-  /**
-     * @minLength 1
-     * @maxLength 200
-     */
-  name: string;
-  /** @nullable */
-  providerOrganizationId?: string | null;
-  /** @nullable */
-  startDate?: string | null;
-  /** @nullable */
-  endDate?: string | null;
-}
-
-export interface ReminderSchedule {
-  id: string;
-  checkpointName: string;
-  daysOffset: number;
-  isEnabled: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface ReminderScheduleInput {
-  /**
-     * @minLength 1
-     * @maxLength 100
-     */
-  checkpointName: string;
-  daysOffset: number;
-  isEnabled?: boolean;
-}
-
-export type ProviderFeeDisputeResolveInputResolution = typeof ProviderFeeDisputeResolveInputResolution[keyof typeof ProviderFeeDisputeResolveInputResolution];
+export type AdminReferralExportFirstPaymentStatus = typeof AdminReferralExportFirstPaymentStatus[keyof typeof AdminReferralExportFirstPaymentStatus];
 
 
-export const ProviderFeeDisputeResolveInputResolution = {
-  upheld: 'upheld',
-  dismissed: 'dismissed',
+export const AdminReferralExportFirstPaymentStatus = {
+  pending: 'pending',
+  confirmed: 'confirmed',
 } as const;
 
-export interface ProviderFeeDisputeResolveInput {
-  resolution: ProviderFeeDisputeResolveInputResolution;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  note?: string | null;
+export interface AdminReferralExport {
+  id: string;
+  referrerOrganizationId: string;
+  referrerWorkspaceName: string;
+  referrerWorkspaceKind: string;
+  referredOrganizationId: string;
+  referredWorkspaceName: string;
+  referredWorkspaceKind: string;
+  referralCode: string;
+  rewardAmount: number;
+  currency: string;
+  status: string;
+  firstPaymentStatus: AdminReferralExportFirstPaymentStatus;
+  /** @nullable */
+  firstPaymentReference: string | null;
+  /** @nullable */
+  firstPaymentAt: string | null;
+  /** @nullable */
+  rewardLedgerTransactionId: string | null;
+  /** @nullable */
+  ledgerCreditReference: string | null;
+  /** @nullable */
+  ledgerCreditAmount: number | null;
+  /** @nullable */
+  ledgerCreditCreatedAt: string | null;
+  createdAt: string;
 }
 
-export interface ProviderFeeDisputeResolveResult {
-  id: string;
-  receivableId: string;
-  reason: string;
-  status: string;
-  resolution: string;
-  /** @nullable */
-  resolutionNote?: string | null;
-  resolvedByUserId: string;
-  resolvedAt: string;
-  feePayable: boolean;
+export interface AdminWalletReferralExports {
+  topups: AdminWalletTopupExport[];
+  ledgerEntries: AdminWalletLedgerExport[];
+  referrals: AdminReferralExport[];
 }
+
+export interface OperationInput { [key: string]: unknown }
 
 /**
  * Invalid request
@@ -942,24 +1131,60 @@ export type NotFoundResponse = Error;
  */
 export type ConflictResponse = Error;
 
+export type GetProviderFeeExportsParams = {
+providerOrganizationId?: string;
+/**
+ * Inclusive UTC calendar date for receivable createdAt or payment claim submittedAt.
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+fromDate?: string;
+/**
+ * Inclusive UTC calendar date for receivable createdAt or payment claim submittedAt.
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+toDate?: string;
+};
+
+export type VerifyWorkspaceBillingContactParams = {
+/**
+ * @minLength 32
+ * @maxLength 128
+ */
+token: string;
+};
+
 export type ListMarketplaceInventoryParams = {
-  q?: string;
-  city?: string;
-  /** @minimum 0 */
-  maxPrice?: number;
+q?: string;
+city?: string;
+/**
+ * @minimum 0
+ */
+maxPrice?: number;
 };
 
-export type GetCoverageParams = {
-  latitude: number;
-  longitude: number;
-  maxDropMeters?: number;
+export type ListMarketplaceInventory410 = {
+  error?: string;
 };
 
-export type ExportProviderFeesParams = {
-  provider?: string;
-  /** @pattern \d{4}-\d{2}-\d{2} */
-  startDate?: string;
-  /** @pattern \d{4}-\d{2}-\d{2} */
-  endDate?: string;
+export type CreateSubscription410 = {
+  error?: string;
+};
+
+export type SearchCoverageParams = {
+/**
+ * @minimum -90
+ * @maximum 90
+ */
+latitude: number;
+/**
+ * @minimum -180
+ * @maximum 180
+ */
+longitude: number;
+/**
+ * @minimum 1
+ * @maximum 5000
+ */
+maxDropMeters?: number;
 };
 

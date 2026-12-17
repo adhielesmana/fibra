@@ -1,0 +1,7 @@
+- [Fibra pricing currency](price-currency.md) — keep provider prices IDR-only until marketplace comparisons handle currencies explicitly.
+- [Drizzle migration generation](drizzle-migration-generation.md) — generate migrations with explicit relative schema and output paths, not the absolute-path config.
+- [MapLibre with Vite](maplibre-vite-worker.md) — import MapLibre's worker with Vite's `?url` and call `setWorkerUrl` so it works through the preview proxy.
+- [Direct bank-transfer accounting](direct-bank-transfer-accounting.md) — keep provider-direct ISP payments outside Fibra settlements; record agreed commission separately after provider confirmation.
+- [Node TypeScript route tests](node-typescript-route-tests.md) — bundle route modules with esbuild when native Node tests encounter extensionless TypeScript imports.
+- [Route test auth boundary](route-test-auth-boundary.md) — stub Clerk identity at the bundle boundary while exercising real database-backed authorization.
+- [Billing contact cooldown](billing-contact-cooldown.md) — keep per-workspace verification cooldowns independent of whether a billing contact is currently active.

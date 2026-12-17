@@ -5,8 +5,11 @@
  * Fibra FTTH marketplace API
  * OpenAPI spec version: 0.1.0
  */
+import type { BankTransferClaim } from './bankTransferClaim';
+import type { InvoicePaymentMode } from './invoicePaymentMode';
 import type { InvoiceReminder } from './invoiceReminder';
 import type { InvoiceStatus } from './invoiceStatus';
+import type { PaymentAccount } from './paymentAccount';
 
 export interface Invoice {
   id: string;
@@ -19,5 +22,8 @@ export interface Invoice {
   billingEnd: Date;
   dueDate: Date;
   status: InvoiceStatus;
+  paymentMode: InvoicePaymentMode;
+  paymentInstructions: PaymentAccount | null;
   reminders: InvoiceReminder[];
+  paymentClaims: BankTransferClaim[];
 }

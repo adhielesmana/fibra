@@ -5,12 +5,14 @@
  * Fibra FTTH marketplace API
  * OpenAPI spec version: 0.1.0
  */
+import type { WorkspaceInvitationRole } from './workspaceInvitationRole';
+import type { WorkspaceInvitationStatus } from './workspaceInvitationStatus';
 
 export interface WorkspaceInvitation {
   id: string;
   email: string;
-  role: string;
-  status: string;
+  role: WorkspaceInvitationRole;
+  status: WorkspaceInvitationStatus;
   expiresAt: Date;
   createdAt: Date;
 }
